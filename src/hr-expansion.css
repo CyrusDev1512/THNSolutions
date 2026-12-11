@@ -1,0 +1,343 @@
+.careers {
+  max-width: 1120px;
+  margin: auto;
+  padding: 24px;
+  color: var(--text-primary, #1E293B);
+}
+.careers-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border-color, #E8E9EC);
+}
+.careers-header img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+.careers h1 {
+  font-size: clamp(32px, 5vw, 56px);
+  line-height: 1.1;
+  margin: 40px 0 16px;
+}
+.careers h2 {
+  font-size: 24px;
+  margin: 24px 0 12px;
+}
+.career-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--border-color, #E8E9EC);
+  color: inherit;
+  text-decoration: none;
+}
+.career-row:hover h2 {
+  text-decoration: underline;
+}
+.career-row h2 {
+  margin: 0;
+}
+.career-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 48px;
+}
+.career-detail article {
+  max-width: 70ch;
+}
+.career-apply {
+  padding-top: 24px;
+  scroll-margin-top: 24px;
+}
+.career-apply-now { margin: 8px 0 24px; }
+.preserve-lines {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.performance-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.performance-heading h2 {
+  margin: 0;
+}
+.performance-create {
+  display: flex;
+  align-items: end;
+  gap: 16px;
+  margin: 24px 0;
+}
+.performance-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 2.5fr);
+  gap: 24px;
+  align-items: start;
+}
+.review-ledger {
+  display: grid;
+  gap: 0;
+}
+.review-row {
+  display: grid;
+  text-align: left;
+  gap: 8px;
+  padding: 18px;
+  border: 0;
+  border-bottom: 1px solid var(--border-color, #E8E9EC);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.review-row.selected {
+  background: var(--surface-active, #F3F4F6);
+  color: #1E293B;
+}
+.review-editor {
+  padding: 24px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border-color, #E8E9EC);
+  min-width: 0;
+}
+.review-editor form {
+  display: grid;
+  gap: 16px;
+}
+.review-editor fieldset {
+  border: 1px solid var(--border-color, #E8E9EC);
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.kpi-list {
+  display: grid;
+  gap: 20px;
+}
+.kpi-numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.performance-workspace label,
+.hiring-editor label {
+  display: grid;
+  gap: 8px;
+}
+.performance-workspace input,
+.performance-workspace textarea,
+.performance-workspace select {
+  width: 100%;
+  min-width: 0;
+}
+.performance-workspace textarea {
+  min-height: 80px;
+}
+.review-editor details {
+  margin-top: 24px;
+}
+.review-editor summary,
+.recruitment-request-row summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.review-revision {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border-color, #E8E9EC);
+}
+.hiring-editor {
+  min-width: 0;
+}
+.career-apply .inline-check {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+}
+.career-apply .inline-check input {
+  width: auto;
+  margin-top: 4px;
+}
+.careers input[type="file"] {
+  width: 100%;
+  min-width: 0;
+}
+.review-editor :disabled {
+  opacity: 0.8;
+}
+.performance-workspace {
+  padding-bottom: 32px;
+}
+[data-theme="dark"] .review-editor {
+  background: #20201e;
+  border-color: #464640;
+}
+@media (max-width: 760px) {
+  .career-detail,
+  .performance-layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .careers {
+    padding: 16px;
+  }
+  .career-row,
+  .performance-heading,
+  .performance-create {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .performance-create {
+    display: flex;
+  }
+  .review-editor {
+    padding: 16px;
+  }
+  .kpi-numbers {
+    grid-template-columns: 1fr;
+  }
+  .careers-header {
+    gap: 16px;
+  }
+  .review-ledger {
+    max-height: 320px;
+    overflow: auto;
+  }
+}
+
+.careers a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+.careers a:hover {
+  color: #414B5B;
+}
+.careers h1,
+.careers h2 {
+  font-family:var(--font);
+}
+.careers .phase3-form label {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.careers .phase3-form input,
+.careers .phase3-form textarea {
+  font-size: 15px;
+}
+.careers .inline-check {
+  font-weight: 400;
+}
+.performance-workspace input,
+.performance-workspace select,
+.performance-workspace textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--line, #E8E9EC);
+  border-radius: 5px;
+  background: var(--white, #fff);
+  color: inherit;
+}
+.performance-workspace input:focus-visible,
+.performance-workspace select:focus-visible,
+.performance-workspace textarea:focus-visible {
+  outline: 2px solid #414B5B;
+  outline-offset: 2px;
+}
+.review-editor :disabled {
+  opacity: 1;
+  color: inherit;
+  background: var(--mineral, #F3F4F6);
+  -webkit-text-fill-color: currentColor;
+}
+.performance-heading h2 {
+  font-size: 24px;
+}
+.performance-workspace label {
+  font-size: 13px;
+}
+.review-row {
+  font: inherit;
+}
+.review-row span {
+  font-size: 13px;
+}
+.review-editor legend {
+  font-weight: 700;
+}
+.careers .phase3-form p {
+  margin: 0;
+}
+.careers input[type="file"] {
+  font-size: 13px;
+}
+[data-theme="dark"] .performance-workspace input,
+[data-theme="dark"] .performance-workspace select,
+[data-theme="dark"] .performance-workspace textarea {
+  background: #292926;
+  border-color: #565650;
+  color: #F3F4F6;
+}
+
+.review-row {
+  border-radius: 0;
+}
+.review-row.selected {
+  background: var(--sel-bg);
+  color: var(--ink);
+  box-shadow: inset 3px 0 var(--thread);
+}
+
+/* Employee-first review workspace, using the existing THN Solutions ledger language. */
+.performance-heading{padding:0 0 24px;border-bottom:1px solid var(--line,#E8E9EC);margin-bottom:24px;align-items:end}
+.performance-heading h2{font-family:var(--font);font-size:36px;line-height:1.1;margin-bottom:8px}
+.performance-heading p{margin:0;max-width:65ch;color:var(--muted,#67707D)}
+.performance-heading>label{min-width:190px}
+.performance-layout{grid-template-columns:280px minmax(0,1fr);gap:24px}
+.review-ledger{border:1px solid var(--line,#E8E9EC);background:var(--white,#fff)}
+.review-directory-tools{padding:18px;display:grid;gap:14px;border-bottom:1px solid var(--line,#E8E9EC)}
+.review-directory-tools h3{margin:0;font-size:17px;display:flex;justify-content:space-between}.review-directory-tools h3 span{font-variant-numeric:tabular-nums;color:var(--muted,#67707D)}
+.review-empty{padding:18px;line-height:1.6;margin:0}.review-start{padding:40px;min-height:360px;background:var(--mineral,#F3F4F6)}.review-start h3{font-size:24px;margin:0 0 16px}.review-start p{max-width:56ch;line-height:1.7}.review-start ol{padding-left:20px;line-height:2.4}
+.review-editor>header{padding-bottom:18px;margin-bottom:20px;border-bottom:1px solid var(--line,#E8E9EC)}.review-editor>header h3{margin:0;font-size:22px}.review-editor>header p{margin-bottom:0;color:var(--muted,#67707D)}
+.review-editor fieldset{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;background:transparent}.review-editor fieldset>label:first-of-type{grid-column:1/-1}.review-editor fieldset .kpi-numbers{grid-column:1/-1;grid-row:3}.review-editor fieldset .kpi-description,.review-editor fieldset .kpi-comment{grid-row:4}.review-editor fieldset>button{justify-self:start}.review-save-actions{padding-top:18px;border-top:1px solid var(--line,#E8E9EC);justify-content:flex-end}.review-start,.review-editor,.review-row{overflow-wrap:anywhere}
+[data-theme=dark] .review-ledger{background:#20201e;border-color:#464640}[data-theme=dark] .review-start{background:#292926}
+@media(max-width:1000px){.performance-layout{grid-template-columns:230px minmax(0,1fr)}}
+@media(max-width:760px){.performance-layout{grid-template-columns:1fr}.performance-heading{align-items:stretch}.review-start{padding:24px;min-height:0}.review-ledger{max-height:420px}.review-directory-tools{position:sticky;top:0;background:var(--white,#fff);z-index:1}.review-editor fieldset{grid-template-columns:1fr}.review-editor fieldset .kpi-numbers,.review-editor fieldset .kpi-description,.review-editor fieldset .kpi-comment{grid-row:auto;grid-column:auto}.review-save-actions{flex-wrap:wrap}.review-save-actions button{flex:1}.performance-heading h2{font-size:30px}}
+
+@media(min-width:761px){.review-editor fieldset>button{grid-row:5;grid-column:1/-1}}
+
+/* Public JD uses the page width; the application follows the reading flow. */
+.career-detail { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+.career-detail article { max-width: none; min-width: 0; }
+.career-jd-columns { columns: 2; column-gap: 40px; }
+.career-jd-section { break-inside: avoid; margin-bottom: 24px; }
+.career-jd-section h3 { font-size: 17px; line-height: 1.4; margin: 0 0 12px; }
+.career-jd-section p { margin: 0; line-height: 1.65; }
+.career-apply .phase3-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.career-apply .phase3-form > :is(h2, p, .inline-check, div, button) { grid-column: 1 / -1; }
+.career-apply .phase3-form > label { min-width: 0; }
+.career-apply .phase3-form > button { justify-self: start; min-width: 180px; }
+@media (max-width: 760px) {
+  .career-jd-columns { columns: 1; }
+  .career-apply .phase3-form { grid-template-columns: minmax(0, 1fr); }
+  .career-apply .phase3-form > button { width: 100%; }
+}
+
+.careers--original-jd { width:100%; max-width:none; padding:0; }
+.career-document-toolbar { position:sticky; top:0; z-index:10; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:10px 24px; background:var(--paper,#fff); border-bottom:1px solid var(--line,#E8E9EC); font-size:14px; }
+.career-document-toolbar > div { display:flex; align-items:center; gap:20px; }
+.career-document-toolbar .primary-button { min-height:44px; padding:10px 24px; }
+.careers--original-jd .career-detail { gap:0; }
+.career-original-document { min-width:0; }
+.career-original-document > p { margin:32px 24px; }
+.career-original-frame { display:block; width:100%; height:calc(100dvh - 65px); min-height:600px; border:0; background:#fff; }
+.careers--original-jd .career-apply { width:100%; max-width:1000px; margin:32px auto; padding:24px; scroll-margin-top:88px; }
+@media (max-width:760px) {
+  .career-document-toolbar { padding:8px 12px; gap:8px; font-size:12px; }
+  .career-document-toolbar > div { gap:12px; }
+  .career-document-toolbar .primary-button { padding:10px 16px; }
+  .career-original-frame { min-height:520px; }
+  .careers--original-jd .career-apply { width:calc(100% - 32px); margin:24px 16px; padding:16px; }
+}

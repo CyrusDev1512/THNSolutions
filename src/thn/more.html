@@ -1,0 +1,48 @@
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5M8 3h8l-1 6 3 4H6l3-4-1-6z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-7-6 16-3-7-7-2z"/></symbol>
+</defs></svg>
+<div class="bp" id="bp">
+  <div class="tabs" id="tabs" role="tablist" aria-label="Màn đang mở"></div>
+
+  <main class="stage" id="stage">
+    <section class="page" id="p-feed" hidden></section>
+    <section class="page" id="p-people" hidden></section>
+    <section class="page" id="p-task" hidden></section>
+    <section class="page" id="p-report" hidden></section>
+    <section class="page" id="p-orders" hidden></section>
+    <!-- ADD:B html -->
+    <section class="page" id="p-rewards" hidden></section>
+    <section class="page" id="p-ads" hidden></section>
+    <section class="page" id="p-connect" hidden></section>
+    <!-- END:B html -->
+    <!-- ADD:A html -->
+    <section class="page" id="p-requests" hidden></section>
+    <section class="page" id="p-calendar" hidden></section>
+    <section class="page" id="p-notes" hidden></section>
+    <!-- END:A html -->
+    <div class="empty" id="empty" hidden><div><h2>Chưa mở màn nào</h2><p>Mở Bệ phóng để chọn một màn.</p><button class="btn pri" data-launch>Mở Bệ phóng</button></div></div>
+  </main>
+<div class="scrim" id="scrim"></div>
+<section class="launch" id="launch" aria-label="Bệ phóng">
+  <div class="l-in">
+    <div class="l-head">
+      <h2>Mở màn nào?</h2>
+      <label class="l-find"><svg class="i sm"><use href="#i-search"/></svg><input id="lFind" placeholder="Gõ tên màn, ví dụ: nhân sự" aria-label="Tìm màn"></label>
+      <span class="hint"><kbd>Enter</kbd> mở màn đầu tiên <kbd>Esc</kbd> đóng</span>
+    </div>
+    <div id="lGroups"></div>
+    <p class="l-none" id="lNone" hidden>Không có màn nào tên như vậy.</p>
+  </div>
+</section>
+<div class="card" id="card" aria-live="polite"></div>
+</div>

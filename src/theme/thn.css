@@ -1,0 +1,33 @@
+/* THN Solutions — light "paper + cobalt" skin for the app screens that sit inside the THN shell (src/thn).
+   Loaded last. One accent (cobalt #1F3FD8), same paper and ink as the shell so the two read as one product. */
+:root, :root[data-theme=light] {
+  --thn-cobalt: #1F3FD8; --thn-cobalt-ink: #1530B4; --thn-cobalt-wash: #E9EEFF; --thn-cobalt-line: #C3CEFB;
+  --thn-paper: #F4F6F9; --thn-ink: #0D1321; --thn-ink-2: #3D4759; --thn-ink-3: #6B7588; --thn-rule: #E1E6EE;
+
+  --font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-family-primary: 'Be Vietnam Pro', system-ui, sans-serif;
+
+  --color-primary: var(--thn-cobalt); --color-primary-hover: var(--thn-cobalt-ink);
+  --color-primary-100: #E9EEFF; --color-primary-200: #D6DEFE; --color-primary-300: #C3CEFB; --color-primary-400: #A5B5F7;
+  --color-primary-500: #8598F1; --color-primary-600: #667CEB; --color-primary-700: #4C66E4; --color-primary-800: #3552DE; --color-primary-900: #2746DA;
+  --color-primary-transparent: rgba(31, 63, 216, .1);
+  --color-teal: var(--thn-cobalt); --color-teal-transparent: rgba(31, 63, 216, .1);
+
+  --accent: var(--thn-cobalt); --accent-soft: var(--thn-cobalt-wash); --focus: var(--thn-cobalt);
+  --thread: var(--thn-cobalt); --yellow: var(--thn-cobalt); --lime: var(--thn-cobalt); --sel-bg: var(--thn-cobalt-wash);
+  accent-color: var(--thn-cobalt); caret-color: var(--thn-cobalt);
+}
+:root .crm-app, :root .fd, :root .rewards-store, :root .cx-workspace {
+  --accent: var(--thn-cobalt); --accent-soft: var(--thn-cobalt-wash); --focus: var(--thn-cobalt);
+  --fd-yellow: var(--thn-cobalt); --fd-on: var(--thn-cobalt); --fd-on-ink: #fff;
+  --rw-yellow: var(--thn-cobalt); --rw-yellow-soft: var(--thn-cobalt-wash);
+  --cx-accent: var(--thn-cobalt); --cx-accent-bg: var(--thn-cobalt-wash);
+}
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--thn-paper); }
+
+/* The app lives in the shell's centre column: it scrolls there, and its fixed parts (menu, dialogs) stay inside that column. */
+#root { height: 100%; overflow-y: auto; background: var(--thn-paper); font-family: var(--font); color: var(--thn-ink-2); }
+#root aside { height: 100% !important; max-height: 100% !important; }
+#root :is(.primary-button, .crm-primary, button.primary) { background: var(--thn-cobalt); border-color: var(--thn-cobalt); color: #fff; }
+#root :is(.primary-button, .crm-primary, button.primary):hover { background: var(--thn-cobalt-ink); }
+.boot-brand-logo { border-radius: 16px !important; }

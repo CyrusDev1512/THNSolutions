@@ -1,0 +1,24 @@
+name = "thn-demo"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true # every request passes the access code check
+
+[[d1_databases]]
+binding = "DB"
+database_name = "thn-demo"
+database_id = "e1624e29-3751-4ce6-8f90-56777e888679" # replaced by `wrangler d1 create thn-demo`
+preview_database_id = "00000000-0000-0000-0000-000000000000" # this machine keeps its own local copy
+
+[triggers]
+# Workers Free plan: 10 ms CPU and 50 subrequests per run, so the work is cut into small slices (src/tick.ts).
+crons = [
+  "* * * * *",    # pos: one page of updated orders (the shop read longest ago)
+  "0-59 * * * *", # pos, second shop in the same minute
+  "*/1 * * * *",  # pos, the shop furthest behind once more (the fifth and last cron of the Free plan)
+  "*/2 * * * *",  # ads: a few Facebook / Google accounts of the hour's cycle
+  "*/10 * * * *", # publish: build /api/live
+]

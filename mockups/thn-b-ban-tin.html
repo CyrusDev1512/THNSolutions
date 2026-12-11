@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THN · Bản tin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,800;1,500;1,700&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Direction B — "Bản tin": the business as a morning paper that keeps printing. Serif headlines rewrite themselves,
+   a tape runs across the top, the CEO signs with a rubber stamp. Paper, ink, one red pen. */
+:root {
+  --paper: #F3EEE4; --paper2: #EBE4D6; --ink: #191714; --ink2: #3F3A33; --ink3: #7A7266; --rule: #D8CFBF; --rule2: #BFB4A1;
+  --red: #D9431E; --red-wash: rgba(217,67,30,.09); --green: #2E6B4E; --marker: #FFE27A;
+  --serif: 'Playfair Display', Georgia, serif; --font: 'Be Vietnam Pro', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --mx-bg: #FFFDF8; --mx-ink: #191714; --mx-line: #DED5C6; --mx-soft: #F1EADD; --mx-muted: #6E665C; --mx-accent: #E4532B; --mx-on-accent: #fff;
+  --mx-font: var(--font); --mx-display: var(--serif); --mx-mono: var(--mono); --mx-shadow: 0 30px 60px -26px rgba(70,45,20,.38), 0 2px 6px rgba(70,45,20,.06);
+  --mx-ring: #F3EEE4; --mx-drop: .16; --mx-puff: rgba(130,110,90,.35);
+}
+.mx { position: fixed; left: 0; top: 0; width: 112px; height: 132px; z-index: 60; cursor: grab; touch-action: none; user-select: none; will-change: transform; outline: none; }
+.mx.held { cursor: grabbing; }
+.mx svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, var(--mx-drop, .3))); }
+.mx:focus-visible svg { filter: drop-shadow(0 0 0 var(--mx-accent)) drop-shadow(0 0 6px var(--mx-accent)); }
+.mx .mx-armR { transform-box: fill-box; transform-origin: 40% 8%; }
+.mx.wave .mx-armR { animation: mxwave .42s ease-in-out 5; }
+@keyframes mxwave { 50% { transform: rotate(-62deg); } }
+.mx .mx-blink { transform-box: fill-box; transform-origin: center; transition: transform .07s; }
+.mx.blink .mx-blink { transform: scaleY(.08); }
+.mx .mx-ant { animation: mxant 1.5s ease-in-out infinite; }
+.mx .mx-led { animation: mxant .9s steps(2) infinite; }
+@keyframes mxant { 50% { opacity: .25; } }
+.mx.held .mx-mouth { d: path("M54 63 Q60 72 66 63"); }
+.mx-badge { position: absolute; top: 8px; right: 10px; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 11px; background: #FF5A47; color: #fff; font: 700 11px/21px var(--mx-font); text-align: center; box-shadow: 0 0 0 3px var(--mx-ring, #fff); animation: mxbump .5s cubic-bezier(.2,1.6,.4,1); }
+@keyframes mxbump { from { scale: .2; } }
+.mx-shadow { position: fixed; left: 0; top: 0; width: 68px; height: 14px; border-radius: 50%; background: radial-gradient(closest-side, rgba(40, 28, 16, .32), transparent); z-index: 59; pointer-events: none; }
+.mx-puff { position: fixed; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--mx-puff, rgba(255,255,255,.75)); pointer-events: none; z-index: 58; animation: mxpuff .7s ease-out forwards; }
+@keyframes mxpuff { to { opacity: 0; scale: 2.8; } }
+
+.mx-bubble, .mx-chat { position: fixed; left: 0; top: 0; z-index: 61; background: var(--mx-bg); color: var(--mx-ink); border: 1px solid var(--mx-line); font: 400 13.5px/1.5 var(--mx-font); box-shadow: var(--mx-shadow); }
+.mx-bubble { width: 292px; padding: 14px 34px 14px 15px; border-radius: 20px 20px 6px 20px; }
+.mx-bubble.pop, .mx-chat.pop { animation: mxpop .5s cubic-bezier(.2, 1.4, .4, 1); transform-origin: 100% 100%; }
+.mx-bubble.out { opacity: 0; transition: opacity .2s; }
+@keyframes mxpop { from { opacity: 0; scale: .55; } }
+.mx-x { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; color: var(--mx-muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.mx-x:hover { background: var(--mx-soft); color: var(--mx-ink); }
+.mx-chat { width: 352px; height: 480px; border-radius: 24px; display: flex; flex-direction: column; overflow: hidden; }
+.mx-head { position: relative; display: flex; align-items: baseline; gap: 8px; padding: 16px 18px 12px; border-bottom: 1px solid var(--mx-line); }
+.mx-head b { font: 700 17px var(--mx-display, var(--mx-font)); color: var(--mx-ink); }
+.mx-head span { color: var(--mx-muted); font-size: 12px; }
+.mx-head .mx-x { top: 12px; right: 12px; }
+.mx-msgs { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
+.mx-m { max-width: 92%; }
+.mx-m.bot { align-self: flex-start; }
+.mx-m.bot .mx-card { background: var(--mx-soft); border-radius: 16px 16px 16px 5px; padding: 10px 12px; }
+.mx-m.me { align-self: flex-end; background: var(--mx-accent); color: var(--mx-on-accent); padding: 8px 13px; border-radius: 16px 16px 5px 16px; font-weight: 500; }
+.mx-card b { display: block; color: var(--mx-ink); font-weight: 600; }
+.mx-m .mx-card b { font-weight: 400; }
+.mx-m .mx-card.bad b, .mx-m .mx-card.warn b, .mx-m .mx-card.act b, .mx-m .mx-card.ok b { font-weight: 600; }
+.mx-card b strong { font-weight: 700; }
+.mx-card p { margin: 2px 0 0; color: var(--mx-muted); font-size: 12.5px; }
+.mx-card em { display: flex; align-items: center; gap: 6px; font: 600 11px var(--mx-font); letter-spacing: .1em; text-transform: uppercase; font-style: normal; margin-bottom: 4px; color: var(--mx-muted); }
+.mx-card em::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.mx-card em time { margin-left: auto; font: 500 11px var(--mx-mono, monospace); letter-spacing: 0; }
+.mx-card.bad em { color: #FF5A47; } .mx-card.warn em { color: #E89A1F; } .mx-card.act em { color: var(--mx-accent); } .mx-card.ok em { color: #2FB57A; }
+.mx-card ul { margin: 4px 0 0; padding-left: 17px; } .mx-card li { margin: 2px 0; }
+.mx-card table { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 12.5px; }
+.mx-card td { padding: 3px 0; border-top: 1px solid var(--mx-line); } .mx-card td + td { text-align: right; font-variant-numeric: tabular-nums; }
+.mx-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.mx-btn { border: 1px solid var(--mx-line); background: transparent; color: var(--mx-ink); border-radius: 999px; padding: 5px 12px; font: 500 12.5px var(--mx-font); cursor: pointer; white-space: nowrap; transition: background .2s, transform .15s; }
+.mx-btn:hover { background: var(--mx-soft); }
+.mx-btn:active { transform: translateY(1px); }
+.mx-btn.p { background: var(--mx-accent); border-color: transparent; color: var(--mx-on-accent); }
+.mx-chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 14px 4px; scrollbar-width: none; }
+.mx-form { display: flex; gap: 6px; margin: 8px 12px 12px; padding: 5px 5px 5px 14px; border: 1px solid var(--mx-line); border-radius: 16px; }
+.mx-form:focus-within { border-color: var(--mx-accent); }
+.mx-form input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--mx-ink); font: 400 14px var(--mx-font); }
+.mx-form button { width: 34px; height: 34px; border: 0; border-radius: 11px; background: var(--mx-accent); color: var(--mx-on-accent); font: 700 16px var(--mx-font); cursor: pointer; }
+.typing { display: flex; gap: 4px; padding: 12px 14px; background: var(--mx-soft); border-radius: 16px 16px 16px 5px; }
+.typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--mx-muted); animation: mxdot 1s infinite; }
+.typing span:nth-child(2) { animation-delay: .15s; } .typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes mxdot { 40% { translate: 0 -4px; opacity: 1; } 0%, 80% { opacity: .35; } }
+.cf { position: fixed; width: 7px; height: 11px; border-radius: 2px; z-index: 70; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .mx, .mx * { animation: none !important; } }
+.mx-bubble[hidden], .mx-chat[hidden] { display: none; }
+.mx-m.me { width: max-content; max-width: 82%; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink2); font: 400 14px/1.55 var(--font); -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .18 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+.num { font-variant-numeric: lining-nums tabular-nums; }
+.odo { display: inline-flex; line-height: 1.2; margin: -.1em 0; }
+.odo .d { display: inline-block; height: 1.2em; overflow: hidden; width: .62em; text-align: center; }
+.odo .d > span { display: block; transition: transform 1.2s cubic-bezier(.16,1,.3,1); }
+.odo .d i { display: block; height: 1.2em; font-style: normal; }
+
+.mast { padding: 0 48px; max-width: 1560px; margin: 0 auto; }
+.mt { display: flex; justify-content: space-between; gap: 20px; padding: 12px 0 10px; border-bottom: 1px solid var(--ink); font: 500 12px var(--font); letter-spacing: .04em; color: var(--ink3); white-space: nowrap; }
+.mt b { font: 500 12px var(--mono); color: var(--ink); }
+.mn { display: flex; align-items: center; gap: 36px; padding: 14px 0 12px; border-bottom: 3px double var(--ink); }
+.mn h1 { margin: 0; font: 800 44px/1 var(--serif); color: var(--ink); letter-spacing: -.02em; white-space: nowrap; }
+.mn h1 em { font-weight: 500; font-style: italic; color: var(--red); margin-left: 6px; }
+nav { display: flex; gap: 26px; margin-left: auto; }
+nav button { border: 0; background: none; padding: 4px 0; font: 600 12px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--ink3); white-space: nowrap; border-bottom: 2px solid transparent; }
+nav button:hover { color: var(--ink); }
+nav button[aria-current] { color: var(--ink); border-color: var(--red); }
+.me { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--paper); font: 700 13px var(--serif); font-style: italic; }
+
+.tape { position: relative; display: flex; align-items: center; height: 40px; background: var(--ink); color: #EDE6D8; overflow: hidden; }
+.tape .lab { position: relative; z-index: 2; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 18px 0 48px; background: var(--red); color: #fff; font: 700 11px var(--font); letter-spacing: .18em; text-transform: uppercase; white-space: nowrap; }
+.tape .lab::after { content: ''; position: absolute; right: -14px; top: 0; border: 20px solid transparent; border-left: 14px solid var(--red); border-right: 0; }
+.track { display: flex; white-space: nowrap; will-change: transform; padding-left: 20px; }
+.tk { padding: 0 22px; font-size: 13px; }
+.tk::before { content: '■'; font-size: 7px; vertical-align: 2px; margin-right: 22px; color: var(--red); }
+.tk time { font: 500 11.5px var(--mono); color: #A59C8C; margin-right: 8px; }
+.tk b { color: #fff; font-weight: 600; }
+
+.paper { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 40px; padding: 0 48px 90px; max-width: 1560px; margin: 0 auto; }
+.l { grid-column: 1 / 8; } .r { grid-column: 8 / 13; border-left: 1px solid var(--rule2); padding-left: 32px; }
+.kicker { margin: 26px 0 8px; font: 700 11px var(--font); letter-spacing: .2em; text-transform: uppercase; color: var(--red); display: flex; align-items: center; gap: 10px; }
+.kicker i { width: 7px; height: 7px; border-radius: 50%; background: var(--red); animation: blink 1.4s infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+h2.head { margin: 0; font: 700 46px/1.08 var(--serif); color: var(--ink); letter-spacing: -.018em; text-wrap: balance; }
+h2.head span { position: relative; white-space: nowrap; background: linear-gradient(var(--marker), var(--marker)) no-repeat 0 82% / 0% 34%; transition: background-size .9s cubic-bezier(.16,1,.3,1); }
+h2.head span.mark { background-size: 100% 34%; }
+.deck { margin: 14px 0 0; font: 500 italic 19px/1.45 var(--serif); color: var(--ink2); max-width: 46ch; }
+.byline { margin-top: 14px; font-size: 12px; color: var(--ink3); }
+.byline b { color: var(--ink); font-weight: 600; }
+
+.figs { display: grid; grid-template-columns: 1fr 1fr; margin-top: 26px; border-top: 2px solid var(--ink); }
+.fig { padding: 14px 0 16px; border-bottom: 1px solid var(--rule); }
+.fig:nth-child(odd) { padding-right: 18px; border-right: 1px solid var(--rule); } .fig:nth-child(even) { padding-left: 18px; }
+.fig label { display: block; font: 600 10.5px var(--font); letter-spacing: .16em; text-transform: uppercase; color: var(--ink3); }
+.fig .v { display: block; margin-top: 8px; font: 700 34px/1 var(--serif); color: var(--ink); letter-spacing: -.02em; white-space: nowrap; }
+.fig .v small { font: 500 15px var(--serif); font-style: italic; color: var(--ink3); margin-left: 3px; }
+.fig p { margin: 6px 0 0; font-size: 12px; color: var(--ink3); }
+.fig p b { color: var(--green); font-weight: 600; }
+
+.sec { margin-top: 34px; }
+.sec > h3 { display: flex; align-items: baseline; gap: 12px; margin: 0 0 4px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); font: 700 21px var(--serif); color: var(--ink); white-space: nowrap; }
+.sec > h3 small { margin-left: auto; font: 500 12px var(--font); color: var(--ink3); }
+.sec > h3 em { font-style: italic; font-weight: 500; color: var(--red); }
+.chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart .ln { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: draw 2.4s cubic-bezier(.6,0,.2,1) .3s forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.chart .bar { fill: #CFC5B3; transition: height 1s, y 1s; }
+.chart .bar.over { fill: var(--red); }
+.chart .ax { font: 500 11px var(--mono); fill: var(--ink3); }
+.chart .note { font: 500 italic 14px var(--serif); fill: var(--red); }
+.chart .pen { fill: none; stroke: var(--red); stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: 300; stroke-dashoffset: 300; animation: draw 1.1s ease-out 2.6s forwards; }
+.chart .today { animation: blink 1.4s infinite; }
+
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font: 600 10.5px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--ink3); padding: 10px 10px 8px 0; border-bottom: 1px solid var(--ink); white-space: nowrap; }
+td { padding: 11px 10px 11px 0; border-bottom: 1px solid var(--rule); white-space: nowrap; vertical-align: middle; }
+th.r, td.r { text-align: right; }
+td .nm { font: 700 16px var(--serif); color: var(--ink); }
+td .tm { display: block; font: 600 10px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--ink3); margin-top: 1px; }
+td.n { font: 500 13.5px var(--font); color: var(--ink); font-variant-numeric: tabular-nums; }
+.pc { position: relative; display: inline-block; font: 700 16px var(--serif); color: var(--ink); font-variant-numeric: lining-nums tabular-nums; padding: 0 6px; }
+.pc.over { color: var(--red); }
+.pc svg { position: absolute; left: -8px; top: -7px; width: calc(100% + 16px); height: calc(100% + 14px); overflow: visible; pointer-events: none; }
+.pc svg path { fill: none; stroke: var(--red); stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 220; stroke-dashoffset: 220; animation: draw 1s ease-out 1.6s forwards; }
+.ink { display: inline-block; width: 90px; height: 4px; background: var(--paper2); position: relative; vertical-align: middle; margin-right: 8px; }
+.ink i { position: absolute; inset: 0 auto 0 0; background: var(--ink); }
+.ink.over i { background: var(--red); }
+.ink::after { content: ''; position: absolute; top: -4px; bottom: -4px; left: var(--lim); width: 1px; background: var(--ink); }
+.spark polyline { fill: none; stroke: var(--ink2); stroke-width: 1.4; }
+.st { font: 500 italic 14px var(--serif); color: var(--ink3); }
+.st.bad { color: var(--red); }
+tr.flash td { animation: flash 1.6s; }
+@keyframes flash { from { background: rgba(255,226,122,.6); } }
+
+.desk { list-style: none; margin: 0; padding: 0; }
+.desk li { position: relative; padding: 16px 0 18px; border-bottom: 1px solid var(--rule); transition: opacity .5s; }
+.desk .k { font: 600 10.5px var(--font); letter-spacing: .16em; text-transform: uppercase; color: var(--ink3); }
+.desk .k.bad { color: var(--red); }
+.desk h4 { margin: 4px 0 2px; font: 700 20px/1.25 var(--serif); color: var(--ink); }
+.desk p { margin: 0; font-size: 12.5px; color: var(--ink3); }
+.desk .row { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-top: 10px; }
+.desk .amt { font: 700 26px var(--serif); color: var(--ink); letter-spacing: -.01em; }
+.hold { position: relative; overflow: hidden; height: 40px; padding: 0 18px; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); font: 700 11px var(--font); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; touch-action: none; user-select: none; }
+.hold::before { content: ''; position: absolute; inset: 0; background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .25s; }
+.hold span { position: relative; }
+.hold.holding { color: var(--paper); transition: color var(--hold) steps(1, end); }
+.hold.holding::before { transform: scaleX(1); transition: transform var(--hold) linear; }
+.link { border: 0; background: none; padding: 0; font: 600 12.5px var(--font); color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
+.stamp { position: absolute; right: 6px; top: 22px; padding: 6px 14px 5px; border: 3px double var(--red); color: var(--red); font: 800 22px/1 var(--serif); letter-spacing: .08em; text-transform: uppercase; text-align: center; transform: rotate(-9deg); mix-blend-mode: multiply; animation: slam .45s cubic-bezier(.3,1.6,.5,1) both; pointer-events: none; }
+.stamp small { display: block; font: 600 10px var(--mono); letter-spacing: .04em; margin-top: 3px; text-transform: none; }
+@keyframes slam { from { transform: rotate(-16deg) scale(2.4); opacity: 0; } 60% { opacity: .95; } }
+.desk li.shake { animation: shake .3s .3s; }
+@keyframes shake { 30% { translate: 0 2px; } 60% { translate: 0 -1px; } }
+.desk li.signed h4, .desk li.signed .amt { opacity: .45; }
+
+.orders { list-style: none; margin: 0; padding: 0; }
+.orders li { display: grid; grid-template-columns: 46px 1fr auto; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px dotted var(--rule2); animation: inrow .7s cubic-bezier(.16,1,.3,1); }
+@keyframes inrow { from { opacity: 0; transform: translateY(-10px); background: rgba(255,226,122,.5); } }
+.orders time { font: 500 11.5px var(--mono); color: var(--ink3); }
+.orders b { display: block; font: 600 italic 15px var(--serif); color: var(--ink); }
+.orders small { color: var(--ink3); font-size: 12px; }
+.orders .v { font: 700 15px var(--serif); color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
+.orders li.bad b { text-decoration: line-through; text-decoration-color: var(--red); color: var(--ink3); }
+.orders li.bad .v { color: var(--red); font: 600 11px var(--font); letter-spacing: .12em; text-transform: uppercase; }
+.agenda { list-style: none; margin: 0; padding: 0; }
+.agenda li { display: grid; grid-template-columns: 52px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px dotted var(--rule2); }
+.agenda time { font: 700 15px var(--serif); color: var(--ink); font-variant-numeric: lining-nums; }
+.agenda b { display: block; font-weight: 600; color: var(--ink); }
+.agenda small { color: var(--ink3); font-size: 12px; }
+.agenda li.now time, .agenda li.now b { color: var(--red); }
+.agenda li.now small::after { content: ' · đang diễn ra'; color: var(--red); font-style: italic; }
+.agenda li.past { opacity: .5; }
+.agenda li.fresh b::after { content: 'mới'; margin-left: 8px; font: 500 italic 13px var(--serif); color: var(--red); }
+@media (max-width: 1380px) { h2.head { font-size: 38px; } .fig .v { font-size: 28px; } .paper, .mast { padding-left: 32px; padding-right: 32px; } nav { gap: 18px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .chart .ln, .chart .pen, .pc svg path { stroke-dashoffset: 0; } }
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="mt"><span id="dateLine"></span><span>Bản tin vận hành · Số 343 · Phát hành liên tục</span><span>Cập nhật <b id="clock"></b></span></div>
+  <div class="mn"><h1>THN<em>Solutions</em></h1>
+    <nav aria-label="Khu vực"><button aria-current="page">Trang nhất</button><button>Đơn hàng</button><button>Chi phí</button><button>Yêu cầu</button><button>Tự động</button><button>Hướng dẫn</button></nav>
+    <span class="me" title="Trần Hoàng Nam · CEO">TN</span></div>
+</header>
+<div class="tape" aria-label="Hệ thống vừa làm"><span class="lab">Vừa xong</span><div class="track" id="track"></div></div>
+
+<main class="paper">
+  <section class="l">
+    <p class="kicker"><i></i>Tin chính · tự viết lại khi số đổi</p>
+    <h2 class="head" id="headline"></h2>
+    <p class="deck" id="deck"></p>
+    <p class="byline">Viết bởi <b>Nova</b>, trợ lý của THN · nguồn Facebook Ads, Google Ads, LadiPage, Webcake, POS</p>
+  </section>
+  <aside class="r">
+    <div class="figs">
+      <div class="fig"><label>Doanh số tháng 12</label><span class="v num"><span class="odo" id="kS"></span><small>đ</small></span><p><b id="kSd">+0 đ</b> từ lúc mở trang</p></div>
+      <div class="fig"><label>Chi phí quảng cáo</label><span class="v num"><span class="odo" id="kC"></span><small>đ</small></span><p>Tự đọc API mỗi 30 phút</p></div>
+      <div class="fig"><label>%CPQC · ngưỡng <span id="kL">30</span>%</label><span class="v num"><span class="odo" id="kP"></span><small>%</small></span><p id="kPn"></p></div>
+      <div class="fig"><label>Đơn tháng 12</label><span class="v num"><span class="odo" id="kO"></span></span><p><span id="kR">3</span> đơn tự loại hôm nay</p></div>
+    </div>
+  </aside>
+
+  <section class="l sec chart"><h3>Chín ngày qua <small>cột: chi phí quảng cáo · đường: doanh số (triệu đ)</small></h3><svg id="chart" viewBox="0 0 760 270" role="img" aria-label="Doanh số và chi phí 9 ngày"></svg></section>
+  <aside class="r sec" id="desk"><h3>Bàn của anh <em id="dCount"></em><small>giữ nút để ký</small></h3><ul class="desk" id="deskList"></ul></aside>
+
+  <section class="l sec"><h3>Theo nhân sự <small>bấm tên để hỏi Nova</small></h3>
+    <table><thead><tr><th>Nhân sự</th><th class="r">Doanh số</th><th class="r">Chi phí QC</th><th>%CPQC</th><th>9 ngày</th><th>Ghi chú</th></tr></thead><tbody id="people"></tbody></table></section>
+  <aside class="r sec"><h3>Đơn vừa về <small>tự báo người chạy</small></h3><ul class="orders" id="orders"></ul>
+    <div class="sec"><h3>Lịch hôm nay</h3><ul class="agenda" id="agenda"></ul></div></aside>
+</main>
+
+<script>
+/* Invented company data, rule-based answers and small helpers shared by both mockups. */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
+const fmt = n => Math.round(n).toLocaleString('vi-VN')
+const tr = n => (n / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' triệu'
+const pct = n => n.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase()
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = a => a[rnd(0, a.length - 1)]
+const pad = n => String(n).padStart(2, '0')
+const clock = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
+const HOUR = new Date().getHours()
+const at = (dh, m) => `${pad(Math.min(22, Math.max(8, HOUR + dh)))}:${pad(m)}`
+const DAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy']
+let LIMIT = 30
+
+const TEAMS = [
+  { id: 'vn1', name: 'Việt Nam 1', leader: 'Nguyễn Đức Long', sales: 215566296, cost: 56847075, orders: 434 },
+  { id: 'vn2', name: 'Việt Nam 2', leader: 'Bùi Thanh Tâm', sales: 153848875, cost: 35850686, orders: 310 },
+  { id: 'th', name: 'Thái Lan', leader: 'Trịnh Văn Khoa', sales: 222103644, cost: 59062457, orders: 200 },
+  { id: 'my', name: 'Malaysia', leader: 'Phan Hải Yến', sales: 176589530, cost: 45293958, orders: 139 },
+]
+const PEOPLE = [
+  ['Hoàng Gia Huy', 'vn1', 60843659, 19188454, [26, 28, 30, 33, 31, 34, 35, 33, 32]],
+  ['Đặng Quốc Bảo', 'vn1', 62417025, 16722468], ['Võ Thị Mai', 'vn1', 54246321, 13096786], ['Nguyễn Đức Long', 'vn1', 34504291, 6879367],
+  ['Ngô Phương Linh', 'vn2', 88110400, 19310200], ['Đỗ Khánh Vy', 'vn2', 65738475, 16540486],
+  ['Lý Bảo Ngọc', 'th', 121400200, 33960900], ['Mai Anh Tuấn', 'th', 100703444, 25101557],
+  ['Cao Minh Đức', 'my', 112120400, 29290100], ['Tạ Quỳnh Anh', 'my', 64469130, 16003858, [27, 26, 28, 27, 26, 28, 27, 0, 0]],
+].map(([name, team, sales, cost, days]) => {
+  const base = cost / sales * 100
+  return { name, team, sales, cost, stopped: name === 'Tạ Quỳnh Anh', days: days ?? Array.from({ length: 9 }, (_, i) => Math.round(base + Math.sin(i * 1.7 + sales % 7) * 2.2)) }
+})
+const PRODUCTS = [['Viên Uống Collagen C+', 690000], ['Trà Thảo Mộc T7', 450000], ['Serum Sáng Da A1', 459000], ['Kem Chống Nắng S50', 329000], ['Máy Massage Cổ M3', 1290000], ['Combo 2 hộp Trà T7', 850000]]
+const SOURCES = ['LadiPage', 'Webcake', 'POS']
+const teamOf = id => TEAMS.find(t => t.id === id)
+const ratio = x => x.cost / x.sales * 100
+const tone = p => p >= LIMIT + 2 ? 'bad' : p >= LIMIT ? 'warn' : 'ok'
+const totals = () => TEAMS.reduce((a, t) => ({ s: a.s + t.sales, c: a.c + t.cost, o: a.o + t.orders }), { s: 0, c: 0, o: 0 })
+const HUY = PEOPLE[0]
+let REQS = [
+  { id: 'YC-0205', title: 'Quảng cáo Facebook tuần 2', who: 'Nguyễn Đức Long · Việt Nam 1', amount: 185000000, due: 'Hạn ngày mai', next: 'Thủ quỹ chi' },
+  { id: 'YC-0211', title: 'Thuê KOC review sản phẩm', who: 'Phan Hải Yến · Malaysia', amount: 24000000, due: 'Còn 2 ngày', next: 'Thủ quỹ chi' },
+  { id: 'YC-0212', title: 'Hợp đồng thuê văn phòng 2027', who: 'Lê Thu Hà · Nhân sự', amount: 0, due: 'Còn 3 ngày', next: 'Lưu trữ' },
+]
+const AGENDA = [
+  { t: at(-2, 0), title: 'Giao ban đầu tuần', who: 'Phòng họp lớn · 6 người' },
+  { t: at(0, 30), title: 'Gặp đối tác GiaoNhanh', who: 'Online', now: true },
+  { t: at(3, 0), title: 'Duyệt mẫu quảng cáo tháng 1', who: 'Team Thái Lan', fresh: true },
+  { t: at(5, 30), title: 'Chốt bảng công tuần', who: 'Lê Thu Hà' },
+]
+const STATS = { in: 1086, rej: 3, done: 682 }
+
+/** Rolling digits: each digit is a 0–9 column that slides to its value. */
+function odo(el, text) {
+  if (!el) return
+  const cs = [...String(text)]
+  if (el.childElementCount !== cs.length || cs.some((c, i) => /\d/.test(c) !== el.children[i].classList.contains('d')))
+    el.innerHTML = cs.map(c => /\d/.test(c) ? `<span class="d"><span>${[...'0123456789'].map(d => `<i>${d}</i>`).join('')}</span></span>` : `<span class="s">${c}</span>`).join('')
+  cs.forEach((c, i) => { const k = el.children[i]; if (/\d/.test(c)) requestAnimationFrame(() => (k.firstChild.style.transform = `translateY(-${c * 1.2}em)`)); else k.textContent = c })
+}
+/** Press and hold to confirm: a fill runs across the button, release early cancels. */
+function holdify(btn, done, ms = 850) {
+  let t = 0
+  const start = e => { if (btn.classList.contains('held')) return; e.preventDefault(); btn.style.setProperty('--hold', ms + 'ms'); btn.classList.add('holding'); t = setTimeout(() => { btn.classList.remove('holding'); btn.classList.add('held'); done(btn) }, ms) }
+  const stop = () => { clearTimeout(t); btn.classList.remove('holding') }
+  btn.addEventListener('pointerdown', start); ['pointerup', 'pointerleave', 'pointercancel'].forEach(v => btn.addEventListener(v, stop))
+  btn.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) start(e) }); btn.addEventListener('keyup', stop)
+}
+function burst(x, y, colors, n = 28) {
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('i'); s.className = 'cf'; s.style.background = pick(colors); s.style.left = x + 'px'; s.style.top = y + 'px'; document.body.append(s)
+    const a = Math.random() * Math.PI * 2, d = 50 + Math.random() * 110
+    s.animate([{ transform: 'translate(-50%,-50%) rotate(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 50}px) rotate(${rnd(180, 720)}deg)`, opacity: 0 }], { duration: 900 + Math.random() * 600, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => s.remove()
+  }
+}
+/** Endless horizontal tape; new items enter just past the right edge. */
+function Ticker(track, speed = 42) {
+  let off = 0, last = performance.now()
+  const step = now => {
+    off -= speed * Math.min(.05, (now - last) / 1000); last = now
+    const f = track.firstElementChild; if (f && -off > f.offsetWidth) { off += f.offsetWidth; track.append(f) }
+    track.style.transform = `translate3d(${off}px,0,0)`; requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+  return {
+    add(html) {
+      const s = document.createElement('span'); s.className = 'tk'; s.innerHTML = html
+      let w = off, ref = null; for (const c of track.children) { w += c.offsetWidth; if (w > track.parentElement.offsetWidth) { ref = c.nextSibling; break } }
+      track.insertBefore(s, ref); s.animate([{ opacity: 0 }, { opacity: 1 }], 600)
+      while (track.childElementCount > 26) track.lastElementChild.remove()
+    },
+  }
+}
+function newOrder() {
+  const [prod, val] = pick(PRODUCTS), p = pick(PEOPLE.filter(x => !x.stopped)), r = Math.random()
+  return { id: 12840 + ++STATS.in - 1086, prod, val, who: p.name, team: p.team, src: pick(SOURCES), bad: r < .16 ? (r < .08 ? 'trùng đơn' : 'số trong danh sách đen') : null }
+}
+function addOrder(o) {
+  if (o.bad) { STATS.rej++; return }
+  const t = teamOf(o.team), p = PEOPLE.find(x => x.name === o.who)
+  t.sales += o.val; t.orders += 1; p.sales += o.val
+}
+
+/** Nova's answers: rules over the data above. */
+function answer(q) {
+  const f = fold(q), T = totals()
+  const person = PEOPLE.find(p => f.includes(fold(p.name))) || PEOPLE.find(p => f.split(/[^a-z0-9]+/).includes(fold(p.name.split(' ').pop())))
+  if (person && /vi sao|tai sao|sao|cpqc|cao|chi phi/.test(f)) {
+    if (person.stopped) return { html: `<strong>${person.name}</strong> không có chi phí 2 ngày. Tài khoản quảng cáo bị hạn chế từ hôm kia.`, acts: [['Nhắn Leader', 'noop']] }
+    const v = ratio(person)
+    return { html: `<strong>${person.name}</strong>: %CPQC <strong>${pct(v)}%</strong>${v >= LIMIT ? ', vượt ngưỡng 3 ngày. Chi phí tăng 18%, đơn chỉ tăng 4%.' : ', trong ngưỡng.'}<table><tr><td>Doanh số</td><td>${fmt(person.sales)}</td></tr><tr><td>Chi phí QC</td><td>${fmt(person.cost)}</td></tr></table>`, acts: [['Nhắn Leader', 'noop']] }
+  }
+  if (/tom tat|tinh hinh|hom nay the nao|bao cao nhanh/.test(f)) return { html: `<ul><li>Doanh số tháng <strong>${tr(T.s)}</strong></li><li>%CPQC <strong>${pct(T.c / T.s * 100)}%</strong>, ngưỡng ${LIMIT}%</li><li><strong>${REQS.length}</strong> việc chờ anh duyệt</li><li>${STATS.rej} đơn tự loại hôm nay</li></ul>`, acts: [['Việc chờ tôi', 'ask:Việc chờ tôi']] }
+  if (/cpqc|chi phi|quang cao|ads/.test(f)) return { html: `%CPQC theo Team<table>${TEAMS.map(t => `<tr><td>${t.name}</td><td>${pct(ratio(t))}%</td></tr>`).join('')}</table>`, acts: [['Vì sao Huy cao?', 'ask:Vì sao Huy cao?']] }
+  if (/duyet|cho toi|yeu cau|thanh toan|viec/.test(f)) return { html: REQS.length ? `<ul>${REQS.map(r => `<li><strong>${r.id}</strong> · ${r.amount ? tr(r.amount) : 'trình ký'} · ${r.due}</li>`).join('')}</ul>` : 'Không còn việc nào chờ anh.', acts: REQS.length ? [['Tới chỗ duyệt', 'goto:desk']] : [] }
+  if (/lich|hop|gap/.test(f)) return { html: `<ul>${AGENDA.map(a => `<li>${a.t} · ${a.title}</li>`).join('')}</ul>` }
+  if (/don|trung|den|huy|giao/.test(f)) return { html: `Tháng này <strong>${fmt(T.o)}</strong> đơn. Hôm nay tự loại <strong>${STATS.rej}</strong> đơn trùng hoặc số đen, mỗi đơn có ghi lý do.` }
+  if (/top|xep hang|gioi nhat|doanh so/.test(f)) return { html: `Top doanh số tháng 12<table>${[...PEOPLE].sort((a, b) => b.sales - a.sales).slice(0, 3).map((p, i) => `<tr><td>${i + 1}. ${p.name}</td><td>${tr(p.sales)}</td></tr>`).join('')}</table>` }
+  if (/ket noi|token|api|loi/.test(f)) return { html: 'Facebook 42 tài khoản, <strong>1 token hết hạn sau 3 ngày</strong>. Google 6 tài khoản ổn. Page bán hàng ổn.' }
+  if (/chao|hello|hi\b/.test(f)) return { html: 'Chào anh Nam. Em đang trực đây.' }
+  if (/ten|la ai|ban la/.test(f)) return { html: 'Em là Nova, trợ lý của THN. Em đọc số trong hệ thống và báo anh khi có chuyện.' }
+  return { html: 'Em chưa hiểu câu này. Anh thử một gợi ý bên dưới nhé.' }
+}
+const CHIPS = ['Tóm tắt hôm nay', '%CPQC ra sao?', 'Việc chờ tôi', 'Lịch hôm nay', 'Top doanh số', 'Kết nối']
+
+/* Nova — THN Copilot as a chibi astronaut. Floats (spring + bob + tilt from speed), looks at the pointer, blinks,
+   waves, puffs jet gas when moving fast. Drag to move (keeps momentum, then settles where dropped); click to chat.
+   say() shows a speech bubble and can fly to the element it is about. Answers come from page rules, no LLM. */
+const Mascot = (() => {
+  const W = 112, H = 132
+  let o, el, bub, chat, msgs, shadow, x, y, vx = 0, vy = 0, home, target, drag = null, mx = innerWidth / 2, my = innerHeight / 2
+  let visitUntil = 0, open = false, bubT = 0, unread = 0, lastPuff = 0, customHome = false, pupils = []
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+  const SVG = `<svg viewBox="0 0 120 140" aria-hidden="true">
+  <defs>
+    <radialGradient id="mxSuit" cx=".35" cy=".28" r=".95"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".62" stop-color="#ECE9F2"/><stop offset="1" stop-color="#BDB8CC"/></radialGradient>
+    <linearGradient id="mxVisor" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34468F"/><stop offset=".55" stop-color="#18204A"/><stop offset="1" stop-color="#0A0F26"/></linearGradient>
+    <radialGradient id="mxGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="var(--mx-accent)" stop-opacity=".55"/><stop offset="1" stop-color="var(--mx-accent)" stop-opacity="0"/></radialGradient>
+  </defs>
+  <circle cx="60" cy="4" r="11" fill="url(#mxGlow)" class="mx-ant"/>
+  <rect x="31" y="76" width="58" height="42" rx="14" fill="#AFAAC2"/>
+  <rect x="35" y="80" width="10" height="26" rx="5" fill="#9893AE"/>
+  <g><rect x="44" y="110" width="13" height="18" rx="6" fill="url(#mxSuit)"/><rect x="63" y="110" width="13" height="18" rx="6" fill="url(#mxSuit)"/>
+    <rect x="41.5" y="122" width="18" height="11" rx="5.5" fill="var(--mx-accent)"/><rect x="60.5" y="122" width="18" height="11" rx="5.5" fill="var(--mx-accent)"/></g>
+  <g class="mx-armL"><rect x="24" y="84" width="14" height="27" rx="7" fill="url(#mxSuit)" transform="rotate(22 31 86)"/><circle cx="23.5" cy="108" r="6.5" fill="var(--mx-accent)"/></g>
+  <rect x="35" y="78" width="50" height="42" rx="19" fill="url(#mxSuit)"/>
+  <rect x="49" y="92" width="22" height="13" rx="4.5" fill="#262D5C"/>
+  <circle cx="55" cy="98.5" r="2.3" fill="var(--mx-accent)" class="mx-led"/><circle cx="62" cy="98.5" r="2.3" fill="#69E2A6"/><rect x="66" y="96.5" width="2.5" height="4" rx="1" fill="#8CA2FF"/>
+  <g class="mx-armR"><rect x="82" y="84" width="14" height="27" rx="7" fill="url(#mxSuit)" transform="rotate(-22 89 86)"/><circle cx="96.5" cy="108" r="6.5" fill="var(--mx-accent)"/></g>
+  <line x1="60" y1="13" x2="60" y2="5" stroke="#C4BFD3" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="60" cy="4" r="4.2" fill="var(--mx-accent)"/>
+  <rect x="14.5" y="41" width="9" height="18" rx="4.5" fill="var(--mx-accent)"/><rect x="96.5" y="41" width="9" height="18" rx="4.5" fill="var(--mx-accent)"/>
+  <circle cx="60" cy="50" r="40" fill="url(#mxSuit)"/>
+  <circle cx="60" cy="50" r="39" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.6"/>
+  <rect x="26" y="29" width="68" height="47" rx="23.5" fill="url(#mxVisor)"/>
+  <g transform="translate(47.5 53)"><g class="mx-blink"><ellipse rx="6.4" ry="8" fill="#fff"/><g class="mx-look"><circle r="4" fill="#0B1030"/><circle cx="1.5" cy="-2.2" r="1.5" fill="#fff"/></g></g></g>
+  <g transform="translate(72.5 53)"><g class="mx-blink"><ellipse rx="6.4" ry="8" fill="#fff"/><g class="mx-look"><circle r="4" fill="#0B1030"/><circle cx="1.5" cy="-2.2" r="1.5" fill="#fff"/></g></g></g>
+  <ellipse cx="38.5" cy="64.5" rx="5" ry="2.8" fill="#FF8FA6" opacity=".55"/><ellipse cx="81.5" cy="64.5" rx="5" ry="2.8" fill="#FF8FA6" opacity=".55"/>
+  <path class="mx-mouth" d="M55.5 64.5 Q60 69 64.5 64.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  <path d="M34 44 Q37 34 50 32.5" stroke="#fff" stroke-opacity=".5" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+  <circle cx="85" cy="38" r="2.4" fill="#fff" opacity=".45"/>
+</svg>`
+
+  function init(opts) {
+    o = opts
+    el = document.createElement('div'); el.className = 'mx'; el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', 'Mở Nova, THN Copilot')
+    el.innerHTML = SVG + '<span class="mx-badge" hidden></span>'
+    pupils = [...el.querySelectorAll('.mx-look')]
+    if (o.shadow) { shadow = document.createElement('div'); shadow.className = 'mx-shadow'; document.body.append(shadow) }
+    bub = document.createElement('div'); bub.className = 'mx-bubble'; bub.hidden = true
+    chat = document.createElement('div'); chat.className = 'mx-chat'; chat.hidden = true
+    chat.innerHTML = `<div class="mx-head"><b>Nova</b><span>THN Copilot</span><button class="mx-x" aria-label="Đóng">×</button></div><div class="mx-msgs"></div><div class="mx-chips">${o.chips.map(c => `<button class="mx-btn" data-act="ask:${c}">${c}</button>`).join('')}</div><form class="mx-form" autocomplete="off"><input placeholder="Hỏi Nova…" aria-label="Hỏi Nova"><button aria-label="Gửi">↑</button></form>`
+    msgs = chat.querySelector('.mx-msgs')
+    document.body.append(bub, chat, el)
+    home = defaultHome(); x = home.x + 40; y = innerHeight + 30; target = { ...home }
+    el.addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up)
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle() } })
+    addEventListener('resize', () => { if (!customHome) { home = defaultHome(); if (!open) target = { ...home } } })
+    ;[bub, chat].forEach(p => p.addEventListener('click', act))
+    chat.querySelector('.mx-x').onclick = () => toggle(false)
+    chat.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const i = chat.querySelector('input'); if (i.value.trim()) { ask(i.value.trim()); i.value = '' } })
+    requestAnimationFrame(loop); setTimeout(blink, 2200); setInterval(wander, 4800)
+  }
+  const defaultHome = () => ({ x: innerWidth - W - (o.dock?.right ?? 28), y: innerHeight - H - (o.dock?.bottom ?? 26) })
+
+  function loop(now) {
+    const t = now / 1000
+    if (!drag) { vx += (target.x - x) * .011; vy += (target.y - y) * .011; vx *= .91; vy *= .91; x += vx; y += vy }
+    const bob = Math.sin(t * 1.7) * 7, tilt = clamp(vx * 2.4, -22, 22) + Math.sin(t * .8) * 3.5
+    el.style.transform = `translate3d(${x}px,${y + bob}px,0) rotate(${tilt}deg)`
+    if (shadow) { const k = 1 + bob / 30; shadow.style.transform = `translate3d(${x + W / 2 - 34}px,${y + H + 16}px,0) scale(${k})`; shadow.style.opacity = String(.55 + bob / 30) }
+    const cx = x + W / 2, cy = y + 50, dx = mx - cx, dy = my - cy, d = Math.hypot(dx, dy) || 1, m = Math.min(2.6, d / 50)
+    pupils.forEach(p => p.setAttribute('transform', `translate(${(dx / d * m).toFixed(2)} ${(dy / d * m).toFixed(2)})`))
+    const sp = Math.hypot(vx, vy)
+    if (sp > 2 && now - lastPuff > 45) { lastPuff = now; puff(cx - vx * 7, y + H * .66 - vy * 7) }
+    place(bub, true); place(chat, false)
+    requestAnimationFrame(loop)
+  }
+  function place(p, isBubble) {
+    if (p.hidden) return
+    const w = p.offsetWidth, h = p.offsetHeight
+    let left = isBubble ? x - w + 30 : x - w - 10, top = isBubble ? y - h + 34 : y + H - h
+    if (left < 12) left = x + W - (isBubble ? 24 : -10)
+    p.style.transform = `translate3d(${clamp(left, 12, innerWidth - w - 12)}px,${clamp(top, 12, innerHeight - h - 12)}px,0)`
+  }
+  function puff(px, py) {
+    const s = document.createElement('i'); s.className = 'mx-puff'; s.style.transform = `translate3d(${px}px,${py}px,0)`
+    document.body.append(s); setTimeout(() => s.remove(), 700)
+  }
+  function wander() {
+    if (drag || open || performance.now() < visitUntil) return
+    target = { x: clamp(home.x + Math.random() * 80 - 66, 8, innerWidth - W - 8), y: clamp(home.y + Math.random() * 90 - 78, 8, innerHeight - H - 8) }
+  }
+  function blink() { el.classList.add('blink'); setTimeout(() => el.classList.remove('blink'), 130); setTimeout(blink, 2000 + Math.random() * 3600) }
+  function wave() { el.classList.remove('wave'); void el.offsetWidth; el.classList.add('wave') }
+  function visit(node) {
+    if (!node || open) return
+    const r = node.getBoundingClientRect()
+    let tx = r.right + 10; if (tx + W > innerWidth - 8) tx = r.left - W - 10; if (tx < 8) tx = r.left + r.width / 2 - W / 2
+    target = { x: tx, y: clamp(r.top + r.height / 2 - H / 2, 8, innerHeight - H - 8) }
+    visitUntil = performance.now() + 9000
+    setTimeout(() => { if (performance.now() >= visitUntil - 60 && !open && !drag) target = { ...home } }, 9100)
+  }
+  function down(e) { drag = { sx: e.clientX, sy: e.clientY, ox: x, oy: y, lx: e.clientX, ly: e.clientY, moved: false }; el.setPointerCapture(e.pointerId); el.classList.add('held') }
+  function move(e) {
+    mx = e.clientX; my = e.clientY
+    if (!drag) return
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) drag.moved = true
+    vx = e.clientX - drag.lx; vy = e.clientY - drag.ly; drag.lx = e.clientX; drag.ly = e.clientY
+    x = drag.ox + e.clientX - drag.sx; y = drag.oy + e.clientY - drag.sy
+  }
+  function up() {
+    if (!drag) return
+    const moved = drag.moved; drag = null; el.classList.remove('held')
+    if (!moved) return toggle()
+    customHome = true; home = { x: clamp(x + vx * 6, 8, innerWidth - W - 8), y: clamp(y + vy * 6, 8, innerHeight - H - 8) }; target = { ...home }
+  }
+  function badge() { const b = el.querySelector('.mx-badge'); b.hidden = !unread; b.textContent = unread }
+  function toggle(force) {
+    open = force ?? !open; chat.hidden = !open
+    if (open) { hideBubble(); unread = 0; badge(); chat.classList.remove('pop'); void chat.offsetWidth; chat.classList.add('pop'); setTimeout(() => chat.querySelector('input').focus(), 60); msgs.scrollTop = msgs.scrollHeight; wave() }
+  }
+  function hideBubble() { bub.classList.add('out'); setTimeout(() => { bub.hidden = true; bub.classList.remove('out') }, 220) }
+  const TONE = { bad: 'Cảnh báo', warn: 'Cần xem', act: 'Nhắc việc', ok: 'Xong' }
+  const card = a => `<div class="mx-card ${a.tone || ''}">${a.tone ? `<em>${TONE[a.tone]}<time>${a.time ?? clock()}</time></em>` : ''}<b>${a.title}</b>${a.body ? `<p>${a.body}</p>` : ''}${a.acts?.length ? `<div class="mx-acts">${a.acts.map(([l, x], i) => `<button class="mx-btn ${i ? '' : 'p'}" data-act="${x}">${l}</button>`).join('')}</div>` : ''}</div>`
+  function say(a) {
+    msgs.insertAdjacentHTML('beforeend', `<div class="mx-m bot">${card(a)}</div>`); msgs.scrollTop = msgs.scrollHeight
+    if (open) return
+    bub.innerHTML = card(a) + '<button class="mx-x" data-act="close" aria-label="Đóng">×</button>'; bub.hidden = false; bub.classList.remove('pop'); void bub.offsetWidth; bub.classList.add('pop')
+    unread += a.tone ? 1 : 0; badge(); wave(); if (a.target) visit(a.target)
+    clearTimeout(bubT); bubT = setTimeout(function hide() { if (bub.matches(':hover')) return (bubT = setTimeout(hide, 1500)); hideBubble() }, a.stay ?? 8500)
+  }
+  function ask(q) {
+    if (!open) toggle(true)
+    msgs.insertAdjacentHTML('beforeend', `<div class="mx-m me">${q.replace(/</g, '&lt;')}</div><div class="mx-m bot typing"><span></span><span></span><span></span></div>`)
+    msgs.scrollTop = msgs.scrollHeight
+    setTimeout(() => { msgs.querySelector('.typing')?.remove(); const a = o.answer(q); msgs.insertAdjacentHTML('beforeend', `<div class="mx-m bot">${card({ title: a.html, acts: a.acts })}</div>`); msgs.scrollTop = msgs.scrollHeight; wave() }, 650)
+  }
+  function act(e) {
+    const b = e.target.closest('[data-act]'); if (!b) return
+    const v = b.dataset.act
+    if (v === 'close') return hideBubble()
+    if (v.startsWith('ask:')) return ask(v.slice(4))
+    if (b.closest('.mx-bubble')) hideBubble()
+    o.onAct(v, b)
+  }
+  return { init, say, visit, ask, wave, toggle }
+})()
+
+
+const tick = () => { const d = new Date(); $('#clock').textContent = `${clock(d)}:${pad(d.getSeconds())}`; $('#dateLine').textContent = `${DAYS[d.getDay()]}, ngày ${d.getDate()} tháng ${d.getMonth() + 1}, ${d.getFullYear()}` }
+tick(); setInterval(tick, 1000)
+const START = totals().s
+const tape = Ticker($('#track'), 46)
+
+/* ── Headline and figures ──────────────────────────── */
+let lastHead = ''
+function numbers() {
+  const T = totals(), p = T.c / T.s * 100, over = PEOPLE.filter(x => !x.stopped && ratio(x) >= LIMIT)
+  odo($('#kS'), fmt(T.s)); odo($('#kC'), fmt(T.c)); odo($('#kP'), pct(p)); odo($('#kO'), fmt(T.o))
+  $('#kSd').textContent = '+' + fmt(T.s - START) + ' đ'; $('#kR').textContent = STATS.rej; $('#kL').textContent = LIMIT
+  $('#kPn').innerHTML = p < LIMIT ? `Thấp hơn ngưỡng <b>${pct(LIMIT - p)}</b> điểm` : 'Đang vượt ngưỡng'
+  const head = `Doanh số tháng chạm <span>${tr(T.s)}</span>, chi phí quảng cáo giữ ở <span>${pct(p)}%</span>.`
+  if (head !== lastHead) { lastHead = head; $('#headline').innerHTML = head; requestAnimationFrame(() => requestAnimationFrame(() => $$('#headline span').forEach((s, i) => setTimeout(() => s.classList.add('mark'), 200 + i * 350)))) }
+  $('#deck').textContent = `${over.length ? `${over.map(x => x.name).join(', ')} vượt ngưỡng` : 'Không ai vượt ngưỡng'}; ${REQS.length ? `${REQS.length} khoản đang chờ anh ký` : 'bàn của anh đã sạch'}; ${STATS.rej} đơn trùng hoặc số đen đã tự bị loại.`
+}
+
+/* ── Chart: nine days, drawn like a printed graphic ── */
+const REV = [24.1, 26.3, 29.8, 27.9, 31.2, 34.6, 27.4, 29.7, 14.2], RAT = [25, 26, 27, 26, 27, 31.4, 26, 27, 25]
+function chart() {
+  const W = 760, H = 230, L = 34, max = 40, step = (W - L - 20) / 9, d = new Date()
+  const X = i => L + step * i + step / 2, Y = v => H - v / max * (H - 20)
+  const days = REV.map((_, i) => { const k = new Date(d); k.setDate(d.getDate() - 8 + i); return i === 8 ? 'Hôm nay' : `${pad(k.getDate())}.${pad(k.getMonth() + 1)}` })
+  const line = REV.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' '), solid = line.split(' L').slice(0, 8).join(' L')
+  const hi = RAT.indexOf(Math.max(...RAT))
+  $('#chart').innerHTML = `
+    <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#191714" stroke-opacity=".13" stroke-width="2"/></pattern></defs>
+    ${[10, 20, 30].map(v => `<line x1="${L}" x2="${W - 10}" y1="${Y(v)}" y2="${Y(v)}" stroke="#D8CFBF" stroke-dasharray="2 4"/><text class="ax" x="0" y="${Y(v) + 4}">${v}</text>`).join('')}
+    <line x1="${L}" x2="${W - 10}" y1="${H}" y2="${H}" stroke="#191714"/>
+    ${REV.map((v, i) => { const c = v * RAT[i] / 100; return `<rect class="bar ${RAT[i] >= LIMIT ? 'over' : ''}" x="${X(i) - 9}" width="18" y="${Y(c)}" height="${H - Y(c)}"/>` }).join('')}
+    <path d="${line} L${X(8)} ${H} L${X(0)} ${H} Z" fill="url(#hatch)"/>
+    <path class="ln" d="${solid}"/><path d="M${X(7)} ${Y(REV[7])} L${X(8)} ${Y(REV[8])}" stroke="#191714" stroke-width="1.6" stroke-dasharray="4 4" fill="none"/>
+    ${REV.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="${i === 8 ? 5 : 3.2}" fill="${i === 8 ? '#D9431E' : '#F3EEE4'}" stroke="${i === 8 ? '#D9431E' : '#191714'}" stroke-width="1.8" class="${i === 8 ? 'today' : ''}"/>`).join('')}
+    ${days.map((t, i) => `<text class="ax" x="${X(i)}" y="${H + 20}" text-anchor="middle" ${i === 8 ? 'fill="#D9431E"' : ''}>${t}</text>`).join('')}
+    <ellipse class="pen" cx="${X(hi)}" cy="${Y(REV[hi] * RAT[hi] / 100) - 8}" rx="22" ry="16" transform="rotate(-8 ${X(hi)} ${Y(REV[hi] * RAT[hi] / 100)})"/>
+    <path class="pen" d="M${X(hi) + 20} ${Y(REV[hi] * RAT[hi] / 100) - 22} q 30 -40 70 -46"/>
+    <text class="note" x="${X(hi) + 96}" y="${Y(REV[hi] * RAT[hi] / 100) - 66}">%CPQC ${pct(RAT[hi])}% · Huy</text>`
+}
+function grow(val) { REV[8] += val / 1e6; const c = $$('#chart .bar')[8], H = 230, Y = v => H - v / 40 * 210; if (c) { const v = REV[8] * RAT[8] / 100; c.setAttribute('y', Y(v)); c.setAttribute('height', H - Y(v)) } }
+
+/* ── People ────────────────────────────────────────── */
+function circle() { return `<svg viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M8 22 C 6 6, 70 2, 92 14 C 102 24, 80 38, 44 37 C 16 36, 2 28, 14 12"/></svg>` }
+function people(flash) {
+  $('#people').innerHTML = PEOPLE.map(p => {
+    const v = ratio(p), over = v >= LIMIT && !p.stopped, mx = Math.max(...p.days, 36)
+    const pts = p.days.map((d, i) => `${i * 9},${22 - d / mx * 20}`).join(' ')
+    return `<tr class="${flash === p.name ? 'flash' : ''}" data-ask="Vì sao ${p.name} cao?" style="cursor:pointer"><td><span class="nm">${p.name}</span><span class="tm">${teamOf(p.team).name}</span></td><td class="r n">${fmt(p.sales)}</td><td class="r n">${fmt(p.cost)}</td>
+      <td><span class="ink ${over ? 'over' : ''}" style="--lim:${LIMIT / 40 * 100}%"><i style="width:${Math.min(100, v / 40 * 100)}%"></i></span><span class="pc ${over ? 'over' : ''}">${pct(v)}%${over ? circle() : ''}</span></td>
+      <td><svg class="spark" width="76" height="24" viewBox="-2 0 76 24"><polyline points="${pts}"/></svg></td>
+      <td><span class="st ${over || p.stopped ? 'bad' : ''}">${p.stopped ? 'Ngừng 2 ngày' : over ? 'Vượt ngưỡng 3 ngày' : v >= LIMIT - 2 ? 'Theo dõi' : 'Ổn'}</span></td></tr>`
+  }).join('')
+}
+
+/* ── Desk: hold to sign, a stamp lands ─────────────── */
+function desk() {
+  $('#deskList').innerHTML = [`<li><span class="k bad">Cảnh báo</span><h4>Hoàng Gia Huy vượt ngưỡng %CPQC</h4><p>${pct(ratio(HUY))}% · 3 ngày liền · Team Việt Nam 1</p><div class="row"><button class="link" data-ask="Vì sao Huy cao?">Hỏi Nova vì sao</button></div></li>`]
+    .concat(REQS.map(r => `<li data-id="${r.id}"><span class="k">${r.id} · ${r.due}</span><h4>${r.title}</h4><p>${r.who}</p><div class="row"><span class="amt num">${r.amount ? fmt(r.amount) + ' đ' : 'Trình ký'}</span><button class="hold" data-hold="${r.id}"><span>Giữ để ký</span></button></div></li>`)).join('')
+  $('#dCount').textContent = `· ${REQS.length} việc`
+  $$('[data-hold]').forEach(b => holdify(b, sign))
+}
+function sign(btn) {
+  const id = btn.dataset.hold, r = REQS.find(x => x.id === id), li = btn.closest('li')
+  btn.remove(); li.classList.add('signed', 'shake')
+  li.insertAdjacentHTML('beforeend', `<span class="stamp">Đã duyệt<small>${pad(new Date().getDate())}.${pad(new Date().getMonth() + 1)} · ${clock()} · CEO</small></span>`)
+  REQS = REQS.filter(x => x.id !== id); $('#dCount').textContent = `· ${REQS.length} việc`
+  tape.add(`<time>${clock()}</time>CEO ký <b>${id}</b>, chuyển <b>${r.next}</b>`)
+  numbers(); Mascot.say({ tone: 'ok', title: `Đã ký ${id}`, body: `Em đã chuyển ${r.next} và báo người tạo.` })
+}
+
+/* ── Orders arriving ───────────────────────────────── */
+function orderRow(o) {
+  const li = document.createElement('li'); if (o.bad) li.className = 'bad'
+  li.innerHTML = `<time>${clock()}</time><div><b>${o.prod}</b><small>#${o.id} · ${o.who} · ${o.src}</small></div><span class="v">${o.bad ? 'Tự loại' : '+' + fmt(o.val)}</span>`
+  $('#orders').prepend(li); while ($('#orders').childElementCount > 7) $('#orders').lastElementChild.remove()
+}
+function arrive() {
+  const o = newOrder(); addOrder(o); orderRow(o)
+  if (o.bad) tape.add(`<time>${clock()}</time>Tự loại đơn <b>#${o.id}</b>: ${o.bad}`)
+  else { grow(o.val); tape.add(`<time>${clock()}</time>Đơn <b>#${o.id}</b> · ${fmt(o.val)} đ, đã báo <b>${o.who}</b>`); people(o.who) }
+  numbers(); setTimeout(arrive, 2600 + Math.random() * 3200)
+}
+$('#agenda').innerHTML = AGENDA.map((a, i) => `<li class="${a.now ? 'now' : i === 0 ? 'past' : ''} ${a.fresh ? 'fresh' : ''}"><time>${a.t}</time><div><b>${a.title}</b><small>${a.who}</small></div></li>`).join('')
+
+/* ── Start ─────────────────────────────────────────── */
+;[['08:00', 'Gửi <b>bản tin buổi sáng</b> cho CEO và 4 Leader'], ['08:30', 'Đọc chi phí <b>48 tài khoản</b> quảng cáo'], ['09:45', 'Đối chiếu Sheet Thái Lan: <b>khớp 296/298</b>'], ['10:05', '<b>YC-0205</b> tới lượt CEO, đã báo'], ['10:30', '<b>Hoàng Gia Huy</b> vượt ngưỡng, đã báo Leader']].forEach(([t, x]) => tape.add(`<time>${t}</time>${x}`))
+for (let i = 0; i < 4; i++) orderRow(newOrder())
+numbers(); chart(); people(); desk(); setTimeout(arrive, 2400)
+setInterval(() => { TEAMS.forEach(t => { const d = rnd(40, 260) * 1000; t.cost += d; PEOPLE.find(x => x.team === t.id).cost += d }); numbers(); people(); tape.add(`<time>${clock()}</time>Đọc xong chi phí <b>48 tài khoản</b> Facebook, Google`) }, 22000)
+document.addEventListener('click', e => { const a = e.target.closest('main [data-ask]'); if (a) Mascot.ask(a.dataset.ask) })
+$$('nav button').forEach(b => b.onclick = () => { $$('nav button').forEach(x => x.removeAttribute('aria-current')); b.setAttribute('aria-current', 'page'); if (b.textContent !== 'Trang nhất') Mascot.say({ title: `Mục ${b.textContent} sẽ theo giao diện anh chọn.` }) })
+Mascot.init({ answer, chips: CHIPS, shadow: true, dock: { right: 34, bottom: 40 }, onAct(a) { if (a === 'goto:desk') Mascot.visit($('#desk h3')); if (a.startsWith('approve:')) Mascot.visit($(`[data-hold="${a.slice(8)}"]`)) } })
+const LATER = [
+  [2200, { title: 'Chào anh Nam!', body: 'Bản tin sáng nay đã in xong. Bấm vào em để hỏi.', stay: 6000 }],
+  [10000, { tone: 'bad', title: `Hoàng Gia Huy · %CPQC ${pct(ratio(HUY))}%`, body: 'Vượt ngưỡng 3 ngày liền', acts: [['Vì sao?', 'ask:Vì sao Huy cao?'], ['Nhắn Leader', 'noop']], target: () => $('#people .pc.over') }],
+  [27000, { tone: 'act', title: `Lịch mới · ${AGENDA[2].t} ${AGENDA[2].title}`, body: 'Team Thái Lan mời anh', acts: [['Nhận lời', 'noop']], target: () => $('.agenda .fresh') }],
+  [44000, { tone: 'act', title: 'YC-0205 · 185 triệu hạn ngày mai', body: 'Giữ nút để ký, em lo phần còn lại.', acts: [['Tới bàn ký', 'approve:YC-0205']], target: () => $('[data-hold="YC-0205"]') }],
+  [62000, { tone: 'warn', title: 'Token Facebook Thái Lan hết hạn sau 3 ngày', body: '8 tài khoản đang dùng token này', acts: [['Kiểm tra', 'ask:Kết nối']] }],
+  [80000, { tone: 'bad', title: 'Tạ Quỳnh Anh ngừng chạy quảng cáo', body: 'Không có chi phí 2 ngày', acts: [['Vì sao?', 'ask:Vì sao Tạ Quỳnh Anh không có chi phí?']] }],
+]
+LATER.forEach(([ms, a]) => setTimeout(() => Mascot.say({ ...a, target: typeof a.target === 'function' ? a.target() : a.target }), ms))
+</script>
+</body>
+</html>

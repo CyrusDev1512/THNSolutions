@@ -1,0 +1,114 @@
+import { useEffect, useState } from 'react'
+import { api } from '../api'
+import type { Employee, Session } from '../types'
+import { initials, rankLabels } from '../people/presentation'
+import { AppIcon } from '../components/AppIcon'
+import { Avatar, Badge, Button, buttonClass, Card, control, Notice, Skeleton, surface } from '../ui/kit'
+import { cx } from '../ui/tw'
+import { Fact } from '../settings/ui'
+
+const label = 'grid gap-1.5 text-[13px] font-medium text-ink'
+const readOnly = 'bg-surface-2! text-ink-2'
+
+export function ProfileWorkspace({ session, onProfileUpdated }: { session: Session; onProfileUpdated: (employee: Employee) => void }) {
+  const [employee, setEmployee] = useState<Employee | null>(null)
+  const [form, setForm] = useState({ display_name: '', date_of_birth: '', address: '' })
+  const [password, setPassword] = useState({ current: '', next: '', confirm: '' })
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    api.me().then((result) => {
+      setEmployee(result)
+      setForm({ display_name: result.display_name ?? '', date_of_birth: result.date_of_birth ?? '', address: result.address ?? '' })
+    }).catch((reason) => setError(reason instanceof Error ? reason.message : 'Không tải được hồ sơ.')).finally(() => setLoading(false))
+  }, [])
+
+  async function saveProfile() {
+    if (!employee?.version) return
+    setSaving(true); setError(''); setMessage('')
+    try {
+      const updated = await api.updateMe({ ...form, date_of_birth: form.date_of_birth || null, expected_version: employee.version })
+      setEmployee(updated)
+      onProfileUpdated(updated)
+      setMessage('Đã lưu thông tin cá nhân.')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Không lưu được hồ sơ.')
+    } finally { setSaving(false) }
+  }
+
+  async function changePassword() {
+    setError(''); setMessage('')
+    if (password.next !== password.confirm) { setError('Xác nhận mật khẩu chưa khớp.'); return }
+    setSaving(true)
+    try {
+      await api.changeOwnPassword(password.current, password.next)
+      setPassword({ current: '', next: '', confirm: '' })
+      setEmployee((current) => current ? { ...current, must_change_password: false } : current)
+      setMessage('Đã đổi mật khẩu. Phiên đăng nhập hiện tại vẫn được giữ an toàn.')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Không đổi được mật khẩu.')
+    } finally { setSaving(false) }
+  }
+
+  if (loading) return <div className="tw grid gap-5" role="status" aria-busy="true"><span className="sr-only">Đang tải hồ sơ của bạn…</span>
+    <div className={cx(surface, 'flex items-center gap-4 p-5')}><Skeleton className="size-16 rounded-full!"/><div className="grid flex-1 gap-2"><Skeleton className="h-3 w-24"/><Skeleton className="h-6 w-56"/><Skeleton className="h-3 w-20"/></div></div>
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">{[0, 1].map((key) => <div key={key} className={cx(surface, 'grid gap-3 p-5')}><Skeleton className="h-4 w-48"/><Skeleton className="h-9 w-full"/><Skeleton className="h-9 w-full"/><Skeleton className="h-9 w-2/3"/></div>)}</div>
+  </div>
+  if (!employee) return <div className="tw"><Notice tone="danger">{error || 'Không tìm thấy hồ sơ gắn với account này.'}</Notice></div>
+
+  const passwordReady = !!password.current && !!password.next && !!password.confirm
+  return <div className="tw grid gap-5 pb-12">
+    {employee.must_change_password && <div className="flex items-start gap-3 rounded-card border border-warning/25 bg-warning-transparent px-4 py-3.5" role="note">
+      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-warning text-white" aria-hidden="true"><AppIcon name="lock" size={15}/></span>
+      <div className="grid gap-0.5"><strong className="text-sm font-semibold text-ink">Đây là mật khẩu tạm</strong><small className="text-[13px] text-ink-2">Hãy đổi mật khẩu trước khi tiếp tục sử dụng account lâu dài.</small></div>
+    </div>}
+    {error && <Notice tone="danger">{error}</Notice>}
+    {message && <Notice tone="success">{message}</Notice>}
+
+    <section className={cx(surface, 'relative overflow-hidden')}>
+      <div className="h-20 bg-[linear-gradient(120deg,var(--color-primary-transparent),var(--color-surface-2)_60%)] max-sm:h-14" aria-hidden="true"/>
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-4 px-6 pb-5 max-sm:px-4">
+        <div className="-mt-9 rounded-full ring-4 ring-surface"><Avatar name={initials(employee)} seed={employee.uuid ?? employee.employee_code} size={72}/></div>
+        <div className="grid min-w-0 flex-1 gap-0.5">
+          <span className="text-xs font-medium tracking-[0.04em] text-ink-3 uppercase">Hồ sơ của tôi</span>
+          <h2 className="truncate text-xl leading-tight font-semibold tracking-[-0.01em] text-ink">{employee.display_name || 'Chưa bổ sung họ tên'}</h2>
+          <p className="font-mono text-[13px] text-ink-3">{employee.employee_code}</p>
+        </div>
+        <dl className="grid grid-cols-3 gap-x-8 gap-y-2 max-sm:w-full max-sm:grid-cols-2 max-sm:gap-x-4">
+          <Fact label="Team">{employee.team_name || 'Chưa vào Team'}</Fact>
+          <Fact label="Cấp bậc">{rankLabels[employee.rank ?? 'staff'] ?? employee.rank}</Fact>
+          <div className="grid min-w-0 gap-1"><dt className="text-xs text-ink-3">Trạng thái</dt><dd className="m-0"><Badge tone={employee.employment_status}>{employee.employment_status_label}</Badge></dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <Card title="Thông tin tôi có thể cập nhật" description="Thông tin cá nhân" bodyClassName="grid gap-4 sm:grid-cols-2">
+        <label className={cx(label, 'sm:col-span-2')}>Họ và tên<input className={control} value={form.display_name} onChange={(event) => setForm({ ...form, display_name: event.target.value })} /></label>
+        <label className={label}>Ngày sinh<input className={control} type="date" value={form.date_of_birth} onChange={(event) => setForm({ ...form, date_of_birth: event.target.value })} /></label>
+        <label className={label}>Mã nhân sự<input className={cx(control, 'font-mono')} value={employee.employee_code} disabled /></label>
+        <label className={cx(label, 'sm:col-span-2')}>Vị trí<input className={cx(control, readOnly)} value={employee.job_title || 'Chưa được gán'} readOnly /></label>
+        <label className={cx(label, 'sm:col-span-2')}>Địa chỉ<textarea className={cx(control, 'h-auto min-h-20 py-2')} value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} /></label>
+        <div className="flex justify-end border-t border-line pt-4 sm:col-span-2"><Button variant="primary" busy={saving} onClick={saveProfile}>{saving ? 'Đang lưu…' : 'Lưu hồ sơ của tôi'}</Button></div>
+      </Card>
+
+      <Card title="Đăng nhập của tôi" description="Tài khoản & bảo mật" actions={<Badge tone={employee.account_active ? 'active' : 'locked'}>{employee.account_active ? 'Đang hoạt động' : 'Đã khóa'}</Badge>} flush>
+        <dl className="grid grid-cols-2 gap-4 border-b border-line bg-surface-2 px-5 py-4">
+          <Fact label="Tài khoản"><span className="font-mono">{employee.username || session.username || 'Chưa cấp'}</span></Fact>
+          <Fact label="Account được quản lý bởi">Identity adapter</Fact>
+        </dl>
+        {employee.has_account && session.auth_method === 'oidc' && <div className="grid gap-3 p-5"><p className="text-sm text-ink-2">Mật khẩu được quản lý tại dịch vụ đăng nhập công ty.</p><a className={cx(buttonClass('secondary'), 'w-max')} href="/api/v1/auth/oidc/password/">Đổi mật khẩu</a></div>}
+        {employee.has_account && session.auth_method !== 'oidc' && <div className="grid gap-4 p-5">
+          <label className={label}>Mật khẩu hiện tại<input className={control} type="password" autoComplete="current-password" value={password.current} onChange={(event) => setPassword({ ...password, current: event.target.value })} /></label>
+          <label className={label}>Mật khẩu mới<input className={control} type="password" autoComplete="new-password" value={password.next} onChange={(event) => setPassword({ ...password, next: event.target.value })} /></label>
+          <label className={label}>Xác nhận mật khẩu<input className={control} type="password" autoComplete="new-password" value={password.confirm} onChange={(event) => setPassword({ ...password, confirm: event.target.value })} /></label>
+          <small className="flex items-start gap-1.5 text-xs text-ink-3"><AppIcon name="shield" size={14}/>Tối thiểu 8 ký tự, không toàn số. Không chia sẻ mật khẩu qua chat hoặc ghi vào hồ sơ.</small>
+          <Button className="justify-self-start" disabled={saving || !passwordReady} onClick={changePassword}>Đổi mật khẩu</Button>
+        </div>}
+      </Card>
+    </div>
+  </div>
+}

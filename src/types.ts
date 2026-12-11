@@ -1,0 +1,583 @@
+export type Session = {
+  auth_method?: 'mock' | 'oidc' | 'native'
+  csrf_cookie_name?: string
+  debug_available?: boolean
+  authenticated: boolean
+  username?: string
+  employee_uuid?: string
+  employee_code?: string
+  display_name?: string
+  rank?: string
+  capabilities?: string[]
+  product_entitlements?: string[]
+  csrf_token?: string
+  mock_identity?: boolean
+  // ADR-0095: Admin read-only view-as.
+  can_view_as?: boolean
+  view_as?: { real_username: string; real_name: string; real_code: string | null } | null
+  debug_personas?: Array<{ username: string; label: string }>
+  must_change_password?: boolean
+}
+
+export type Team = {
+  uuid: string
+  code: string
+  name: string
+  is_active: boolean
+  leader_count: number
+}
+
+export type TeamLeader = {
+  uuid: string
+  leader: string
+  leader_name: string
+  leader_code: string
+  created_at: string
+}
+
+export type Employee = {
+  joined_on?: string | null
+  can_handover_account?: boolean
+  account_handovers?: { direction: 'received' | 'transferred'; username: string; employee_uuid: string; display_name: string; employee_code: string; ended_on: string; joined_on: string; created_at: string; note: string }[]
+  attendance_code?: string
+  identity_sync_state?: string | null
+  uuid: string
+  employee_code: string
+  display_name: string
+  job_title: string
+  job_title_options?: string[]
+  market?: string
+  market_options?: string[]
+  ads_code?: string
+  can_edit?: boolean
+  team: string | null
+  team_name: string | null
+  employment_status?: 'probation' | 'official' | 'paused' | 'terminated'
+  employment_status_label?: string
+  can_promote?: boolean
+  rank?: string
+  username?: string
+  national_id?: string | null
+  date_of_birth?: string | null
+  address?: string
+  version?: number
+  has_account?: boolean | null
+  account_active?: boolean | null
+  can_reset_password?: boolean
+  can_manage_account?: boolean
+  can_change_employment?: boolean
+  can_provision_account?: boolean
+  must_change_password?: boolean
+  created_at?: string
+  updated_at?: string
+  temporary_password?: string
+}
+
+export type EmploymentHistory = {
+  uuid: string
+  from_status: string
+  from_label: string
+  to_status: string
+  to_label: string
+  note: string
+  actor_name: string
+  effective_at: string
+}
+
+export type MembershipHistory = {
+  uuid: string
+  from_team: string | null
+  from_team_name: string | null
+  to_team: string | null
+  to_team_name: string | null
+  actor_name: string
+  effective_at: string
+}
+
+export type EmployeeHistory = {
+  employment: EmploymentHistory[]
+  membership: MembershipHistory[]
+}
+
+export type AccountCommandResponse = {
+  employee: Employee
+  temporary_password?: string
+}
+
+export type AccessAccount = {
+  employee_uuid: string
+  employee_code: string
+  display_name: string
+  team_name: string | null
+  username: string | null
+  account_active: boolean
+  groups: string[]
+  capabilities: string[]
+}
+
+export type AuditEvent = {
+  uuid: string
+  actor_name: string | null
+  action: string
+  target_type: string
+  target_uuid: string
+  changes: Record<string, unknown>
+  correlation_id: string | null
+  created_at: string
+}
+
+export type Page<T> = {
+  count: number
+  next: string | null
+  previous: string | null
+  results: T[]
+}
+
+export type LeaveRequest = {
+  approver_uuid?: string | null
+  approver_name?: string | null
+  uuid: string
+  start_period: 'am' | 'pm'
+  end_period: 'am' | 'pm'
+  requester_code: string
+  requester_name: string
+  team_name: string | null
+  start_date: string
+  end_date: string
+  reason: string
+  status: 'pending' | 'approved' | 'rejected'
+  status_label: string
+  reviewer_name: string | null
+  review_note: string
+  reviewed_at: string | null
+  can_review: boolean
+  can_edit: boolean
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type AttendanceRow = {
+  employee_uuid: string
+  employee_code: string
+  display_name: string
+  team_name: string | null
+  month: string
+  scheduled_workdays: number
+  public_holiday_days: number
+  approved_leave_days: number
+  adjustment_days: number
+  adjustment_reason: string
+  projected_workdays: number
+}
+
+export type DashboardNotification = {
+  uuid: string
+  kind: 'feed' | 'task' | 'goal' | 'leave' | 'account' | 'recruitment' | 'performance' | 'document' | 'recognition' | 'approval'
+  kind_label: string
+  title: string
+  body: string
+  target_type: 'post' | 'task' | 'goal' | 'leave' | 'profile' | 'recruitment' | 'document' | 'recognition' | 'performance' | 'approval' | 'calendar' | 'note' | 'award' | 'payslip' | 'overtime' | 'web_clock' | 'calendar' | 'taskboard_task' | 'taskboard_group' | 'note_folder'
+  target_uuid: string | null
+  is_read: boolean
+  read_at: string | null
+  created_at: string
+}
+
+export type DashboardData = {
+  general: {
+    guides: Array<{ id: string; title: string; body: string; target: 'profile' | 'feed' }>
+    company_posts: Array<{ uuid: string; author_name: string; content: string; is_official: boolean; attachment_count: number; created_at: string }>
+  }
+  private: {
+    notifications: DashboardNotification[]
+    unread_count: number
+    warnings: Array<{ id: string; title: string; body: string; target: 'profile' }>
+  }
+}
+
+export type ReactionKind = 'like' | 'love' | 'celebrate' | 'support' | 'insightful'
+export type ReactionSummary = { counts: Record<ReactionKind, number>; mine: ReactionKind | null }
+
+export type FeedAttachment = {
+  uuid: string
+  original_name: string
+  content_type: string
+  size: number
+  download_url: string
+}
+
+export type FeedComment = {
+  uuid: string
+  author_name: string
+  author_code: string
+  parent: string | null
+  content: string
+  deleted_at: string | null
+  deletion_mode: string
+  reaction_summary: ReactionSummary
+  replies: FeedComment[]
+  can_delete: boolean
+  created_at: string
+}
+
+export type FeedPost = {
+  uuid: string
+  author: string
+  author_name: string
+  author_code: string
+  content: string
+  company_scope: boolean
+  audience_employees: string[]
+  audience_employee_names: string[]
+  audience_teams: string[]
+  audience_team_names: string[]
+  is_official: boolean
+  shared_post: null | { uuid: string; author_name: string; content: string; available: boolean; created_at: string }
+  attachments: FeedAttachment[]
+  comments: FeedComment[]
+  reaction_summary: ReactionSummary
+  deleted_at: string | null
+  deletion_mode: string
+  can_delete: boolean
+  pinned: boolean
+  can_pin: boolean
+  can_edit: boolean
+  edited_at: string | null
+  created_at: string
+}
+
+// User 03/12/2026 (ADR-0131): Bảng tin side column. Birthdays carry day/month only.
+export type FeedHighlightPerson = { employee_uuid: string; display_name: string; team_name: string | null; job_title: string }
+export type FeedHighlights = {
+  birthdays: Array<FeedHighlightPerson & { day: number; month: number; is_today: boolean }>
+  newcomers: Array<FeedHighlightPerson & { joined_on: string }>
+}
+
+export type FeedAudienceOptions = {
+  employees: Array<{ uuid: string; employee_code: string; display_name: string; team_uuid: string | null; team_name: string | null }>
+  teams: Array<{ uuid: string; code: string; name: string }>
+}
+
+export type Phase3AudienceOptions = {
+  employees: Array<{ uuid: string; employee_code: string; display_name: string; team_name: string | null }>
+  teams: Array<{ uuid: string; code: string; name: string }>
+}
+
+export type TaskAttachment = {
+  uuid: string
+  kind: 'brief' | 'evidence'
+  original_name: string
+  content_type: string
+  size: number
+  uploaded_by_name: string
+  download_url: string
+  can_delete: boolean
+  created_at: string
+}
+
+export type WorkTask = {
+  uuid: string
+  title: string
+  description: string
+  creator: string
+  creator_name: string
+  assignee: string
+  assignee_name: string
+  assignee_code: string
+  team: string
+  team_name: string
+  goal: string | null
+  goal_title: string | null
+  due_at: string
+  progress: number
+  status: 'in_progress' | 'pending_review' | 'completed' | 'rework'
+  status_label: string
+  review_note: string
+  recurrence: string | null
+  scheduled_for: string | null
+  version: number
+  attachments: TaskAttachment[]
+  can_submit: boolean
+  can_review: boolean
+  can_edit: boolean
+  can_add_brief: boolean
+  can_add_evidence: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type Goal = {
+  uuid: string
+  title: string
+  description: string
+  scope: 'team' | 'company'
+  team: string | null
+  team_name: string | null
+  period: 'day' | 'week' | 'month' | 'quarter'
+  starts_on: string
+  ends_on: string
+  created_by_name: string
+  is_active: boolean
+  progress: number
+  task_count: number
+  created_at: string
+  updated_at: string
+}
+
+export type Recurrence = {
+  uuid: string
+  title: string
+  description: string
+  creator_name: string
+  assignee: string
+  assignee_name: string
+  team: string
+  team_name: string
+  goal: string | null
+  frequency: 'daily' | 'weekly' | 'monthly'
+  frequency_label: string
+  interval: number
+  start_at: string
+  next_occurrence_at: string
+  deadline_offset_minutes: number
+  end_date: string | null
+  status: 'active' | 'paused' | 'stopped'
+  status_label: string
+  can_manage: boolean
+  created_at: string
+}
+
+export type TaskOptions = {
+  assignees: Array<Pick<Employee, 'uuid' | 'display_name' | 'employee_code' | 'team' | 'team_name'>>
+  teams: Array<Pick<Team, 'uuid' | 'name'>>
+}
+
+export type PersonalPreferences = {
+  social_notifications_enabled: boolean
+  mandatory_notifications: string[]
+  account_active: boolean
+  employment_status: string
+  employment_status_label: string
+  must_change_password: boolean
+  updated_at: string
+}
+
+export type HiringRequest = {
+  jd_document?: string | null
+  jd_url?: string
+  location: string
+  employment_type: string
+  description: string
+  requirements: string
+  benefits: string
+  deadline: string | null
+  uuid: string
+  team: string
+  team_name: string
+  title: string
+  headcount: number
+  justification: string
+  utilization_plan: string
+  requester_name: string
+  status: 'draft' | 'pending' | 'approved' | 'rejected' | 'closed'
+  status_label: string
+  review_note: string
+  reviewed_at: string | null
+  opening_uuid: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type JobOpening = {
+  content?: HiringRequest
+  public_available?: boolean
+  updated_at?: string
+  hiring_request_deadline?: string | null
+  slug: string | null
+  published_at: string | null
+  closed_at: string | null
+  uuid: string
+  hiring_request: string
+  team: string
+  team_name: string
+  title: string
+  status: 'open' | 'closed'
+  status_label: string
+  created_at: string
+}
+
+export type CandidateAttachment = {
+  uuid: string
+  original_name: string
+  content_type: string
+  size: number
+  download_url: string
+  created_at: string
+}
+
+export type ApplicationTransition = {
+  uuid: string
+  from_stage: string
+  to_stage: string
+  to_label: string
+  note: string
+  created_at: string
+}
+
+export type RecruitmentApplication = {
+  interview_at?: string | null
+  interviewer_name?: string
+  recruiter_note?: string
+  introduction?: string
+  uuid: string
+  candidate_name: string
+  candidate_email?: string
+  candidate_phone?: string
+  candidate_source: string
+  opening: string
+  opening_title: string
+  team_uuid: string
+  team_name: string
+  stage: 'new' | 'screening' | 'interview' | 'hired' | 'rejected'
+  stage_label: string
+  converted_employee_uuid: string | null
+  version: number
+  attachments?: CandidateAttachment[]
+  transitions: ApplicationTransition[]
+  can_manage: boolean
+  can_convert: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type DocumentFile = {
+  uuid: string
+  original_name: string
+  content_type: string
+  size: number
+  download_url: string
+  created_at: string
+}
+
+export type DocumentVersion = {
+  uuid: string
+  number: number
+  note: string
+  uploaded_by_name: string
+  files: DocumentFile[]
+  created_at: string
+}
+
+export type DocumentFolder = { uuid: string; name: string; version: number; document_count: number }
+
+export type InternalDocument = {
+  folder: string
+  folder_name: string
+  external_url?: string
+  uuid: string
+  title: string
+  description: string
+  category: string
+  owner: string
+  owner_name: string
+  scope: 'company' | 'teams' | 'employees' | 'hr_confidential'
+  scope_label: string
+  audience_teams: string[]
+  audience_team_names: string[]
+  audience_employees: string[]
+  audience_employee_names: string[]
+  versions: DocumentVersion[]
+  can_manage: boolean
+  is_archived: boolean
+  archived_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type Recognition = {
+  uuid: string
+  sender: string
+  sender_name: string
+  sender_code: string
+  recipients: string[]
+  recipient_names: string[]
+  category: string
+  message: string
+  created_at: string
+}
+
+export type RewardAudienceMember = {
+  uuid: string
+  employee_code: string
+  display_name: string
+  team_name: string | null
+}
+
+export type StarLedgerEntry = {
+  uuid: string
+  employee: string
+  employee_name: string
+  amount: number
+  entry_type: 'grant' | 'adjustment'
+  entry_type_label: string
+  reason: string
+  actor_name: string
+  created_at: string
+}
+
+export type StarBalance = { balance: number; ledger: StarLedgerEntry[] }
+
+export type LeaderboardRow = {
+  rank: number
+  employee_uuid: string
+  display_name: string
+  employee_code: string
+  team_name: string | null
+  stars: number
+}
+
+// ADR-0093 Yêu cầu chính thức
+export type ApprovalKind = 'purchase' | 'payment' | 'payment_request' | 'payment_approval' | 'signature' | 'other'
+export type ApprovalGroup = 'need' | 'device' | 'resource'
+export type ApprovalLevel = 'high' | 'medium' | 'low'
+export type ApprovalStatus = 'in_review' | 'rejected' | 'approved' | 'cancelled' | 'refused'
+export type ApprovalPerson = { uuid: string; code: string; name: string }
+export type ApprovalResourceType = { uuid: string; code: string; name: string; is_active: boolean; sort: number }
+export type ApprovalFile = { uuid: string; name: string; size: number; content_type: string; round: number; download_url: string; preview_url: string | null }
+export type ApprovalDecision = { round: number; step: number; step_label: string; action: 'approve' | 'reject' | 'skip' | 'resubmit' | 'cancel' | 'refuse'; via: 'direct' | 'assistant' | 'ceo_assistant' | 'delegation'; delegation_day: string | null; actor: ApprovalPerson | null; note: string; created_at: string }
+export type ApprovalRequest = {
+  uuid: string; code: string; title: string; kind: ApprovalKind; kind_label: string; group: ApprovalGroup | null; group_label: string | null
+  resource_type: ApprovalResourceType | null; quantity: number | null; amount: number | null; due_date: string | null; level: ApprovalLevel | null
+  content: string; requester: ApprovalPerson; team_name: string | null; status: ApprovalStatus; status_label: string; current_step: number
+  category_name: string | null; parent_code: string | null; step_key: string
+  step_label: string; round: number; rejected_step: number | null; sent_at: string; closed_at: string | null; version: number; file_count: number
+}
+export type ApprovalRequestDetail = ApprovalRequest & {
+  files: ApprovalFile[]; decisions: ApprovalDecision[]; actors: ApprovalPerson[]; can_decide: boolean; can_resubmit: boolean; can_cancel: boolean; can_delete: boolean
+  my_decision: ApprovalDecision | null; blocked_by_other_step: boolean; sla_used_minutes: number; sla_limit_minutes: number; next_reminder_at: string | null
+  can_return: boolean; can_refuse: boolean; can_add_quote: boolean; can_pay: boolean; step_labels: string[]; step_actors?: ApprovalPerson[][]; step_skips?: (string | null)[]; step_started_at?: string | null
+  category: ApprovalCategory | null; parent: ApprovalLinked | null; payments: ApprovalLinked[]; quotes: ApprovalQuote[]; max_quotes: number; voucher_no: string
+}
+export type ApprovalCategory = { uuid: string; name: string; buyer: ApprovalPerson | null; is_active: boolean }
+export type ApprovalLinked = { uuid: string; code: string; title: string; amount: number | null; status: ApprovalStatus; status_label: string }
+export type ApprovalQuote = { uuid: string; vendor: string; description: string; price: number; file: ApprovalFile | null; chosen: boolean }
+export type ApprovalRouteStep = { step: number; key: string; label: string; people: ApprovalPerson[]; skipped: boolean }
+export type ApprovalFormOptions = {
+  resource_types: ApprovalResourceType[]; route: ApprovalRouteStep[]; missing: string[]
+  routes: Record<string, ApprovalRouteStep[]>; missing_by_kind: Record<string, string[]>; categories: ApprovalCategory[]; payable: ApprovalLinked[]; pending_lock: number
+  team_name: string | null; stock_connected: boolean; can_view_archive: boolean; can_manage_settings: boolean; can_delegate: boolean; todo_count: number; sees_others: boolean
+  // 27/11: a step nobody can decide gets a picker; anyone working may be picked, never the creator
+  missing_steps_by_kind: Record<string, { key: string; label: string; text: string }[]>; stand_in_people: { uuid: string; code: string; name: string }[]
+  /** User 01/12/2026: Đề nghị thanh toán picks the people of each position of Cài đặt (not the Leader or CEO). */
+  payment_rows?: { row: string; label: string; skipped: boolean; most: number; people: { uuid: string; code: string; name: string }[] }[]
+}
+export type ApprovalArchive = {
+  summary: { by_kind: { kind: ApprovalKind; label: string; count: number; amount: number | null }[]; by_group: { group: ApprovalGroup; label: string; count: number; amount: number | null }[]; resources: { code: string; name: string; quantity: number }[]; years: number[] }
+  calendar: { key: number; count: number; tone: 'ok' | 'open' | 'bad' }[]; results: ApprovalRequest[]; truncated: boolean
+}
+export type ApprovalPositions = {
+  treasurers: ApprovalPerson[]; payment_accountant: ApprovalPerson | null; chief_accountant: ApprovalPerson | null; assistants: ApprovalPerson[]
+  general_accountant: ApprovalPerson | null; purchase_head: ApprovalPerson | null
+  ceo: ApprovalPerson[]; candidates: ApprovalPerson[]; accountant_candidates: ApprovalPerson[]; delegation: { day: string; delegate: ApprovalPerson } | null
+}

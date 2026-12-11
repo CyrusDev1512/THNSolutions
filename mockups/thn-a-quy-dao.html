@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THN · Quỹ đạo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Direction A — "Quỹ đạo": the company is a small solar system. Teams orbit, orders arrive as comets,
+   rejected orders shatter on the shield. Type sits straight on space: no cards. One warm accent (amber). */
+:root {
+  --bg: #050913; --ink: #EEF1F7; --ink2: #AEB6C8; --ink3: #687389; --rule: rgba(238,241,247,.09); --rule2: rgba(238,241,247,.16);
+  --amber: #FFB547; --amber-ink: #1D1305; --ok: #62D6A4; --bad: #FF6B5B;
+  --disp: 'Unbounded', system-ui, sans-serif; --font: 'Be Vietnam Pro', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --mx-bg: #0F1628; --mx-ink: #EEF1F7; --mx-line: rgba(238,241,247,.13); --mx-soft: rgba(255,255,255,.06); --mx-muted: #A3ACBF;
+  --mx-accent: #FFB547; --mx-on-accent: #1D1305; --mx-font: var(--font); --mx-display: var(--disp); --mx-mono: var(--mono);
+  --mx-shadow: 0 40px 80px -24px rgba(0,0,0,.8), 0 0 0 1px rgba(255,181,71,.06); --mx-puff: rgba(255,214,150,.75); --mx-ring: #050913; --mx-drop: .55;
+}
+.mx { position: fixed; left: 0; top: 0; width: 112px; height: 132px; z-index: 60; cursor: grab; touch-action: none; user-select: none; will-change: transform; outline: none; }
+.mx.held { cursor: grabbing; }
+.mx svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, var(--mx-drop, .3))); }
+.mx:focus-visible svg { filter: drop-shadow(0 0 0 var(--mx-accent)) drop-shadow(0 0 6px var(--mx-accent)); }
+.mx .mx-armR { transform-box: fill-box; transform-origin: 40% 8%; }
+.mx.wave .mx-armR { animation: mxwave .42s ease-in-out 5; }
+@keyframes mxwave { 50% { transform: rotate(-62deg); } }
+.mx .mx-blink { transform-box: fill-box; transform-origin: center; transition: transform .07s; }
+.mx.blink .mx-blink { transform: scaleY(.08); }
+.mx .mx-ant { animation: mxant 1.5s ease-in-out infinite; }
+.mx .mx-led { animation: mxant .9s steps(2) infinite; }
+@keyframes mxant { 50% { opacity: .25; } }
+.mx.held .mx-mouth { d: path("M54 63 Q60 72 66 63"); }
+.mx-badge { position: absolute; top: 8px; right: 10px; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 11px; background: #FF5A47; color: #fff; font: 700 11px/21px var(--mx-font); text-align: center; box-shadow: 0 0 0 3px var(--mx-ring, #fff); animation: mxbump .5s cubic-bezier(.2,1.6,.4,1); }
+@keyframes mxbump { from { scale: .2; } }
+.mx-shadow { position: fixed; left: 0; top: 0; width: 68px; height: 14px; border-radius: 50%; background: radial-gradient(closest-side, rgba(40, 28, 16, .32), transparent); z-index: 59; pointer-events: none; }
+.mx-puff { position: fixed; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--mx-puff, rgba(255,255,255,.75)); pointer-events: none; z-index: 58; animation: mxpuff .7s ease-out forwards; }
+@keyframes mxpuff { to { opacity: 0; scale: 2.8; } }
+
+.mx-bubble, .mx-chat { position: fixed; left: 0; top: 0; z-index: 61; background: var(--mx-bg); color: var(--mx-ink); border: 1px solid var(--mx-line); font: 400 13.5px/1.5 var(--mx-font); box-shadow: var(--mx-shadow); }
+.mx-bubble { width: 292px; padding: 14px 34px 14px 15px; border-radius: 20px 20px 6px 20px; }
+.mx-bubble.pop, .mx-chat.pop { animation: mxpop .5s cubic-bezier(.2, 1.4, .4, 1); transform-origin: 100% 100%; }
+.mx-bubble.out { opacity: 0; transition: opacity .2s; }
+@keyframes mxpop { from { opacity: 0; scale: .55; } }
+.mx-x { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; color: var(--mx-muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.mx-x:hover { background: var(--mx-soft); color: var(--mx-ink); }
+.mx-chat { width: 352px; height: 480px; border-radius: 24px; display: flex; flex-direction: column; overflow: hidden; }
+.mx-head { position: relative; display: flex; align-items: baseline; gap: 8px; padding: 16px 18px 12px; border-bottom: 1px solid var(--mx-line); }
+.mx-head b { font: 700 17px var(--mx-display, var(--mx-font)); color: var(--mx-ink); }
+.mx-head span { color: var(--mx-muted); font-size: 12px; }
+.mx-head .mx-x { top: 12px; right: 12px; }
+.mx-msgs { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
+.mx-m { max-width: 92%; }
+.mx-m.bot { align-self: flex-start; }
+.mx-m.bot .mx-card { background: var(--mx-soft); border-radius: 16px 16px 16px 5px; padding: 10px 12px; }
+.mx-m.me { align-self: flex-end; background: var(--mx-accent); color: var(--mx-on-accent); padding: 8px 13px; border-radius: 16px 16px 5px 16px; font-weight: 500; }
+.mx-card b { display: block; color: var(--mx-ink); font-weight: 600; }
+.mx-m .mx-card b { font-weight: 400; }
+.mx-m .mx-card.bad b, .mx-m .mx-card.warn b, .mx-m .mx-card.act b, .mx-m .mx-card.ok b { font-weight: 600; }
+.mx-card b strong { font-weight: 700; }
+.mx-card p { margin: 2px 0 0; color: var(--mx-muted); font-size: 12.5px; }
+.mx-card em { display: flex; align-items: center; gap: 6px; font: 600 11px var(--mx-font); letter-spacing: .1em; text-transform: uppercase; font-style: normal; margin-bottom: 4px; color: var(--mx-muted); }
+.mx-card em::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.mx-card em time { margin-left: auto; font: 500 11px var(--mx-mono, monospace); letter-spacing: 0; }
+.mx-card.bad em { color: #FF5A47; } .mx-card.warn em { color: #E89A1F; } .mx-card.act em { color: var(--mx-accent); } .mx-card.ok em { color: #2FB57A; }
+.mx-card ul { margin: 4px 0 0; padding-left: 17px; } .mx-card li { margin: 2px 0; }
+.mx-card table { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 12.5px; }
+.mx-card td { padding: 3px 0; border-top: 1px solid var(--mx-line); } .mx-card td + td { text-align: right; font-variant-numeric: tabular-nums; }
+.mx-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.mx-btn { border: 1px solid var(--mx-line); background: transparent; color: var(--mx-ink); border-radius: 999px; padding: 5px 12px; font: 500 12.5px var(--mx-font); cursor: pointer; white-space: nowrap; transition: background .2s, transform .15s; }
+.mx-btn:hover { background: var(--mx-soft); }
+.mx-btn:active { transform: translateY(1px); }
+.mx-btn.p { background: var(--mx-accent); border-color: transparent; color: var(--mx-on-accent); }
+.mx-chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 14px 4px; scrollbar-width: none; }
+.mx-form { display: flex; gap: 6px; margin: 8px 12px 12px; padding: 5px 5px 5px 14px; border: 1px solid var(--mx-line); border-radius: 16px; }
+.mx-form:focus-within { border-color: var(--mx-accent); }
+.mx-form input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--mx-ink); font: 400 14px var(--mx-font); }
+.mx-form button { width: 34px; height: 34px; border: 0; border-radius: 11px; background: var(--mx-accent); color: var(--mx-on-accent); font: 700 16px var(--mx-font); cursor: pointer; }
+.typing { display: flex; gap: 4px; padding: 12px 14px; background: var(--mx-soft); border-radius: 16px 16px 16px 5px; }
+.typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--mx-muted); animation: mxdot 1s infinite; }
+.typing span:nth-child(2) { animation-delay: .15s; } .typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes mxdot { 40% { translate: 0 -4px; opacity: 1; } 0%, 80% { opacity: .35; } }
+.cf { position: fixed; width: 7px; height: 11px; border-radius: 2px; z-index: 70; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .mx, .mx * { animation: none !important; } }
+.mx-bubble[hidden], .mx-chat[hidden] { display: none; }
+.mx-m.me { width: max-content; max-width: 82%; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink2); font: 400 14px/1.5 var(--font); overflow: hidden; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 6px; }
+#sky { position: fixed; inset: 0; z-index: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.odo { display: inline-flex; line-height: 1.2; margin: -.1em 0; }
+.odo .d { display: inline-block; height: 1.2em; overflow: hidden; width: .8em; text-align: center; }
+.odo .d > span { display: block; transition: transform 1.2s cubic-bezier(.16,1,.3,1); }
+.odo .d i { display: block; height: 1.2em; font-style: normal; }
+.odo .s { display: inline-block; }
+
+.bar { position: relative; z-index: 3; display: flex; align-items: center; gap: 44px; height: 70px; padding: 0 34px; border-bottom: 1px solid var(--rule); }
+.logo { display: flex; align-items: baseline; gap: 10px; color: var(--ink); white-space: nowrap; }
+.logo b { font: 700 21px var(--disp); letter-spacing: -.03em; }
+.logo b i { font-style: normal; color: var(--amber); }
+.logo small { font: 500 10.5px var(--font); letter-spacing: .22em; text-transform: uppercase; color: var(--ink3); }
+nav { display: flex; gap: 28px; }
+nav button { position: relative; border: 0; background: none; padding: 6px 0; color: var(--ink3); font: 500 13.5px var(--font); white-space: nowrap; transition: color .2s; }
+nav button:hover { color: var(--ink); }
+nav button[aria-current] { color: var(--ink); }
+nav button[aria-current]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -24px; height: 2px; background: var(--amber); box-shadow: 0 0 14px var(--amber); }
+.clock { margin-left: auto; display: flex; align-items: baseline; gap: 14px; white-space: nowrap; }
+.clock b { font: 500 22px var(--mono); color: var(--ink); letter-spacing: .02em; }
+.clock span { color: var(--ink3); font-size: 12.5px; }
+.me { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--disp); color: var(--amber-ink); background: var(--amber); }
+
+.stage { position: relative; z-index: 2; display: grid; grid-template-columns: 300px minmax(0,1fr) 340px; height: calc(100vh - 70px - 48px); }
+.stage > section { min-height: 0; }
+.cap { font: 600 10.5px var(--font); letter-spacing: .2em; text-transform: uppercase; color: var(--ink3); display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.cap b { color: var(--amber); font-weight: 600; }
+.cap::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+
+.left { padding: 26px 0 22px 34px; display: flex; flex-direction: column; gap: 26px; }
+.ins .big { font: 500 33px/1 var(--disp); color: var(--ink); letter-spacing: -.035em; margin-top: 12px; white-space: nowrap; }
+.ins .big small { font: 400 14px var(--font); color: var(--ink3); letter-spacing: 0; margin-left: 4px; }
+.ins .sub { margin-top: 8px; font-size: 12.5px; color: var(--ink3); white-space: nowrap; }
+.ins .sub b { color: var(--ok); font-weight: 600; }
+.gauge { display: flex; align-items: flex-end; gap: 16px; margin-top: 10px; }
+.gauge svg { width: 120px; height: 66px; overflow: visible; }
+.gauge .big { margin: 0 0 4px; }
+.srcs { margin-top: auto; display: grid; gap: 8px; font-size: 12.5px; }
+.srcs div { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.srcs i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(98,214,164,.5); animation: ping 2.6s infinite; }
+.srcs span { margin-left: auto; font: 500 11.5px var(--mono); color: var(--ink3); }
+@keyframes ping { 70% { box-shadow: 0 0 0 7px rgba(98,214,164,0); } }
+
+.orbit { position: relative; }
+.legend { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 22px; font-size: 12px; color: var(--ink3); white-space: nowrap; }
+.legend i { display: inline-block; width: 18px; height: 2px; margin-right: 7px; vertical-align: middle; border-radius: 2px; }
+.core { position: fixed; z-index: 2; transform: translate(-50%, -50%); text-align: center; pointer-events: none; white-space: nowrap; }
+.core small { display: block; font: 600 9.5px var(--font); letter-spacing: .24em; text-transform: uppercase; color: var(--amber-ink); opacity: .8; }
+.core b { display: block; font: 600 12.5px var(--disp); color: var(--amber-ink); letter-spacing: -.02em; margin-top: 2px; }
+.pl { position: fixed; z-index: 2; transform: translate(-50%, 0); text-align: center; pointer-events: none; white-space: nowrap; transition: opacity .3s; }
+.pl b { display: block; font: 600 12px var(--disp); color: var(--ink); letter-spacing: -.01em; }
+.pl span { font: 500 11.5px var(--mono); }
+.pl.back { opacity: .45; }
+.gain { position: fixed; z-index: 3; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap; font: 600 13px var(--disp); color: var(--amber); text-shadow: 0 0 18px rgba(255,181,71,.55); animation: gain 2.4s cubic-bezier(.16,1,.3,1) forwards; }
+.gain small { display: block; font: 500 11px var(--font); color: var(--ink2); text-shadow: none; text-align: center; }
+.gain.bad { color: var(--bad); text-shadow: 0 0 18px rgba(255,107,91,.5); }
+@keyframes gain { 0% { opacity: 0; translate: 0 8px; } 15% { opacity: 1; translate: 0 0; } 75% { opacity: 1; } 100% { opacity: 0; translate: 0 -34px; } }
+.tip { position: fixed; z-index: 5; width: 230px; padding: 14px 16px; border-radius: 16px; background: rgba(14,20,38,.92); border: 1px solid var(--rule2); backdrop-filter: blur(12px); pointer-events: none; opacity: 0; transition: opacity .2s; box-shadow: 0 30px 60px -20px rgba(0,0,0,.8); }
+.tip.on { opacity: 1; }
+.tip b { display: block; font: 600 14px var(--disp); color: var(--ink); margin-bottom: 8px; }
+.tip div { display: flex; justify-content: space-between; font-size: 12.5px; padding: 3px 0; }
+.tip div span:last-child { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.right { padding: 26px 34px 20px 10px; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 30px; }
+.tasks { list-style: none; margin: 14px 0 0; padding: 0; }
+.task { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--rule); transition: opacity .5s, max-height .6s, padding .6s; max-height: 160px; overflow: hidden; }
+.task .t { color: var(--ink); font-weight: 600; font-size: 14px; line-height: 1.35; }
+.task .m { grid-column: 1; font-size: 12.5px; color: var(--ink3); }
+.task .amt { grid-column: 1; font: 500 19px var(--disp); color: var(--ink); letter-spacing: -.02em; margin-top: 4px; }
+.task .go { grid-row: 1 / span 3; grid-column: 2; }
+.task.alert .t { color: var(--bad); }
+.task.gone { opacity: 0; max-height: 0; padding: 0; border-color: transparent; }
+.hold { position: relative; overflow: hidden; height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,181,71,.55); background: transparent; color: var(--amber); font: 600 12.5px var(--font); white-space: nowrap; transition: color .2s; touch-action: none; user-select: none; }
+.hold::before { content: ''; position: absolute; inset: 0; background: var(--amber); transform: scaleX(0); transform-origin: left; transition: transform .25s; }
+.hold span { position: relative; }
+.hold.holding { color: var(--amber-ink); transition: color var(--hold) steps(1, end); }
+.hold.holding::before { transform: scaleX(1); transition: transform var(--hold) linear; }
+.hold.held { background: var(--ok); border-color: var(--ok); color: #062015; }
+.ghost { height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--rule2); background: none; color: var(--ink); font: 500 12.5px var(--font); white-space: nowrap; }
+.ghost:hover { border-color: var(--ink3); }
+.agenda { list-style: none; margin: 14px 0 0; padding: 0; position: relative; }
+.agenda::before { content: ''; position: absolute; left: 47px; top: 8px; bottom: 8px; width: 1px; background: var(--rule2); }
+.agenda li { display: grid; grid-template-columns: 38px 1fr; gap: 20px; padding: 9px 0; position: relative; }
+.agenda time { font: 500 12px var(--mono); color: var(--ink3); padding-top: 2px; }
+.agenda li::after { content: ''; position: absolute; left: 44px; top: 15px; width: 7px; height: 7px; border-radius: 50%; background: var(--bg); border: 1px solid var(--ink3); }
+.agenda b { display: block; color: var(--ink); font-weight: 500; font-size: 13.5px; }
+.agenda small { color: var(--ink3); font-size: 12px; }
+.agenda li.now time { color: var(--amber); }
+.agenda li.now::after { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 0 5px rgba(255,181,71,.16), 0 0 16px var(--amber); }
+.agenda li.now small::after { content: ' · đang diễn ra'; color: var(--amber); }
+.agenda li.past { opacity: .45; }
+.agenda li.fresh b::after { content: 'Mới'; margin-left: 8px; font: 600 10px var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--amber); }
+
+.ticker { position: relative; z-index: 2; height: 48px; border-top: 1px solid var(--rule); overflow: hidden; display: flex; align-items: center; }
+.ticker::before, .ticker::after { content: ''; position: absolute; top: 0; bottom: 0; width: 80px; z-index: 1; pointer-events: none; }
+.ticker::before { left: 0; background: linear-gradient(90deg, var(--bg), transparent); } .ticker::after { right: 0; background: linear-gradient(-90deg, var(--bg), transparent); }
+.ticker .lab { position: relative; z-index: 2; height: 100%; display: flex; align-items: center; gap: 9px; padding: 0 20px 0 34px; background: var(--bg); font: 600 10.5px var(--font); letter-spacing: .2em; text-transform: uppercase; color: var(--amber); white-space: nowrap; }
+.ticker .lab i { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); animation: ping2 1.6s infinite; }
+@keyframes ping2 { 50% { opacity: .3; } }
+.track { display: flex; white-space: nowrap; will-change: transform; }
+.tk { padding: 0 26px; font-size: 13px; color: var(--ink2); border-left: 1px solid var(--rule); }
+.tk time { font: 500 11.5px var(--mono); color: var(--ink3); margin-right: 10px; }
+.tk b { color: var(--ink); font-weight: 600; }
+.tk.bad b { color: var(--bad); }
+@media (max-width: 1360px) { .stage { grid-template-columns: 260px minmax(0,1fr) 300px; } .left { padding-left: 24px; } .ins .big { font-size: 27px; } nav { gap: 20px; } .bar { gap: 30px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header class="bar">
+  <div class="logo"><b>THN<i>.</i></b><small>Solutions</small></div>
+  <nav aria-label="Khu vực">
+    <button aria-current="page">Toàn cảnh</button><button>Đơn hàng</button><button>Chi phí</button><button>Yêu cầu</button><button>Tự động</button><button>Hướng dẫn</button>
+  </nav>
+  <div class="clock"><span id="date"></span><b id="clock"></b></div>
+  <span class="me" title="Trần Hoàng Nam · CEO">TN</span>
+</header>
+
+<main class="stage">
+  <section class="left" aria-label="Chỉ số">
+    <div class="ins"><div class="cap">Doanh số tháng 12</div><div class="big num"><span class="odo" id="kS"></span><small>đ</small></div><div class="sub"><b id="kSd">+0</b> từ lúc anh mở màn này</div></div>
+    <div class="ins"><div class="cap">Chi phí quảng cáo</div><div class="big num"><span class="odo" id="kC"></span><small>đ</small></div><div class="sub">Tự đọc API mỗi 30 phút</div></div>
+    <div class="ins"><div class="cap">%CPQC · ngưỡng <b id="kL">30</b>%</div>
+      <div class="gauge"><svg viewBox="0 0 120 66" aria-hidden="true"><path d="M8 60 A52 52 0 0 1 112 60" stroke="rgba(238,241,247,.1)" stroke-width="7" fill="none" stroke-linecap="round"/><path id="gArc" d="M8 60 A52 52 0 0 1 112 60" stroke="#62D6A4" stroke-width="7" fill="none" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" style="transition:stroke-dasharray 1.2s cubic-bezier(.16,1,.3,1)"/><line id="gTick" x1="0" y1="0" x2="0" y2="-12" stroke="#FFB547" stroke-width="2"/></svg><div class="big num"><span class="odo" id="kP"></span><small>%</small></div></div></div>
+    <div class="ins"><div class="cap">Đơn tháng 12</div><div class="big num"><span class="odo" id="kO"></span></div><div class="sub"><span id="kR">3</span> đơn tự loại hôm nay</div></div>
+    <div class="srcs" aria-label="Nguồn dữ liệu">
+      <div><i></i>Facebook Ads<span>42 TK</span></div><div><i></i>Google Ads<span>6 TK</span></div><div><i></i>LadiPage · Webcake · POS<span>trực tiếp</span></div>
+    </div>
+  </section>
+
+  <section class="orbit" id="orbit" aria-label="Các Team và đơn đang về">
+    <div class="legend"><span><i style="background:linear-gradient(90deg,transparent,#FFD58A)"></i>Đơn về</span><span><i style="background:#FF6B5B"></i>Đơn tự loại</span><span><i style="background:#62D6A4"></i>Vòng quanh Team: %CPQC</span></div>
+  </section>
+
+  <section class="right">
+    <div id="desk"><div class="cap">Cần anh quyết <b id="tCount"></b></div><ul class="tasks" id="tasks"></ul></div>
+    <div><div class="cap">Hôm nay</div><ul class="agenda" id="agenda"></ul></div>
+  </section>
+</main>
+
+<footer class="ticker" aria-label="Hệ thống vừa làm"><span class="lab"><i></i>Tự động</span><div class="track" id="track"></div></footer>
+<div class="core" id="core"><small>Hôm nay</small><b class="num" id="today"></b></div>
+<div class="tip" id="tip"></div>
+
+<script>
+/* Invented company data, rule-based answers and small helpers shared by both mockups. */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
+const fmt = n => Math.round(n).toLocaleString('vi-VN')
+const tr = n => (n / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' triệu'
+const pct = n => n.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase()
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = a => a[rnd(0, a.length - 1)]
+const pad = n => String(n).padStart(2, '0')
+const clock = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
+const HOUR = new Date().getHours()
+const at = (dh, m) => `${pad(Math.min(22, Math.max(8, HOUR + dh)))}:${pad(m)}`
+const DAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy']
+let LIMIT = 30
+
+const TEAMS = [
+  { id: 'vn1', name: 'Việt Nam 1', leader: 'Nguyễn Đức Long', sales: 215566296, cost: 56847075, orders: 434 },
+  { id: 'vn2', name: 'Việt Nam 2', leader: 'Bùi Thanh Tâm', sales: 153848875, cost: 35850686, orders: 310 },
+  { id: 'th', name: 'Thái Lan', leader: 'Trịnh Văn Khoa', sales: 222103644, cost: 59062457, orders: 200 },
+  { id: 'my', name: 'Malaysia', leader: 'Phan Hải Yến', sales: 176589530, cost: 45293958, orders: 139 },
+]
+const PEOPLE = [
+  ['Hoàng Gia Huy', 'vn1', 60843659, 19188454, [26, 28, 30, 33, 31, 34, 35, 33, 32]],
+  ['Đặng Quốc Bảo', 'vn1', 62417025, 16722468], ['Võ Thị Mai', 'vn1', 54246321, 13096786], ['Nguyễn Đức Long', 'vn1', 34504291, 6879367],
+  ['Ngô Phương Linh', 'vn2', 88110400, 19310200], ['Đỗ Khánh Vy', 'vn2', 65738475, 16540486],
+  ['Lý Bảo Ngọc', 'th', 121400200, 33960900], ['Mai Anh Tuấn', 'th', 100703444, 25101557],
+  ['Cao Minh Đức', 'my', 112120400, 29290100], ['Tạ Quỳnh Anh', 'my', 64469130, 16003858, [27, 26, 28, 27, 26, 28, 27, 0, 0]],
+].map(([name, team, sales, cost, days]) => {
+  const base = cost / sales * 100
+  return { name, team, sales, cost, stopped: name === 'Tạ Quỳnh Anh', days: days ?? Array.from({ length: 9 }, (_, i) => Math.round(base + Math.sin(i * 1.7 + sales % 7) * 2.2)) }
+})
+const PRODUCTS = [['Viên Uống Collagen C+', 690000], ['Trà Thảo Mộc T7', 450000], ['Serum Sáng Da A1', 459000], ['Kem Chống Nắng S50', 329000], ['Máy Massage Cổ M3', 1290000], ['Combo 2 hộp Trà T7', 850000]]
+const SOURCES = ['LadiPage', 'Webcake', 'POS']
+const teamOf = id => TEAMS.find(t => t.id === id)
+const ratio = x => x.cost / x.sales * 100
+const tone = p => p >= LIMIT + 2 ? 'bad' : p >= LIMIT ? 'warn' : 'ok'
+const totals = () => TEAMS.reduce((a, t) => ({ s: a.s + t.sales, c: a.c + t.cost, o: a.o + t.orders }), { s: 0, c: 0, o: 0 })
+const HUY = PEOPLE[0]
+let REQS = [
+  { id: 'YC-0205', title: 'Quảng cáo Facebook tuần 2', who: 'Nguyễn Đức Long · Việt Nam 1', amount: 185000000, due: 'Hạn ngày mai', next: 'Thủ quỹ chi' },
+  { id: 'YC-0211', title: 'Thuê KOC review sản phẩm', who: 'Phan Hải Yến · Malaysia', amount: 24000000, due: 'Còn 2 ngày', next: 'Thủ quỹ chi' },
+  { id: 'YC-0212', title: 'Hợp đồng thuê văn phòng 2027', who: 'Lê Thu Hà · Nhân sự', amount: 0, due: 'Còn 3 ngày', next: 'Lưu trữ' },
+]
+const AGENDA = [
+  { t: at(-2, 0), title: 'Giao ban đầu tuần', who: 'Phòng họp lớn · 6 người' },
+  { t: at(0, 30), title: 'Gặp đối tác GiaoNhanh', who: 'Online', now: true },
+  { t: at(3, 0), title: 'Duyệt mẫu quảng cáo tháng 1', who: 'Team Thái Lan', fresh: true },
+  { t: at(5, 30), title: 'Chốt bảng công tuần', who: 'Lê Thu Hà' },
+]
+const STATS = { in: 1086, rej: 3, done: 682 }
+
+/** Rolling digits: each digit is a 0–9 column that slides to its value. */
+function odo(el, text) {
+  if (!el) return
+  const cs = [...String(text)]
+  if (el.childElementCount !== cs.length || cs.some((c, i) => /\d/.test(c) !== el.children[i].classList.contains('d')))
+    el.innerHTML = cs.map(c => /\d/.test(c) ? `<span class="d"><span>${[...'0123456789'].map(d => `<i>${d}</i>`).join('')}</span></span>` : `<span class="s">${c}</span>`).join('')
+  cs.forEach((c, i) => { const k = el.children[i]; if (/\d/.test(c)) requestAnimationFrame(() => (k.firstChild.style.transform = `translateY(-${c * 1.2}em)`)); else k.textContent = c })
+}
+/** Press and hold to confirm: a fill runs across the button, release early cancels. */
+function holdify(btn, done, ms = 850) {
+  let t = 0
+  const start = e => { if (btn.classList.contains('held')) return; e.preventDefault(); btn.style.setProperty('--hold', ms + 'ms'); btn.classList.add('holding'); t = setTimeout(() => { btn.classList.remove('holding'); btn.classList.add('held'); done(btn) }, ms) }
+  const stop = () => { clearTimeout(t); btn.classList.remove('holding') }
+  btn.addEventListener('pointerdown', start); ['pointerup', 'pointerleave', 'pointercancel'].forEach(v => btn.addEventListener(v, stop))
+  btn.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) start(e) }); btn.addEventListener('keyup', stop)
+}
+function burst(x, y, colors, n = 28) {
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('i'); s.className = 'cf'; s.style.background = pick(colors); s.style.left = x + 'px'; s.style.top = y + 'px'; document.body.append(s)
+    const a = Math.random() * Math.PI * 2, d = 50 + Math.random() * 110
+    s.animate([{ transform: 'translate(-50%,-50%) rotate(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 50}px) rotate(${rnd(180, 720)}deg)`, opacity: 0 }], { duration: 900 + Math.random() * 600, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => s.remove()
+  }
+}
+/** Endless horizontal tape; new items enter just past the right edge. */
+function Ticker(track, speed = 42) {
+  let off = 0, last = performance.now()
+  const step = now => {
+    off -= speed * Math.min(.05, (now - last) / 1000); last = now
+    const f = track.firstElementChild; if (f && -off > f.offsetWidth) { off += f.offsetWidth; track.append(f) }
+    track.style.transform = `translate3d(${off}px,0,0)`; requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+  return {
+    add(html) {
+      const s = document.createElement('span'); s.className = 'tk'; s.innerHTML = html
+      let w = off, ref = null; for (const c of track.children) { w += c.offsetWidth; if (w > track.parentElement.offsetWidth) { ref = c.nextSibling; break } }
+      track.insertBefore(s, ref); s.animate([{ opacity: 0 }, { opacity: 1 }], 600)
+      while (track.childElementCount > 26) track.lastElementChild.remove()
+    },
+  }
+}
+function newOrder() {
+  const [prod, val] = pick(PRODUCTS), p = pick(PEOPLE.filter(x => !x.stopped)), r = Math.random()
+  return { id: 12840 + ++STATS.in - 1086, prod, val, who: p.name, team: p.team, src: pick(SOURCES), bad: r < .16 ? (r < .08 ? 'trùng đơn' : 'số trong danh sách đen') : null }
+}
+function addOrder(o) {
+  if (o.bad) { STATS.rej++; return }
+  const t = teamOf(o.team), p = PEOPLE.find(x => x.name === o.who)
+  t.sales += o.val; t.orders += 1; p.sales += o.val
+}
+
+/** Nova's answers: rules over the data above. */
+function answer(q) {
+  const f = fold(q), T = totals()
+  const person = PEOPLE.find(p => f.includes(fold(p.name))) || PEOPLE.find(p => f.split(/[^a-z0-9]+/).includes(fold(p.name.split(' ').pop())))
+  if (person && /vi sao|tai sao|sao|cpqc|cao|chi phi/.test(f)) {
+    if (person.stopped) return { html: `<strong>${person.name}</strong> không có chi phí 2 ngày. Tài khoản quảng cáo bị hạn chế từ hôm kia.`, acts: [['Nhắn Leader', 'noop']] }
+    const v = ratio(person)
+    return { html: `<strong>${person.name}</strong>: %CPQC <strong>${pct(v)}%</strong>${v >= LIMIT ? ', vượt ngưỡng 3 ngày. Chi phí tăng 18%, đơn chỉ tăng 4%.' : ', trong ngưỡng.'}<table><tr><td>Doanh số</td><td>${fmt(person.sales)}</td></tr><tr><td>Chi phí QC</td><td>${fmt(person.cost)}</td></tr></table>`, acts: [['Nhắn Leader', 'noop']] }
+  }
+  if (/tom tat|tinh hinh|hom nay the nao|bao cao nhanh/.test(f)) return { html: `<ul><li>Doanh số tháng <strong>${tr(T.s)}</strong></li><li>%CPQC <strong>${pct(T.c / T.s * 100)}%</strong>, ngưỡng ${LIMIT}%</li><li><strong>${REQS.length}</strong> việc chờ anh duyệt</li><li>${STATS.rej} đơn tự loại hôm nay</li></ul>`, acts: [['Việc chờ tôi', 'ask:Việc chờ tôi']] }
+  if (/cpqc|chi phi|quang cao|ads/.test(f)) return { html: `%CPQC theo Team<table>${TEAMS.map(t => `<tr><td>${t.name}</td><td>${pct(ratio(t))}%</td></tr>`).join('')}</table>`, acts: [['Vì sao Huy cao?', 'ask:Vì sao Huy cao?']] }
+  if (/duyet|cho toi|yeu cau|thanh toan|viec/.test(f)) return { html: REQS.length ? `<ul>${REQS.map(r => `<li><strong>${r.id}</strong> · ${r.amount ? tr(r.amount) : 'trình ký'} · ${r.due}</li>`).join('')}</ul>` : 'Không còn việc nào chờ anh.', acts: REQS.length ? [['Tới chỗ duyệt', 'goto:desk']] : [] }
+  if (/lich|hop|gap/.test(f)) return { html: `<ul>${AGENDA.map(a => `<li>${a.t} · ${a.title}</li>`).join('')}</ul>` }
+  if (/don|trung|den|huy|giao/.test(f)) return { html: `Tháng này <strong>${fmt(T.o)}</strong> đơn. Hôm nay tự loại <strong>${STATS.rej}</strong> đơn trùng hoặc số đen, mỗi đơn có ghi lý do.` }
+  if (/top|xep hang|gioi nhat|doanh so/.test(f)) return { html: `Top doanh số tháng 12<table>${[...PEOPLE].sort((a, b) => b.sales - a.sales).slice(0, 3).map((p, i) => `<tr><td>${i + 1}. ${p.name}</td><td>${tr(p.sales)}</td></tr>`).join('')}</table>` }
+  if (/ket noi|token|api|loi/.test(f)) return { html: 'Facebook 42 tài khoản, <strong>1 token hết hạn sau 3 ngày</strong>. Google 6 tài khoản ổn. Page bán hàng ổn.' }
+  if (/chao|hello|hi\b/.test(f)) return { html: 'Chào anh Nam. Em đang trực đây.' }
+  if (/ten|la ai|ban la/.test(f)) return { html: 'Em là Nova, trợ lý của THN. Em đọc số trong hệ thống và báo anh khi có chuyện.' }
+  return { html: 'Em chưa hiểu câu này. Anh thử một gợi ý bên dưới nhé.' }
+}
+const CHIPS = ['Tóm tắt hôm nay', '%CPQC ra sao?', 'Việc chờ tôi', 'Lịch hôm nay', 'Top doanh số', 'Kết nối']
+
+/* Nova — THN Copilot as a chibi astronaut. Floats (spring + bob + tilt from speed), looks at the pointer, blinks,
+   waves, puffs jet gas when moving fast. Drag to move (keeps momentum, then settles where dropped); click to chat.
+   say() shows a speech bubble and can fly to the element it is about. Answers come from page rules, no LLM. */
+const Mascot = (() => {
+  const W = 112, H = 132
+  let o, el, bub, chat, msgs, shadow, x, y, vx = 0, vy = 0, home, target, drag = null, mx = innerWidth / 2, my = innerHeight / 2
+  let visitUntil = 0, open = false, bubT = 0, unread = 0, lastPuff = 0, customHome = false, pupils = []
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+  const SVG = `<svg viewBox="0 0 120 140" aria-hidden="true">
+  <defs>
+    <radialGradient id="mxSuit" cx=".35" cy=".28" r=".95"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".62" stop-color="#ECE9F2"/><stop offset="1" stop-color="#BDB8CC"/></radialGradient>
+    <linearGradient id="mxVisor" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34468F"/><stop offset=".55" stop-color="#18204A"/><stop offset="1" stop-color="#0A0F26"/></linearGradient>
+    <radialGradient id="mxGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="var(--mx-accent)" stop-opacity=".55"/><stop offset="1" stop-color="var(--mx-accent)" stop-opacity="0"/></radialGradient>
+  </defs>
+  <circle cx="60" cy="4" r="11" fill="url(#mxGlow)" class="mx-ant"/>
+  <rect x="31" y="76" width="58" height="42" rx="14" fill="#AFAAC2"/>
+  <rect x="35" y="80" width="10" height="26" rx="5" fill="#9893AE"/>
+  <g><rect x="44" y="110" width="13" height="18" rx="6" fill="url(#mxSuit)"/><rect x="63" y="110" width="13" height="18" rx="6" fill="url(#mxSuit)"/>
+    <rect x="41.5" y="122" width="18" height="11" rx="5.5" fill="var(--mx-accent)"/><rect x="60.5" y="122" width="18" height="11" rx="5.5" fill="var(--mx-accent)"/></g>
+  <g class="mx-armL"><rect x="24" y="84" width="14" height="27" rx="7" fill="url(#mxSuit)" transform="rotate(22 31 86)"/><circle cx="23.5" cy="108" r="6.5" fill="var(--mx-accent)"/></g>
+  <rect x="35" y="78" width="50" height="42" rx="19" fill="url(#mxSuit)"/>
+  <rect x="49" y="92" width="22" height="13" rx="4.5" fill="#262D5C"/>
+  <circle cx="55" cy="98.5" r="2.3" fill="var(--mx-accent)" class="mx-led"/><circle cx="62" cy="98.5" r="2.3" fill="#69E2A6"/><rect x="66" y="96.5" width="2.5" height="4" rx="1" fill="#8CA2FF"/>
+  <g class="mx-armR"><rect x="82" y="84" width="14" height="27" rx="7" fill="url(#mxSuit)" transform="rotate(-22 89 86)"/><circle cx="96.5" cy="108" r="6.5" fill="var(--mx-accent)"/></g>
+  <line x1="60" y1="13" x2="60" y2="5" stroke="#C4BFD3" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="60" cy="4" r="4.2" fill="var(--mx-accent)"/>
+  <rect x="14.5" y="41" width="9" height="18" rx="4.5" fill="var(--mx-accent)"/><rect x="96.5" y="41" width="9" height="18" rx="4.5" fill="var(--mx-accent)"/>
+  <circle cx="60" cy="50" r="40" fill="url(#mxSuit)"/>
+  <circle cx="60" cy="50" r="39" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.6"/>
+  <rect x="26" y="29" width="68" height="47" rx="23.5" fill="url(#mxVisor)"/>
+  <g transform="translate(47.5 53)"><g class="mx-blink"><ellipse rx="6.4" ry="8" fill="#fff"/><g class="mx-look"><circle r="4" fill="#0B1030"/><circle cx="1.5" cy="-2.2" r="1.5" fill="#fff"/></g></g></g>
+  <g transform="translate(72.5 53)"><g class="mx-blink"><ellipse rx="6.4" ry="8" fill="#fff"/><g class="mx-look"><circle r="4" fill="#0B1030"/><circle cx="1.5" cy="-2.2" r="1.5" fill="#fff"/></g></g></g>
+  <ellipse cx="38.5" cy="64.5" rx="5" ry="2.8" fill="#FF8FA6" opacity=".55"/><ellipse cx="81.5" cy="64.5" rx="5" ry="2.8" fill="#FF8FA6" opacity=".55"/>
+  <path class="mx-mouth" d="M55.5 64.5 Q60 69 64.5 64.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  <path d="M34 44 Q37 34 50 32.5" stroke="#fff" stroke-opacity=".5" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+  <circle cx="85" cy="38" r="2.4" fill="#fff" opacity=".45"/>
+</svg>`
+
+  function init(opts) {
+    o = opts
+    el = document.createElement('div'); el.className = 'mx'; el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', 'Mở Nova, THN Copilot')
+    el.innerHTML = SVG + '<span class="mx-badge" hidden></span>'
+    pupils = [...el.querySelectorAll('.mx-look')]
+    if (o.shadow) { shadow = document.createElement('div'); shadow.className = 'mx-shadow'; document.body.append(shadow) }
+    bub = document.createElement('div'); bub.className = 'mx-bubble'; bub.hidden = true
+    chat = document.createElement('div'); chat.className = 'mx-chat'; chat.hidden = true
+    chat.innerHTML = `<div class="mx-head"><b>Nova</b><span>THN Copilot</span><button class="mx-x" aria-label="Đóng">×</button></div><div class="mx-msgs"></div><div class="mx-chips">${o.chips.map(c => `<button class="mx-btn" data-act="ask:${c}">${c}</button>`).join('')}</div><form class="mx-form" autocomplete="off"><input placeholder="Hỏi Nova…" aria-label="Hỏi Nova"><button aria-label="Gửi">↑</button></form>`
+    msgs = chat.querySelector('.mx-msgs')
+    document.body.append(bub, chat, el)
+    home = defaultHome(); x = home.x + 40; y = innerHeight + 30; target = { ...home }
+    el.addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up)
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle() } })
+    addEventListener('resize', () => { if (!customHome) { home = defaultHome(); if (!open) target = { ...home } } })
+    ;[bub, chat].forEach(p => p.addEventListener('click', act))
+    chat.querySelector('.mx-x').onclick = () => toggle(false)
+    chat.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const i = chat.querySelector('input'); if (i.value.trim()) { ask(i.value.trim()); i.value = '' } })
+    requestAnimationFrame(loop); setTimeout(blink, 2200); setInterval(wander, 4800)
+  }
+  const defaultHome = () => ({ x: innerWidth - W - (o.dock?.right ?? 28), y: innerHeight - H - (o.dock?.bottom ?? 26) })
+
+  function loop(now) {
+    const t = now / 1000
+    if (!drag) { vx += (target.x - x) * .011; vy += (target.y - y) * .011; vx *= .91; vy *= .91; x += vx; y += vy }
+    const bob = Math.sin(t * 1.7) * 7, tilt = clamp(vx * 2.4, -22, 22) + Math.sin(t * .8) * 3.5
+    el.style.transform = `translate3d(${x}px,${y + bob}px,0) rotate(${tilt}deg)`
+    if (shadow) { const k = 1 + bob / 30; shadow.style.transform = `translate3d(${x + W / 2 - 34}px,${y + H + 16}px,0) scale(${k})`; shadow.style.opacity = String(.55 + bob / 30) }
+    const cx = x + W / 2, cy = y + 50, dx = mx - cx, dy = my - cy, d = Math.hypot(dx, dy) || 1, m = Math.min(2.6, d / 50)
+    pupils.forEach(p => p.setAttribute('transform', `translate(${(dx / d * m).toFixed(2)} ${(dy / d * m).toFixed(2)})`))
+    const sp = Math.hypot(vx, vy)
+    if (sp > 2 && now - lastPuff > 45) { lastPuff = now; puff(cx - vx * 7, y + H * .66 - vy * 7) }
+    place(bub, true); place(chat, false)
+    requestAnimationFrame(loop)
+  }
+  function place(p, isBubble) {
+    if (p.hidden) return
+    const w = p.offsetWidth, h = p.offsetHeight
+    let left = isBubble ? x - w + 30 : x - w - 10, top = isBubble ? y - h + 34 : y + H - h
+    if (left < 12) left = x + W - (isBubble ? 24 : -10)
+    p.style.transform = `translate3d(${clamp(left, 12, innerWidth - w - 12)}px,${clamp(top, 12, innerHeight - h - 12)}px,0)`
+  }
+  function puff(px, py) {
+    const s = document.createElement('i'); s.className = 'mx-puff'; s.style.transform = `translate3d(${px}px,${py}px,0)`
+    document.body.append(s); setTimeout(() => s.remove(), 700)
+  }
+  function wander() {
+    if (drag || open || performance.now() < visitUntil) return
+    target = { x: clamp(home.x + Math.random() * 80 - 66, 8, innerWidth - W - 8), y: clamp(home.y + Math.random() * 90 - 78, 8, innerHeight - H - 8) }
+  }
+  function blink() { el.classList.add('blink'); setTimeout(() => el.classList.remove('blink'), 130); setTimeout(blink, 2000 + Math.random() * 3600) }
+  function wave() { el.classList.remove('wave'); void el.offsetWidth; el.classList.add('wave') }
+  function visit(node) {
+    if (!node || open) return
+    const r = node.getBoundingClientRect()
+    let tx = r.right + 10; if (tx + W > innerWidth - 8) tx = r.left - W - 10; if (tx < 8) tx = r.left + r.width / 2 - W / 2
+    target = { x: tx, y: clamp(r.top + r.height / 2 - H / 2, 8, innerHeight - H - 8) }
+    visitUntil = performance.now() + 9000
+    setTimeout(() => { if (performance.now() >= visitUntil - 60 && !open && !drag) target = { ...home } }, 9100)
+  }
+  function down(e) { drag = { sx: e.clientX, sy: e.clientY, ox: x, oy: y, lx: e.clientX, ly: e.clientY, moved: false }; el.setPointerCapture(e.pointerId); el.classList.add('held') }
+  function move(e) {
+    mx = e.clientX; my = e.clientY
+    if (!drag) return
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) drag.moved = true
+    vx = e.clientX - drag.lx; vy = e.clientY - drag.ly; drag.lx = e.clientX; drag.ly = e.clientY
+    x = drag.ox + e.clientX - drag.sx; y = drag.oy + e.clientY - drag.sy
+  }
+  function up() {
+    if (!drag) return
+    const moved = drag.moved; drag = null; el.classList.remove('held')
+    if (!moved) return toggle()
+    customHome = true; home = { x: clamp(x + vx * 6, 8, innerWidth - W - 8), y: clamp(y + vy * 6, 8, innerHeight - H - 8) }; target = { ...home }
+  }
+  function badge() { const b = el.querySelector('.mx-badge'); b.hidden = !unread; b.textContent = unread }
+  function toggle(force) {
+    open = force ?? !open; chat.hidden = !open
+    if (open) { hideBubble(); unread = 0; badge(); chat.classList.remove('pop'); void chat.offsetWidth; chat.classList.add('pop'); setTimeout(() => chat.querySelector('input').focus(), 60); msgs.scrollTop = msgs.scrollHeight; wave() }
+  }
+  function hideBubble() { bub.classList.add('out'); setTimeout(() => { bub.hidden = true; bub.classList.remove('out') }, 220) }
+  const TONE = { bad: 'Cảnh báo', warn: 'Cần xem', act: 'Nhắc việc', ok: 'Xong' }
+  const card = a => `<div class="mx-card ${a.tone || ''}">${a.tone ? `<em>${TONE[a.tone]}<time>${a.time ?? clock()}</time></em>` : ''}<b>${a.title}</b>${a.body ? `<p>${a.body}</p>` : ''}${a.acts?.length ? `<div class="mx-acts">${a.acts.map(([l, x], i) => `<button class="mx-btn ${i ? '' : 'p'}" data-act="${x}">${l}</button>`).join('')}</div>` : ''}</div>`
+  function say(a) {
+    msgs.insertAdjacentHTML('beforeend', `<div class="mx-m bot">${card(a)}</div>`); msgs.scrollTop = msgs.scrollHeight
+    if (open) return
+    bub.innerHTML = card(a) + '<button class="mx-x" data-act="close" aria-label="Đóng">×</button>'; bub.hidden = false; bub.classList.remove('pop'); void bub.offsetWidth; bub.classList.add('pop')
+    unread += a.tone ? 1 : 0; badge(); wave(); if (a.target) visit(a.target)
+    clearTimeout(bubT); bubT = setTimeout(function hide() { if (bub.matches(':hover')) return (bubT = setTimeout(hide, 1500)); hideBubble() }, a.stay ?? 8500)
+  }
+  function ask(q) {
+    if (!open) toggle(true)
+    msgs.insertAdjacentHTML('beforeend', `<div class="mx-m me">${q.replace(/</g, '&lt;')}</div><div class="mx-m bot typing"><span></span><span></span><span></span></div>`)
+    msgs.scrollTop = msgs.scrollHeight
+    setTimeout(() => { msgs.querySelector('.typing')?.remove(); const a = o.answer(q); msgs.insertAdjacentHTML('beforeend', `<div class="mx-m bot">${card({ title: a.html, acts: a.acts })}</div>`); msgs.scrollTop = msgs.scrollHeight; wave() }, 650)
+  }
+  function act(e) {
+    const b = e.target.closest('[data-act]'); if (!b) return
+    const v = b.dataset.act
+    if (v === 'close') return hideBubble()
+    if (v.startsWith('ask:')) return ask(v.slice(4))
+    if (b.closest('.mx-bubble')) hideBubble()
+    o.onAct(v, b)
+  }
+  return { init, say, visit, ask, wave, toggle }
+})()
+
+
+/* ── Clock and numbers ─────────────────────────────── */
+const tick = () => { const d = new Date(); $('#clock').textContent = `${clock(d)}:${pad(d.getSeconds())}`; $('#date').textContent = `${DAYS[d.getDay()]}, ${pad(d.getDate())}.${pad(d.getMonth() + 1)}` }
+tick(); setInterval(tick, 1000)
+const START = totals().s
+let today = 41860000
+function numbers() {
+  const T = totals(), p = T.c / T.s * 100
+  odo($('#kS'), fmt(T.s)); odo($('#kC'), fmt(T.c)); odo($('#kP'), pct(p)); odo($('#kO'), fmt(T.o))
+  $('#kSd').textContent = '+' + fmt(T.s - START) + ' đ'; $('#kR').textContent = STATS.rej; $('#kL').textContent = LIMIT
+  $('#today').textContent = fmt(today) + ' đ'
+  $('#gArc').setAttribute('stroke-dasharray', `${Math.min(100, p / 40 * 100)} 100`); $('#gArc').setAttribute('stroke', p >= LIMIT ? '#FF6B5B' : p >= LIMIT - 2 ? '#FFB547' : '#62D6A4')
+  const a = Math.PI * (1 - LIMIT / 40); $('#gTick').setAttribute('transform', `translate(${60 + Math.cos(a) * 52} ${60 - Math.sin(a) * 52}) rotate(${90 - a * 180 / Math.PI})`)
+}
+
+/* ── Sky: stars, orbits, planets, comets ───────────── */
+const cv = $('#sky'), g = cv.getContext('2d')
+let VW, VH, stars = [], comets = [], parts = [], hits = [], hover = null, mouse = { x: .5, y: .5 }
+const HUE = [['#DCE6FF', '#5E74B8'], ['#F3E2C0', '#9A7A45'], ['#CBEBD9', '#4E8C6C'], ['#F5CFCB', '#A05A55']]
+const planets = TEAMS.map((t, i) => ({ t, i, a: [0.6, 2.4, 4.1, 5.5][i], w: .055 / (1 + i * .5), flash: 0, x: 0, y: 0, r: 0, front: true, el: null }))
+planets.forEach(p => { p.el = document.createElement('div'); p.el.className = 'pl'; document.body.append(p.el) })
+function size() {
+  const d = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH = innerHeight
+  cv.width = VW * d; cv.height = VH * d; cv.style.width = VW + 'px'; cv.style.height = VH + 'px'; g.setTransform(d, 0, 0, d, 0, 0)
+  stars = Array.from({ length: 320 }, () => ({ x: Math.random() * VW, y: Math.random() * VH, z: Math.random() ** 2, p: Math.random() * 7 }))
+}
+size(); addEventListener('resize', size)
+addEventListener('pointermove', e => { mouse = { x: e.clientX / VW, y: e.clientY / VH }; hover = planets.find(p => Math.hypot(e.clientX - p.x, e.clientY - p.y) < p.r + 10) || null; document.body.style.cursor = hover ? 'pointer' : ''; tip(e) })
+addEventListener('click', e => { if (hover && !e.target.closest('.mx,.mx-bubble,.mx-chat')) planetSay(hover) })
+function geo() { const r = $('#orbit').getBoundingClientRect(); const R = Math.min(r.width * .47, r.height * .95); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 - 8, R, k: .4 } }
+const orbitR = (G, i) => G.R * (.36 + .17 * i)
+function tip(e) {
+  const t = $('#tip'); if (!hover) return t.classList.remove('on')
+  const x = hover.t, p = ratio(x)
+  t.innerHTML = `<b>Team ${x.name}</b><div><span>Doanh số</span><span>${fmt(x.sales)}</span></div><div><span>Chi phí QC</span><span>${fmt(x.cost)}</span></div><div><span>%CPQC</span><span style="color:${p >= LIMIT ? '#FF6B5B' : '#62D6A4'}">${pct(p)}%</span></div><div><span>Đơn</span><span>${fmt(x.orders)}</span></div><div><span>Leader</span><span>${x.leader}</span></div>`
+  t.style.left = Math.min(e.clientX + 18, VW - 250) + 'px'; t.style.top = Math.min(e.clientY + 14, VH - 200) + 'px'; t.classList.add('on')
+}
+function drawPlanet(p) {
+  const [lite, dark] = HUE[p.i], r = p.r
+  if (p.flash > .01) { const fl = g.createRadialGradient(p.x, p.y, r, p.x, p.y, r * 3.2); fl.addColorStop(0, `rgba(255,200,120,${.45 * p.flash})`); fl.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = fl; g.beginPath(); g.arc(p.x, p.y, r * 3.2, 0, 7); g.fill() }
+  const gr = g.createRadialGradient(p.x - r * .45, p.y - r * .5, r * .1, p.x, p.y, r * 1.05); gr.addColorStop(0, lite); gr.addColorStop(.7, dark); gr.addColorStop(1, '#0A0F1E')
+  g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill()
+  const v = ratio(p.t), c = v >= LIMIT ? '#FF6B5B' : v >= LIMIT - 2 ? '#FFB547' : '#62D6A4'
+  g.lineWidth = 2; g.strokeStyle = 'rgba(238,241,247,.1)'; g.beginPath(); g.arc(p.x, p.y, r + 7, 0, 7); g.stroke()
+  g.strokeStyle = c; g.lineCap = 'round'; g.beginPath(); g.arc(p.x, p.y, r + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, v / 40)); g.stroke()
+  if (hover === p) { g.strokeStyle = 'rgba(255,181,71,.5)'; g.lineWidth = 1; g.setLineDash([3, 4]); g.beginPath(); g.arc(p.x, p.y, r + 14, 0, 7); g.stroke(); g.setLineDash([]) }
+}
+let last = performance.now()
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000, G = geo()
+  g.clearRect(0, 0, VW, VH)
+  const neb = g.createRadialGradient(G.cx, G.cy, 0, G.cx, G.cy, G.R * 1.3); neb.addColorStop(0, 'rgba(255,170,70,.09)'); neb.addColorStop(.5, 'rgba(90,110,200,.04)'); neb.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = neb; g.fillRect(0, 0, VW, VH)
+  for (const s of stars) { const a = .25 + .75 * Math.abs(Math.sin(t * (.4 + s.z) + s.p)) * s.z + .1; g.fillStyle = `rgba(230,236,255,${a * .8})`; g.fillRect(s.x - (mouse.x - .5) * 30 * s.z, s.y - (mouse.y - .5) * 20 * s.z, s.z > .6 ? 1.6 : 1, s.z > .6 ? 1.6 : 1) }
+  // orbits and shield
+  g.lineWidth = 1
+  planets.forEach(p => { const rx = orbitR(G, p.i); g.strokeStyle = 'rgba(238,241,247,.08)'; g.setLineDash([2, 6]); g.beginPath(); g.ellipse(G.cx, G.cy, rx, rx * G.k, 0, 0, 7); g.stroke() })
+  g.setLineDash([]); const SR = G.R * 1.0
+  g.strokeStyle = 'rgba(120,150,255,.07)'; g.lineWidth = 10; g.beginPath(); g.ellipse(G.cx, G.cy, SR, SR * G.k, 0, 0, 7); g.stroke(); g.lineWidth = 1
+  hits = hits.filter(h => (h.life -= dt * .9) > 0)
+  for (const h of hits) { g.strokeStyle = `rgba(255,107,91,${h.life})`; g.lineWidth = 3 + 6 * h.life; g.beginPath(); g.ellipse(G.cx, G.cy, SR, SR * G.k, 0, h.a - .25, h.a + .25); g.stroke() }
+  // planets positions
+  const maxS = Math.max(...TEAMS.map(x => x.sales))
+  planets.forEach(p => { p.a += p.w * dt; const rx = orbitR(G, p.i); const sn = Math.sin(p.a); p.front = sn > -.15; const depth = .78 + .32 * (sn + 1) / 2; p.x = G.cx + Math.cos(p.a) * rx; p.y = G.cy + sn * rx * G.k; p.r = (11 + 15 * Math.sqrt(p.t.sales / maxS)) * depth; p.flash *= .955 })
+  planets.filter(p => !p.front).forEach(drawPlanet)
+  // core
+  const pulse = 1 + Math.sin(t * 1.3) * .04, CR = Math.min(56, G.R * .15) * pulse
+  const glow = g.createRadialGradient(G.cx, G.cy, CR * .6, G.cx, G.cy, CR * 3.4); glow.addColorStop(0, 'rgba(255,181,71,.35)'); glow.addColorStop(1, 'rgba(255,181,71,0)'); g.fillStyle = glow; g.beginPath(); g.arc(G.cx, G.cy, CR * 3.4, 0, 7); g.fill()
+  const core = g.createRadialGradient(G.cx - CR * .3, G.cy - CR * .35, CR * .1, G.cx, G.cy, CR); core.addColorStop(0, '#FFF1D2'); core.addColorStop(.55, '#FFC362'); core.addColorStop(1, '#E08A22'); g.fillStyle = core; g.beginPath(); g.arc(G.cx, G.cy, CR, 0, 7); g.fill()
+  $('#core').style.left = G.cx + 'px'; $('#core').style.top = G.cy + 'px'
+  planets.filter(p => p.front).forEach(drawPlanet)
+  planets.forEach(p => { const v = ratio(p.t); p.el.className = 'pl' + (p.front ? '' : ' back'); p.el.style.left = p.x + 'px'; p.el.style.top = p.y + p.r + 12 + 'px'; p.el.innerHTML = `<b>${p.t.name}</b><span style="color:${v >= LIMIT ? '#FF6B5B' : v >= LIMIT - 2 ? '#FFB547' : '#62D6A4'}">${pct(v)}%</span>` })
+  // comets
+  comets = comets.filter(c => {
+    c.k += dt / c.dur; const e = 1 - (1 - Math.min(1, c.k)) ** 2.2
+    const P = c.bad ? { x: G.cx + Math.cos(c.ang) * SR, y: G.cy + Math.sin(c.ang) * SR * G.k } : planets[c.pi]
+    const x = (1 - e) ** 2 * c.sx + 2 * (1 - e) * e * c.qx + e * e * P.x, y = (1 - e) ** 2 * c.sy + 2 * (1 - e) * e * c.qy + e * e * P.y
+    c.trail.push([x, y]); if (c.trail.length > 26) c.trail.shift()
+    for (let i = 1; i < c.trail.length; i++) { const f = i / c.trail.length; g.strokeStyle = c.bad ? `rgba(255,107,91,${f * .9})` : `rgba(255,${200 + f * 40},${140 + f * 90},${f * .9})`; g.lineWidth = f * 3.2; g.beginPath(); g.moveTo(...c.trail[i - 1]); g.lineTo(...c.trail[i]); g.stroke() }
+    g.fillStyle = c.bad ? '#FFB3A8' : '#FFF6E2'; g.beginPath(); g.arc(x, y, 2.8, 0, 7); g.fill()
+    if (c.k < 1) return true
+    arrive(c, x, y); return false
+  })
+  parts = parts.filter(q => (q.life -= dt) > 0)
+  for (const q of parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .97; q.vy *= .97; g.fillStyle = q.c.replace('A', q.life.toFixed(2)); g.fillRect(q.x, q.y, 2.2, 2.2) }
+  requestAnimationFrame(frame)
+}
+function spawn() {
+  const G = geo(), o = newOrder(), ang = Math.random() * Math.PI * 2, far = G.R * 1.7
+  const sx = G.cx + Math.cos(ang) * far, sy = G.cy + Math.sin(ang) * far * .55
+  const pi = TEAMS.findIndex(t => t.id === o.team)
+  comets.push({ o, bad: o.bad, pi, ang, sx, sy, qx: (sx + G.cx) / 2 + (Math.random() - .5) * G.R * .9, qy: (sy + G.cy) / 2 + (Math.random() - .5) * G.R * .5, k: 0, dur: 1.7 + Math.random() * .9, trail: [] })
+  setTimeout(spawn, 1800 + Math.random() * 2600)
+}
+const tickerA = Ticker($('#track'))
+function arrive(c, x, y) {
+  const o = c.o, n = o.bad ? 26 : 16
+  for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 30 + Math.random() * (o.bad ? 140 : 70); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .5 + Math.random() * .7, c: o.bad ? 'rgba(255,120,100,A)' : 'rgba(255,214,150,A)' }) }
+  const lab = document.createElement('div'); lab.className = 'gain' + (o.bad ? ' bad' : '')
+  lab.innerHTML = o.bad ? `Tự loại<small>${o.bad}</small>` : `+${fmt(o.val)} đ<small>${o.who.split(' ').slice(-2).join(' ')}</small>`
+  lab.style.left = x + 'px'; lab.style.top = y - 18 + 'px'; document.body.append(lab); setTimeout(() => lab.remove(), 2500)
+  if (o.bad) { hits.push({ a: c.ang, life: 1 }); addOrder(o); tickerA.add(`<time>${clock()}</time>Tự loại đơn <b>#${o.id}</b>: ${o.bad}`) }
+  else { planets[c.pi].flash = 1; addOrder(o); today += o.val; tickerA.add(`<time>${clock()}</time>Đơn <b>#${o.id}</b> · ${fmt(o.val)} đ → báo <b>${o.who}</b> qua Telegram`) }
+  numbers()
+}
+function planetSay(p) {
+  const v = ratio(p.t), over = PEOPLE.filter(x => x.team === p.t.id && ratio(x) >= LIMIT)
+  Mascot.say({ title: `Team ${p.t.name}: %CPQC ${pct(v)}%`, body: over.length ? `${over.map(x => x.name).join(', ')} đang vượt ngưỡng.` : 'Mọi người trong ngưỡng.', acts: over.length ? [[`Vì sao ${over[0].name.split(' ').pop()} cao?`, `ask:Vì sao ${over[0].name} cao?`]] : [] , target: p.el })
+}
+
+/* ── Right column ──────────────────────────────────── */
+function renderTasks() {
+  const items = [{ alert: true, id: 'huy', t: `Hoàng Gia Huy · %CPQC ${pct(ratio(HUY))}%`, m: 'Vượt ngưỡng 3 ngày liền' }].concat(REQS.map(r => ({ ...r, t: r.title, m: `${r.id} · ${r.who} · ${r.due}` })))
+  $('#tasks').innerHTML = items.map(x => `<li class="task ${x.alert ? 'alert' : ''}" data-id="${x.id}"><span class="t">${x.t}</span><span class="m">${x.m}</span>${x.amount ? `<span class="amt num">${fmt(x.amount)} đ</span>` : ''}<span class="go">${x.alert ? '<button class="ghost" data-look>Xem</button>' : `<button class="hold" data-hold="${x.id}"><span>Giữ để duyệt</span></button>`}</span></li>`).join('')
+  $('#tCount').textContent = items.length
+  $$('[data-hold]').forEach(b => holdify(b, approve))
+  $('[data-look]').onclick = () => planetSay(planets[0])
+}
+function approve(btn) {
+  const id = btn.dataset.hold, r = REQS.find(x => x.id === id), li = btn.closest('.task'), b = btn.getBoundingClientRect()
+  btn.innerHTML = '<span>✓ Đã duyệt</span>'; burst(b.left + b.width / 2, b.top + b.height / 2, ['#FFB547', '#FFD58A', '#62D6A4', '#EEF1F7'])
+  REQS = REQS.filter(x => x.id !== id)
+  setTimeout(() => { li.classList.add('gone'); setTimeout(() => { li.remove(); $('#tCount').textContent = $$('.task').length }, 600) }, 1100)
+  tickerA.add(`<time>${clock()}</time>CEO duyệt <b>${id}</b>, chuyển <b>${r.next}</b>`)
+  Mascot.say({ tone: 'ok', title: `Đã duyệt ${id}`, body: `Em đã chuyển ${r.next} và báo người tạo.` })
+}
+$('#agenda').innerHTML = AGENDA.map((a, i) => `<li class="${a.now ? 'now' : i === 0 ? 'past' : ''} ${a.fresh ? 'fresh' : ''}"><time>${a.t}</time><div><b>${a.title}</b><small>${a.who}</small></div></li>`).join('')
+
+/* ── Start ─────────────────────────────────────────── */
+;[['08:00', 'Gửi <b>tóm tắt buổi sáng</b> cho CEO và 4 Leader'], ['08:30', 'Đọc chi phí <b>48 tài khoản</b> quảng cáo'], ['09:45', 'Đối chiếu Sheet Thái Lan: <b>khớp 296/298</b> đơn'], ['10:05', '<b>YC-0205</b> tới lượt CEO, đã báo'], ['10:30', '<b>Hoàng Gia Huy</b> vượt ngưỡng, đã báo Leader']].forEach(([t, x]) => tickerA.add(`<time>${t}</time>${x}`))
+numbers(); renderTasks(); requestAnimationFrame(frame); setTimeout(spawn, 900)
+setInterval(() => { TEAMS.forEach(t => { const d = rnd(40, 260) * 1000; t.cost += d; const p = PEOPLE.find(x => x.team === t.id); p.cost += d }); numbers(); tickerA.add(`<time>${clock()}</time>Đọc xong chi phí <b>48 tài khoản</b> Facebook, Google`) }, 20000)
+Mascot.init({
+  answer, chips: CHIPS, dock: { right: 30, bottom: 70 },
+  onAct(a) { if (a === 'goto:desk') Mascot.visit($('#desk')); if (a.startsWith('approve:')) { const b = $(`[data-hold="${a.slice(8)}"]`); if (b) Mascot.visit(b) } },
+})
+$$('nav button').forEach(b => b.onclick = () => { $$('nav button').forEach(x => x.removeAttribute('aria-current')); b.setAttribute('aria-current', 'page'); if (b.textContent !== 'Toàn cảnh') Mascot.say({ title: `Màn ${b.textContent} sẽ theo giao diện anh chọn.` }) })
+const LATER = [
+  [2200, { title: 'Chào anh Nam!', body: 'Kéo em đi đâu cũng được. Bấm vào em để hỏi.', stay: 6000 }],
+  [10000, { tone: 'bad', title: `Hoàng Gia Huy · %CPQC ${pct(ratio(HUY))}%`, body: 'Vượt ngưỡng 3 ngày liền', acts: [['Vì sao?', 'ask:Vì sao Huy cao?'], ['Nhắn Leader', 'noop']], target: () => planets[0].el }],
+  [27000, { tone: 'act', title: `Lịch mới · ${AGENDA[2].t} ${AGENDA[2].title}`, body: 'Team Thái Lan mời anh', acts: [['Nhận lời', 'noop']], target: () => $('.agenda .fresh') }],
+  [44000, { tone: 'act', title: 'YC-0205 · 185 triệu hạn ngày mai', body: 'Giữ nút để duyệt, em lo phần còn lại.', acts: [['Tới chỗ duyệt', 'approve:YC-0205']], target: () => $('[data-hold="YC-0205"]') }],
+  [62000, { tone: 'warn', title: 'Token Facebook Thái Lan hết hạn sau 3 ngày', body: '8 tài khoản đang dùng token này', acts: [['Kiểm tra', 'ask:Kết nối']] }],
+  [80000, { tone: 'bad', title: 'Tạ Quỳnh Anh ngừng chạy quảng cáo', body: 'Không có chi phí 2 ngày', acts: [['Vì sao?', 'ask:Vì sao Tạ Quỳnh Anh không có chi phí?']], target: () => planets[3].el }],
+]
+LATER.forEach(([ms, a]) => setTimeout(() => Mascot.say({ ...a, target: typeof a.target === 'function' ? a.target() : a.target }), ms))
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"name":"thn-cloud","private":true,"type":"module","scripts":{"dev":"wrangler dev --test-scheduled","deploy":"wrangler deploy"},"devDependencies":{"wrangler":"^4"},"allowScripts":{"workerd@1.20261207.1":true}}

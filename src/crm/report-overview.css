@@ -1,0 +1,24 @@
+/* Cũ / Mới switch and the person menu in the report top line */
+.crm-app .report-view-toggle{display:inline-flex;flex:none;align-self:center;box-shadow:var(--shadow-xs);border:1px solid var(--color-line);border-radius:5px;overflow:hidden;background:var(--color-surface)}
+.crm-app .report-view-toggle button{height:26px;min-height:26px;padding:0 10px;border:0;border-radius:0;background:transparent;color:var(--color-ink-2);font-size:12px;font-weight:500}
+.crm-app .report-view-toggle button+button{border-left:1px solid var(--line)}
+.crm-app .report-view-toggle button[aria-pressed=true]{background:var(--color-primary);color:#fff;font-weight:600}
+.crm-app .report-person-menu{position:relative;align-self:center;flex:none}
+.crm-app .report-person-menu>summary{display:flex;align-items:center;gap:6px;height:26px;padding:0 9px;border:1px solid var(--color-line);border-radius:5px;background:var(--color-surface);color:var(--ink);font-size:12px;font-weight:600;list-style:none;cursor:pointer;white-space:nowrap}
+.crm-app .report-person-menu>summary::-webkit-details-marker{display:none}
+.crm-app .report-person-menu[data-current=true]>summary{border-color:var(--color-primary);color:var(--color-primary)}
+.crm-app .report-person-list{position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:200px;max-height:60vh;overflow:auto;display:flex;flex-direction:column;padding:4px;border:1px solid var(--color-line);border-radius:8px;background:var(--color-surface);box-shadow:var(--shadow-pop)}
+.crm-app .crm-report-topline .crm-report-tabs .report-person-list a{height:30px;padding:0 8px;border:0;border-radius:5px;font-size:12.5px;font-weight:500;color:var(--ink)}
+.crm-app .crm-report-topline .crm-report-tabs .report-person-list a:hover{background:var(--color-surface-2)}
+.crm-app .crm-report-topline .crm-report-tabs .report-person-list a[aria-current=page]{background:var(--color-primary-transparent);color:var(--color-primary);border:0}
+.crm-app .report-person-list .report-manual-tab{display:flex;align-items:center}
+.crm-app .report-person-list .report-manual-tab a{flex:1}
+.crm-app .crm-report-topline .crm-report-tabs a.report-step{align-self:center;justify-content:center;width:26px;height:26px;padding:0;border:1px solid var(--color-line);border-radius:5px;background:var(--color-surface);color:var(--ink);font-size:14px}
+.crm-app .crm-report-topline .crm-report-tabs a.report-step:hover{border-color:var(--color-primary);color:var(--color-primary)}
+.crm-app .crm-report-workspace .crm-report-topline .crm-report-tabs{flex:0 1 auto;overflow:visible;gap:6px}
+.crm-app .crm-report-workspace .crm-report-topline .crm-report-tabs .report-person-list a{min-height:30px;border-left:0;border-bottom:0}
+.crm-app .crm-report-workspace .crm-report-topline .rtp-add{font-size:0;gap:0}
+.crm-app .crm-report-workspace .crm-report-topline .report-quick-controls{margin-left:auto}
+/* names in the day-by-day ledger open the person's screen too */
+.crm-app a.ads-person-open{color:var(--color-primary);text-decoration:none}
+.crm-app a.ads-person-open:hover{text-decoration:underline}

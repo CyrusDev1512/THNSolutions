@@ -1,0 +1,4 @@
+/* ADR-0116: the row a search result points to flashes once. Legacy rows (CPQC panels) use this rule; rewritten
+   tables (ops-kit scope) add the same animation through a Tailwind arbitrary variant on their rows. */
+tr.cs-hit>td,tr.cs-hit>th{animation:cs-hit 2.4s ease}
+@keyframes cs-hit{0%,45%{background:var(--color-warning-transparent,#FEF3C7)}100%{background:transparent}}

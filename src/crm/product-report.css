@@ -1,0 +1,4 @@
+/* Reload control lives in the legacy report topline (portal), so it keeps plain CSS. */
+.report-refresh-group { display:flex; align-items:center; gap:8px; }
+.report-sync-stamp { color:var(--color-ink-3); font-size:11px; line-height:1.25; white-space:nowrap; font-variant-numeric:tabular-nums; }
+@media(max-width:700px) { .crm-app .report-quick-controls:has(.report-refresh-group) { flex-wrap:wrap; } .report-quick-controls .report-refresh-group { order:1; flex-basis:100%; padding-bottom:3px; } }

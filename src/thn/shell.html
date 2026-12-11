@@ -1,0 +1,139 @@
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-side" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="12" r="2.2"/><circle cx="19" cy="18.5" r="2.2"/><path d="M7.2 6H10a2 2 0 0 1 2 2v8.5a2 2 0 0 0 2 2h2.8M12 12h4.8"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark" data-cube="40"></span>
+      <b>THN Solutions Ecosystem</b>
+    </div>
+    <nav class="nav" aria-label="Khu vực">
+      <button data-view="home" aria-current="page">Tổng quan</button>
+      <button data-view="orders">Đơn hàng</button>
+      <button data-view="cost">Chi phí</button>
+      <button data-view="approve">Yêu cầu</button>
+      <button data-view="auto">Tự động</button>
+      <button data-view="guide">Hướng dẫn</button>
+      <button id="moreBtn" aria-expanded="false">Mở rộng <svg class="i xs"><use href="#i-chev"/></svg></button>
+    </nav>
+    <label class="cmd"><svg class="i sm"><use href="#i-search"/></svg><input id="cmdInput" placeholder="Hỏi Copilot…" aria-label="Hỏi Copilot"><kbd>Ctrl K</kbd></label>
+    <span class="live" title="Việc hệ thống vừa tự làm"><i class="pulse"></i><span id="liveTx"></span></span>
+    <span class="av" title="Trần Hoàng Nam · CEO">TN</span>
+  </header>
+
+  <div class="frame home-on copilot-off" id="frame">
+    <aside class="feed" aria-label="Hệ thống đang làm">
+      <h2><i class="pulse"></i>Hệ thống đang làm</h2>
+      <div class="tally">
+        <div><b class="num"><span class="odo" id="tDone"></span></b><span>việc tự xong</span></div>
+        <div><b class="num" id="tSaved">21,4 giờ</b><span>tiết kiệm</span></div>
+      </div>
+      <ul class="stream" id="stream"></ul>
+    </aside>
+
+    <div class="centre"><main class="main" id="main">
+      <!-- Tổng quan: drawn by home.ts (flow map + ask box) -->
+      <section class="view on" id="v-home"><div id="homeView"></div></section>
+
+      <!-- Đơn hàng -->
+      <section class="view" id="v-orders">
+        <div class="head"><h1>Đơn hàng</h1><div class="side"><span class="chip ok"><i class="pulse"></i>Báo đơn tự động đang bật</span><button class="btn sm" id="fakeOrder"><svg class="i sm"><use href="#i-bolt"/></svg>Thử một đơn</button></div></div>
+        <section class="panel">
+          <div class="pipe" id="pipe">
+            <span class="runner" id="runner"></span>
+            <div class="pn"><span>Đơn về</span><b class="num"><span class="odo" data-p="in"></span></b></div>
+            <div class="pn"><span>Lọc trùng, số đen</span><b class="num"><span class="odo" data-p="clean"></span></b><small id="pRej"></small></div>
+            <div class="pn"><span>Gán người chạy</span><b class="num"><span class="odo" data-p="owner"></span></b></div>
+            <div class="pn"><span>Báo đơn</span><b class="num"><span class="odo" data-p="told"></span></b></div>
+            <div class="pn"><span>Giao thành công</span><b class="num"><span class="odo" data-p="done"></span></b></div>
+          </div>
+        </section>
+        <div class="orders-grid">
+          <section class="panel"><div style="overflow-x:auto"><table>
+            <thead><tr><th>Giờ</th><th>Đơn</th><th>Người chạy</th><th class="r">Giá trị</th><th>Trạng thái</th></tr></thead>
+            <tbody id="orderRows"></tbody>
+          </table></div></section>
+          <section class="panel">
+            <div class="panel-h"><h2>Tin báo đơn</h2></div>
+            <div class="chan" role="group" aria-label="Kênh báo"><button aria-pressed="true">Trong app</button><button aria-pressed="true">Telegram</button><button aria-pressed="false">Zalo</button></div>
+            <ul class="bao" id="bao"></ul>
+          </section>
+        </div>
+      </section>
+
+      <!-- Chi phí -->
+      <section class="view" id="v-cost">
+        <div class="head"><h1>Chi phí quảng cáo</h1><div class="side"><span class="ago" data-ago></span><button class="btn primary sm" id="syncBtn"><svg class="i sm"><use href="#i-sync"/></svg>Đồng bộ</button></div></div>
+        <div id="costView"></div>
+      </section>
+
+      <!-- Yêu cầu -->
+      <section class="view" id="v-approve">
+        <div class="head"><h1>Yêu cầu</h1><div class="side"><div class="seg" id="rqSeg" role="group" aria-label="Lọc"><button aria-pressed="true" data-rqf="mine">Chờ tôi</button><button aria-pressed="false" data-rqf="all">Tất cả</button></div><button class="btn primary sm">+ Tạo</button></div></div>
+        <section class="panel" id="rqList"></section>
+      </section>
+
+      <!-- Tự động -->
+      <section class="view" id="v-auto">
+        <div class="head"><h1>Luồng tự động</h1><div class="side"><span class="chip ok"><i class="pulse"></i><span id="ruleOn"></span> đang bật</span></div></div>
+        <section class="panel">
+          <div class="builder">
+            <span>Khi</span>
+            <select class="ctl" id="bWhen" aria-label="Khi"><option>Đơn về</option><option>Đơn giao thành công</option><option>Đơn bị hoàn</option><option>%CPQC vượt ngưỡng</option><option>Nhân sự ngừng chạy 2 ngày</option><option>Yêu cầu tới lượt</option><option>Có lịch mới</option></select>
+            <svg class="i sm" style="color:var(--t-ink-3)"><use href="#i-arrow"/></svg>
+            <span>thì</span>
+            <select class="ctl" id="bThen" aria-label="Thì"><option>Báo nhóm Team</option><option>Báo người chạy</option><option>Báo Leader</option><option>Báo CEO</option><option>Tạo vận đơn</option><option>Tạo việc cho người phụ trách</option></select>
+            <button class="btn primary sm" id="bAdd">Thêm luồng</button>
+          </div>
+          <div id="rules"></div>
+        </section>
+      </section>
+
+      <!-- Hướng dẫn -->
+      <section class="view" id="v-guide">
+        <div class="head"><h1>Bắt đầu trong 4 bước</h1><div class="side"><span class="num" id="gCount" style="color:var(--t-ink-3)"></span><span class="progress"><i id="gBar"></i></span><button class="btn primary sm" id="tourBtn"><svg class="i xs" style="fill:currentColor;stroke:none"><use href="#i-play"/></svg>Chạy thử 1 phút</button></div></div>
+        <section class="panel"><ol class="guide" id="guide"></ol></section>
+        <section class="panel">
+          <div class="panel-h"><h2>Làm thế nào để…</h2></div>
+          <div class="howto" id="howto"></div>
+        </section>
+      </section>
+    </main><div class="legacy"><slot></slot></div></div>
+
+    <aside class="copilot" aria-label="THN Copilot">
+      <div class="cp-head">
+        <span class="cp-mark" data-cube="40"></span>
+        <b>THN Copilot</b>
+        <span class="sp"><button class="icon-btn" data-view="auto" aria-label="Cài đặt cảnh báo"><svg class="i"><use href="#i-gear"/></svg></button><button class="icon-btn" id="hideCp" aria-label="Thu gọn"><svg class="i"><use href="#i-side"/></svg></button></span>
+      </div>
+      <div class="cp-body" id="cpBody"><div class="msgs" id="msgs"></div></div>
+      <div class="cp-foot">
+        <div class="chips" id="chips"></div>
+        <form class="ask" id="askForm" autocomplete="off"><input id="askInput" placeholder="Hỏi bất cứ điều gì…" aria-label="Hỏi Copilot"><button aria-label="Gửi"><svg class="i sm"><use href="#i-send"/></svg></button></form>
+      </div>
+    </aside>
+  </div>
+  <button class="orb" id="orb" aria-label="Mở THN Copilot"><span data-cube="74"></span><span class="count" id="orbCount" hidden></span></button>
+  <div class="toasts right" id="toasts" aria-live="polite"></div>
+  <div class="toasts orders" id="orderToasts" aria-live="polite"></div>
+  <div class="tour" id="tour"><span id="tourText"></span><button id="tourStop">Dừng</button></div>
+</div>
+

@@ -1,0 +1,17 @@
+/* ADR-0122 (mockup "tab-nhan-su-them-tay"): "+ Thêm tab" and its picker, Yellow Thread tokens. */
+.crm-app .rtp{display:flex;align-items:stretch;flex:none}
+.crm-app .rtp-add{display:flex;align-items:center;gap:6px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:0 2px;font:600 12px/1 inherit;color:var(--color-primary);white-space:nowrap;cursor:pointer}
+.crm-app .rtp-add svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.crm-app .rtp-add:hover,.crm-app .rtp-add[aria-expanded=true]{color:var(--color-primary-hover);background:none}
+/* manual tabs in the report tab row */
+.crm-app .crm-report-tabs .report-manual-tab{display:flex;align-items:stretch;gap:2px;flex:none}
+.crm-app .crm-report-tabs .report-manual-tab a{gap:6px}
+.crm-app .report-manual-tab i{width:6px;height:6px;border-radius:50%;background:var(--color-primary);flex:none}
+.crm-app .report-manual-tab .rtp-x{display:grid;place-items:center;width:18px;height:18px;padding:0;border:0;border-radius:3px;background:none;color:var(--muted);opacity:0;cursor:pointer}
+.crm-app .report-manual-tab .rtp-x{align-self:center}
+.crm-app .report-manual-tab:hover .rtp-x,.crm-app .report-manual-tab:focus-within .rtp-x,.crm-app .report-manual-tab:has(a[aria-current=page]) .rtp-x{opacity:1}
+.crm-app .report-manual-tab .rtp-x:hover{color:var(--color-danger);background:var(--color-danger-transparent)}
+.crm-app .report-manual-tab .rtp-x svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.crm-app .report-code-note{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0 10px;font-size:12px;color:#4c4c46}
+.crm-app .report-code-note b{color:var(--ink)}
+.crm-app .report-code-note i{width:8px;height:8px;background:var(--ochre,#414B5B);display:inline-block}

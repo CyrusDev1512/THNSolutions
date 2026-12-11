@@ -1,0 +1,417 @@
+// @ts-nocheck
+// THN shell: top bar, live rail, six views and THN Copilot around the app (which sits in the slot). Shadow DOM keeps its CSS apart.
+import css from './shell.css?inline'
+import html from './shell.html?raw'
+import { PEOPLE as FAKE_ORG, TODAY, iso, daysAgo } from '../demo/org'
+import { daysBetween, monthBounds, PRICE_VND } from '../demo/crm-data'
+import { TEAMS as ORG_TEAMS, dayCell, reportPeople, LIVE, refresh as reloadLive } from './source'
+const ORG = LIVE ? LIVE.people : FAKE_ORG
+import { mountCost } from './cost'
+import { cubeSvg, CUBE_CSS } from './cube'
+import { ledger, LEDGER_CHIPS } from './ledger'
+import { mountHome } from './home'
+import { liveTodo, liveAnswer } from './home-live'
+import { mountGon } from './gon'
+import { HOST as MORE_HOST, MORE } from './more'
+
+const HOST = document.getElementById('thn-shell')
+const ROOT = HOST.attachShadow({ mode: 'open' })
+ROOT.innerHTML = `<style>${css}${CUBE_CSS}</style>${html}`
+ROOT.querySelectorAll('[data-cube]').forEach(el => { el.innerHTML = cubeSvg(+el.dataset.cube) })
+
+/* ── Helpers ───────────────────────────────────────────────── */
+const $ = s => ROOT.querySelector(s), $$ = s => [...ROOT.querySelectorAll(s)]
+const fmt = n => Math.round(n).toLocaleString('vi-VN')
+const tr = n => (n / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' tr'
+const pct = n => n.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+/** %CPQC; 0 when there is no revenue yet (never Infinity). */
+const rt = (c, s) => s ? c / s * 100 : 0
+const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase()
+const ini = n => n.split(' ').slice(-2).map(w => w[0]).join('')
+const icon = (id, cls = '') => `<svg class="i ${cls}"><use href="#i-${id}"/></svg>`
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1))
+const pick = a => a[rnd(0, a.length - 1)]
+let mm = 41
+const now = () => `10:${String(mm % 60).padStart(2, '0')}`
+/** Rolling digits: every digit is a column 0–9 that slides to its value. */
+function odo(el, text) {
+  if (!el) return
+  const chars = [...String(text)]
+  if (el.childElementCount !== chars.length || chars.some((c, i) => /\d/.test(c) !== el.children[i].classList.contains('d')))
+    el.innerHTML = chars.map(c => /\d/.test(c) ? `<span class="d"><span>${'0123456789'.split('').map(d => `<i>${d}</i>`).join('')}</span></span>` : `<span>${c}</span>`).join('')
+  chars.forEach((c, i) => { const k = el.children[i]; if (/\d/.test(c)) requestAnimationFrame(() => k.firstChild.style.transform = `translateY(-${c}em)`); else k.textContent = c })
+}
+
+/* ── Invented data ─────────────────────────────────────────── */
+let LIMIT = 30
+// Figures come from the same fake data the report screens read, so every screen agrees.
+const month = daysBetween(monthBounds().from, iso(TODAY)), last9 = daysBetween(iso(daysAgo(8)), iso(TODAY))
+const PEOPLE = ORG_TEAMS.flatMap(t => reportPeople(t.uuid).map(p => {
+  const sum = month.reduce((a, d) => { const c = dayCell(p, d); return c ? { s: a.s + c.value, c: a.c + c.ad_cost, o: a.o + c.count } : a }, { s: 0, c: 0, o: 0 })
+  const days = last9.map(d => { const c = dayCell(p, d); return c && c.value ? Math.round(c.ad_cost / c.value * 100) : 0 })
+  return { src: p, name: p.name, team: t.code.toLowerCase(), sales: Math.round(sum.s), cost: sum.c, orders: sum.o, days, stopped: !dayCell(p, iso(TODAY)) && !dayCell(p, iso(daysAgo(1))) }
+})).filter(p => p.sales || p.cost)
+const TEAMS = ORG_TEAMS.map(t => { const id = t.code.toLowerCase(), m = PEOPLE.filter(p => p.team === id); return { id, name: t.name.replace(/^Team /, ''), sales: m.reduce((a, p) => a + p.sales, 0), cost: m.reduce((a, p) => a + p.cost, 0), orders: m.reduce((a, p) => a + p.orders, 0) } })
+// The person most over the %CPQC threshold (the invented data names Hoàng Gia Huy; real data picks whoever is highest).
+const HOT = (LIVE ? null : PEOPLE.find(p => p.name === 'Hoàng Gia Huy')) ?? [...PEOPLE].filter(p => p.sales > 0 && !p.name.startsWith('Chưa')).sort((a, b) => rt(b.cost, b.sales) - rt(a.cost, a.sales))[0] ?? { name: '—', cost: 0, sales: 1 }, HOTP = pct(rt(HOT.cost, HOT.sales))
+const TODAY_ORDERS = ORG.reduce((a, p) => a + (dayCell(p, iso(TODAY))?.count ?? 0), 0)
+const AGENDA = [
+  { t: '09:00', title: 'Giao ban đầu tuần', who: 'Phòng họp lớn · 6 người', past: true },
+  { t: '10:30', title: 'Gặp đối tác GiaoNhanh', who: 'Online', now: true },
+  { t: '14:00', title: 'Duyệt mẫu quảng cáo tháng 1', who: 'Team Thái Lan' },
+  { t: '16:30', title: 'Chốt bảng công tuần', who: 'Lê Thu Hà' },
+]
+const PAY = [['Đề xuất', ['Leader Team', 'Trưởng bộ phận mua']], ['Kế toán', ['KT thanh toán', 'KT tổng hợp', 'Kế toán trưởng']], ['CEO', ['Trợ lý CEO', 'CEO duyệt']], ['Chi tiền', ['Thủ quỹ chi', 'Kế toán trưởng khoá']]]
+const REQS = [
+  { id: 'YC-0205', title: 'Quảng cáo Facebook tuần 2 · Team Việt Nam', by: 'Nguyễn Đức Long', amount: 240000000, due: 'Hạn ngày mai', step: 6, phases: PAY },
+  { id: 'YC-0211', title: 'Thuê KOC review sản phẩm · Team Malaysia', by: 'Phan Hải Yến', amount: 24000000, due: 'Còn 2 ngày', step: 6, phases: PAY },
+  { id: 'YC-0212', title: 'Hợp đồng thuê văn phòng 2027', by: 'Lê Thu Hà', amount: 0, due: 'Còn 3 ngày', step: 1, phases: [['Soạn', ['Nhân sự kiểm tra']], ['CEO', ['CEO ký']], ['Lưu', ['Lưu trữ']]] },
+  { id: 'YC-0202', title: '3 màn hình 27 inch · Team Thái Lan', by: 'Lý Bảo Ngọc', amount: 12600000, due: 'Còn 4 ngày', step: 2, phases: [['Đề xuất', ['Leader Team', 'Báo giá']], ['Mua hàng', ['Trưởng bộ phận mua']], ['CEO', ['CEO duyệt']]] },
+]
+const PRODUCTS = Object.entries(PRICE_VND)
+const BUYERS = ['Huỳnh Thu Bình', 'Đỗ Kim Nhung', 'Trần Ngọc Lan', 'Lê Gia Hạnh', 'Ngô Thu Thảo', 'Phan Kim Yến', 'Hồ Quốc Nhung', 'Võ Kim Dung', 'Nguyễn Thu Lan', 'Lê Thị Loan']
+const SOURCES = ['LadiPage', 'Webcake', 'POS']
+const P = { in: TODAY_ORDERS + 3, clean: TODAY_ORDERS, owner: TODAY_ORDERS, told: TODAY_ORDERS, done: Math.round(TODAY_ORDERS * .62), rej: 3 }
+let orderNo = 12840, done = 1284
+let ORDERS = [
+  { id: 12840, t: '10:41', buyer: 'Huỳnh Thu Bình', prod: 'Viên Uống Collagen C+', src: 'LadiPage', who: 'Hoàng Gia Huy', val: 690000, st: 'told' },
+  { id: 12839, t: '10:38', buyer: 'Nguyễn Văn T.', prod: 'Trà Thảo Mộc T7', src: 'Webcake', who: 'Võ Thị Mai', val: 450000, st: 'bad', why: 'Số đen' },
+  { id: 12838, t: '10:33', buyer: 'Đỗ Kim Nhung', prod: 'Serum Sáng Da A1', src: 'POS', who: 'Đặng Quốc Bảo', val: 890000, st: 'ship' },
+  { id: 12837, t: '10:21', buyer: 'Phạm Minh K.', prod: 'Viên Uống Collagen C+', src: 'LadiPage', who: 'Hoàng Gia Huy', val: 690000, st: 'bad', why: 'Trùng đơn' },
+  { id: 12836, t: '10:15', buyer: 'Trần Ngọc Lan', prod: 'Combo 2 hộp Trà T7', src: 'Webcake', who: 'Ngô Phương Linh', val: 1250000, st: 'warn', why: 'Thiếu địa chỉ' },
+  { id: 12835, t: '10:02', buyer: 'Phạm Minh K.', prod: 'Viên Uống Collagen C+', src: 'LadiPage', who: 'Hoàng Gia Huy', val: 690000, st: 'ship' },
+  { id: 12834, t: '09:48', buyer: 'Hồ Quốc Nhung', prod: 'Serum Sáng Da A1', src: 'LadiPage', who: 'Đặng Quốc Bảo', val: 890000, st: 'done' },
+  { id: 12833, t: '09:40', buyer: 'Ngô Thu Thảo', prod: 'Trà Thảo Mộc T7', src: 'Webcake', who: 'Võ Thị Mai', val: 450000, st: 'done' },
+]
+let RULES = [
+  { when: 'Đơn về', then: 'Báo nhóm Team và người chạy', key: 'told', on: true },
+  { when: 'Đơn trùng, số đen, POS huỷ', then: 'Tự loại, ghi lý do', key: 'rej', on: true },
+  { when: 'Đơn giao thành công', then: 'Báo người chạy, cộng doanh số', key: 'done', on: true },
+  { when: 'Mỗi 30 phút', then: 'Đọc chi phí Facebook, Google', n: 21, on: true },
+  { when: '%CPQC vượt ngưỡng', then: 'Báo Leader và CEO', n: 3, on: true, limit: true },
+  { when: 'Yêu cầu tới lượt', then: 'Nhắc người duyệt', n: 17, on: true },
+  { when: 'Trước lịch 15 phút', then: 'Nhắc người tham gia', n: 9, on: true },
+  { when: 'Token sắp hết hạn', then: 'Báo trước 3 ngày', n: 1, on: true },
+  { when: 'Nhân sự ngừng chạy 2 ngày', then: 'Báo Leader', n: 1, on: true },
+]
+// Things that need the owner. On the Cloudflare demo they come from the real figures; the demo has no approval requests.
+let TODO = LIVE ? liveTodo({ hot: HOT, hotPct: Number(HOTP.replace(',', '.')), limit: LIMIT, fmt, tr }) : [
+  { tone: 'bad', ic: 'alert', t: HOT.name + ' · %CPQC ' + HOTP + '%', s: 'Vượt ngưỡng 3 ngày', btn: ['Xem', 'goto:cost'] },
+  { tone: 'act', ic: 'doc', t: 'YC-0205 · 185 triệu', s: 'Hạn ngày mai', btn: ['Duyệt', 'approve:YC-0205'] },
+  { tone: 'act', ic: 'doc', t: 'YC-0211 · 24 triệu', s: 'Còn 2 ngày', btn: ['Duyệt', 'approve:YC-0211'] },
+  { tone: 'warn', ic: 'box', t: '1 đơn thiếu địa chỉ', s: 'Trần Ngọc Lan', btn: ['Xem', 'goto:orders'] },
+]
+
+/* ── Live numbers ──────────────────────────────────────────── */
+const totals = () => TEAMS.reduce((a, t) => ({ s: a.s + t.sales, c: a.c + t.cost, o: a.o + t.orders }), { s: 0, c: 0, o: 0 })
+const toneOf = p => p >= LIMIT + 3 ? 'bad' : p >= LIMIT ? 'warn' : 'ok'
+const toneText = { ok: 'Ổn', warn: 'Cần xem', bad: 'Vượt ngưỡng' }
+const meter = p => `<span class="meter ${toneOf(p)}" style="--t-limit:${LIMIT / 40 * 100}%"><i style="width:${Math.min(p, 40) / 40 * 100}%"></i></span> <b class="num" style="margin-left:6px">${pct(p)}%</b>`
+let teamF = 'all'
+function personRow(p, i) {
+  const v = rt(p.cost, p.sales), tone = p.stopped ? 'bad' : toneOf(v)
+  const bars = p.days.map(d => `<i class="${d >= LIMIT + 3 ? 'hi' : d >= LIMIT ? 'mid' : ''}" style="height:${d ? 5 + d / 40 * 19 : 2}px"></i>`).join('')
+  return `<tr data-pi="${i}" data-ask="Vì sao CPQC của ${p.name} như vậy?" style="cursor:pointer"><td><div class="who"><span class="av">${ini(p.name)}</span><div><b>${p.name}</b><small>Team ${TEAMS.find(t => t.id === p.team).name}</small></div></div></td><td class="r num">${fmt(p.sales)}</td><td class="r num">${fmt(p.cost)}</td><td>${meter(v)}</td><td><span class="mini9">${bars}</span></td><td><span class="chip ${tone}">${p.stopped ? 'Ngừng 2 ngày' : toneText[tone]}</span></td></tr>`
+}
+function renderPeople() { if (!$('#personRows')) return; $('#personRows').innerHTML = PEOPLE.map((p, i) => teamF === 'all' || p.team === teamF ? personRow(p, i) : '').join('') }
+const SHAPE = [.82, .9, 1.05, .96, 1.1, 1.18, .94, 1.02, .55], CSH = [.8, .88, 1.02, 1, 1.12, 1.3, .96, 1.07, .56]
+let todayS = 0, todayC = 0
+function renderBars() {
+  const t = totals(), bs = (t.s - todayS) / 8.52, bc = (t.c - todayC) / 8.75, max = bs * 1.3
+  const el = $('#bars9'); if (!el) return
+  if (!el.childElementCount) el.innerHTML = SHAPE.map((_, i) => `<div class="col ${i === 8 ? 'today' : ''}"><div class="stack"><i class="s" style="height:0"></i><i class="c" style="height:0"></i></div><div class="lb">${i === 8 ? 'Hôm nay' : `0${i + 1}/12`}</div></div>`).join('')
+  ;[...el.children].forEach((col, i) => {
+    const s = bs * SHAPE[i] + (i === 8 ? todayS : 0), c = bc * CSH[i] + (i === 8 ? todayC : 0)
+    requestAnimationFrame(() => { col.querySelector('.s').style.height = Math.min(100, s / max * 100) + '%'; const k = col.querySelector('.c'); k.style.height = Math.min(100, c / max * 100) + '%'; k.classList.toggle('over', c / s * 100 >= LIMIT) })
+  })
+}
+let syncing = false, lastSync = Date.now() - 12000
+/** Real figures: counts every person and Team again from what the Worker last sent (nothing is invented). */
+function recount() {
+  for (const p of PEOPLE) {
+    const sum = month.reduce((a, d) => { const c = dayCell(p.src, d); return c ? { s: a.s + c.value, c: a.c + c.ad_cost, o: a.o + c.count } : a }, { s: 0, c: 0, o: 0 })
+    p.sales = Math.round(sum.s); p.cost = sum.c; p.orders = sum.o
+  }
+  for (const t of TEAMS) { const m = PEOPLE.filter(p => p.team === t.id); t.sales = m.reduce((a, p) => a + p.sales, 0); t.cost = m.reduce((a, p) => a + p.cost, 0); t.orders = m.reduce((a, p) => a + p.orders, 0) }
+}
+function sync() {
+  if (syncing) return
+  if (LIVE) { // read the Worker's newest figures, at most once a minute
+    if (Date.now() - lastSync < 55000) return
+    syncing = true; $('.app').classList.add('syncing')
+    reloadLive().then(ok => { if (ok) { recount(); renderPeople(); renderBars(); HOME.refresh(); MORE.refresh() } }).finally(() => { syncing = false; $('.app').classList.remove('syncing'); lastSync = Date.now() })
+    return
+  }
+  syncing = true; $('.app').classList.add('syncing'); const panel = $('#peoplePanel .scan'); if (panel) { panel.style.animation = 'none'; void panel.offsetWidth; panel.style.animation = '' }
+  PEOPLE.forEach((p, i) => setTimeout(() => {
+    if (p.stopped) return
+    const dc = rnd(20, 180) * 1000, ds = Math.random() < .75 ? pick(PRODUCTS)[1] * rnd(1, 2) : 0
+    p.cost += dc; p.sales += ds; todayS += ds; todayC += dc
+    const t = TEAMS.find(t => t.id === p.team); t.cost += dc; t.sales += ds; if (ds) t.orders += 1
+    const row = $(`#personRows [data-pi="${i}"]`); if (row) { row.outerHTML = personRow(p, i); $(`#personRows [data-pi="${i}"]`).classList.add('flash') }
+  }, 160 * i))
+  setTimeout(() => { syncing = false; $('.app').classList.remove('syncing'); lastSync = Date.now(); renderBars(); bump(2); log('ok', 'Đọc xong chi phí <b>48 tài khoản</b> Facebook, Google.') }, 160 * PEOPLE.length + 400)
+}
+setInterval(() => { const s = Math.round((Date.now() - lastSync) / 1000); $$('[data-ago]').forEach(e => e.textContent = syncing ? 'đang đọc API…' : `cập nhật ${s < 60 ? s + ' giây' : Math.floor(s / 60) + ' phút'} trước`) }, 1000)
+
+/* ── Left rail ─────────────────────────────────────────────── */
+function log(tone, text, fresh = true, time) {
+  const li = document.createElement('li'); li.className = tone + (fresh ? ' fresh' : '')
+  li.innerHTML = `<span class="pin"></span><time>${time ?? now()}</time><p>${text}</p>`
+  $('#stream').prepend(li); while ($('#stream').childElementCount > 40) $('#stream').lastChild.remove()
+  if (!LIVE) $('#liveTx').textContent = li.lastChild.textContent.replace(/\.$/, '')
+}
+function bump(n = 1) { done += n; odo($('#tDone'), fmt(done)) }
+;[['08:00', 'act', 'Gửi <b>tóm tắt buổi sáng</b> cho CEO, 3 Leader.'], ['08:30', 'ok', 'Đọc chi phí 48 tài khoản quảng cáo.'], ['09:45', 'ok', 'Đối chiếu Sheet Thái Lan: <b>khớp 296/298</b>.'], ['10:05', 'act', '<b>YC-0205</b> tới lượt CEO, đã báo.'], ['10:21', 'warn', 'Tự loại 1 đơn <b>trùng</b>.'], ['10:30', 'act', '<b>' + HOT.name + ' ' + HOTP + '%</b> vượt ngưỡng, báo Leader.'], ['10:38', 'warn', 'Tự loại 1 đơn: <b>số đen</b>.'], ['10:41', 'ok', 'Báo đơn <b>#12840</b> cho Hoàng Gia Huy.']].forEach(([t, tone, x]) => log(tone, x, false, t))
+
+/* ── Orders: arrive → filter → owner → announce → delivered ── */
+const stChip = o => ({ told: '<span class="chip act">Đã báo đơn</span>', ship: '<span class="chip mute">Đang giao</span>', done: '<span class="chip ok">Đã giao</span>', bad: `<span class="chip bad">Tự loại · ${o.why}</span>`, warn: `<span class="chip warn">${o.why}</span>` })[o.st]
+function renderOrders(freshId) {
+  $('#orderRows').innerHTML = ORDERS.slice(0, 12).map(o => `<tr class="${o.id === freshId ? 'fresh' : ''}"><td class="mono">${o.t}</td><td class="o-main"><b>${o.prod}</b><small>#${o.id} · ${o.buyer} · ${o.src}</small></td><td>${o.who}</td><td class="r num">${fmt(o.val)}</td><td>${stChip(o)}</td></tr>`).join('')
+}
+function pipeNums() { for (const k of ['in', 'clean', 'owner', 'told', 'done']) odo($(`[data-p=${k}]`), fmt(P[k])); $('#pRej').textContent = `${P.rej} tự loại`; renderRules() }
+function bao(title, body, cls = '') {
+  const li = document.createElement('li'); li.className = 'fresh ' + cls
+  li.innerHTML = `<time>${now()}</time><b>${title}</b>${body}`
+  $('#bao').prepend(li); setTimeout(() => li.classList.remove('fresh'), 2500); while ($('#bao').childElementCount > 9) $('#bao').lastChild.remove()
+}
+function orderToast(tone, ic, title, body) {
+  if ($('#v-orders').classList.contains('on')) return
+  const el = document.createElement('div'); el.className = 'toast'
+  el.innerHTML = `<span class="ic ${tone}">${icon(ic, 'sm')}</span><div><b>${title}</b><p>${body}</p></div>`
+  el.onclick = () => go('orders'); $('#orderToasts').append(el)
+  while ($('#orderToasts').childElementCount > 2) $('#orderToasts').firstChild.remove()
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400) }, 4200)
+}
+let arriving = false, seq = 0
+const PATTERN = ['ok', 'ok', 'dup', 'ok', 'ok', 'black', 'ok']
+function arrive() {
+  if (arriving) return
+  arriving = true; mm += 1
+  const kind = PATTERN[seq++ % PATTERN.length], [prod, val] = pick(PRODUCTS), who = pick(PEOPLE.filter(p => !p.stopped))
+  const o = { id: ++orderNo, t: now(), buyer: pick(BUYERS), prod, val, src: pick(SOURCES), who: who.name, st: 'told' }
+  const nodes = $$('#pipe .pn'), runner = $('#runner'), keys = ['in', 'clean', 'owner', 'told']
+  const at = i => `calc(20px + ${i} * (100% - 36px) / 5)`
+  runner.className = 'runner'; runner.style.transition = 'none'; runner.style.left = at(0); void runner.offsetWidth; runner.style.transition = ''; runner.classList.add('on')
+  const step = i => {
+    runner.style.left = at(i)
+    setTimeout(() => {
+      if (i === 1 && kind !== 'ok') {
+        runner.classList.add('bad'); nodes[1].classList.add('stop'); P.rej += 1
+        o.st = 'bad'; o.why = kind === 'dup' ? 'Trùng đơn' : 'Số đen'
+        ORDERS.unshift(o); renderOrders(o.id); pipeNums(); bump()
+        log('warn', `Tự loại đơn <b>#${o.id}</b>: ${o.why.toLowerCase()}.`)
+        return setTimeout(() => { runner.classList.remove('on'); nodes[1].classList.remove('stop'); arriving = false }, 900)
+      }
+      P[keys[i]] += 1; nodes[i].classList.add('hit'); setTimeout(() => nodes[i].classList.remove('hit'), 700); pipeNums()
+      if (i < 3) return setTimeout(() => step(i + 1), 120)
+      ORDERS.unshift(o); renderOrders(o.id); bump(3)
+      bao(`Đơn mới · ${fmt(o.val)} đ`, `${o.prod}<br>${o.who} · ${o.src} · #${o.id}`)
+      orderToast('act', 'box', `Đơn mới · ${fmt(o.val)} đ`, `${o.who} · ${o.prod}`)
+      log('ok', `Báo đơn <b>#${o.id}</b> cho ${o.who}.`)
+      setTimeout(() => { runner.classList.remove('on'); arriving = false; const x = ORDERS.find(q => q.id === o.id); if (x) { x.st = 'ship'; renderOrders() } }, 2600)
+    }, i ? 560 : 60)
+  }
+  step(0)
+}
+function deliver() {
+  const o = [...ORDERS].reverse().find(q => q.st === 'ship'); if (!o) return
+  o.st = 'done'; P.done += 1; pipeNums(); renderOrders(o.id); bump(2)
+  const n = $$('#pipe .pn')[4]; n.classList.add('hit'); setTimeout(() => n.classList.remove('hit'), 900)
+  bao(`Giao thành công · #${o.id}`, `${o.prod}<br>Đã báo ${o.who}, cộng ${fmt(o.val)} đ`, 'done')
+  orderToast('ok', 'truck', `Giao thành công · #${o.id}`, `Đã báo ${o.who}`)
+  log('ok', `Đơn <b>#${o.id}</b> đã giao, báo ${o.who}.`)
+}
+
+/* ── Home ──────────────────────────────────────────────────── */
+/** The to-do rows live in Tổng quan's "Cần anh" answer (home.ts), so the list is only there while that answer is open. */
+function renderTodo() {
+  if ($('#todo')) $('#todo').innerHTML = TODO.map(x => `<li class="${x.done ? 'done' : ''}"><span class="ic ${x.done ? 'ok' : x.tone}">${icon(x.done ? 'check' : x.ic, 'sm')}</span><div><b>${x.t}</b><small>${x.done ? 'Xong' : x.s}</small></div>${x.done ? '' : `<button class="btn sm ${x.btn[0] === 'Duyệt' ? 'primary' : ''}" data-act="${x.btn[1]}">${x.btn[0]}</button>`}</li>`).join('')
+  HOME.refresh()
+}
+
+/* ── Requests ──────────────────────────────────────────────── */
+const flat = r => r.phases.flatMap(p => p[1])
+const mine = r => (flat(r)[r.step] ?? '').startsWith('CEO')
+let rqF = 'mine'
+function renderReqs() {
+  const list = REQS.filter(r => rqF === 'all' || mine(r))
+  $('#rqList').innerHTML = list.length ? list.map(r => {
+    const f = flat(r), cur = f[r.step]; let k = 0
+    const phases = r.phases.map(([n, steps]) => { const from = k; k += steps.length; const d = Math.max(0, Math.min(steps.length, r.step - from)); return `<div class="ph ${d === steps.length ? 'done' : r.step >= from ? 'cur' : ''}"><i style="--t-w:${d / steps.length * 100}%"></i><span>${n}${steps.length > 1 ? ` ${d}/${steps.length}` : ''}</span></div>` }).join('')
+    return `<article class="rq"><div class="rq-top"><div><b>${r.title}</b><small><span class="mono">${r.id}</span> · ${r.by} · ${r.due}</small></div><span class="amt num">${r.amount ? fmt(r.amount) + ' đ' : 'Trình ký'}</span>${!cur ? '<span class="chip ok">Hoàn tất</span>' : mine(r) ? `<button class="btn primary" data-act="approve:${r.id}">${icon('check', 'sm')}Duyệt</button>` : `<span class="chip mute">Chờ ${cur}</span>`}</div><div class="steps">${phases}</div><details><summary>${f.length} bước ${icon('chev', 'xs')}</summary><ol>${f.map((s, i) => `<li class="${i < r.step ? 'done' : i === r.step ? 'cur' : ''}">${s}</li>`).join('')}</ol></details></article>`
+  }).join('') : `<div style="padding:44px;text-align:center"><span class="ic ok" style="width:44px;height:44px;border-radius:14px;display:inline-grid;place-items:center">${icon('check')}</span><div style="margin-top:10px;color:var(--t-ink);font-weight:600">Không còn gì chờ anh</div></div>`
+}
+function approve(id) {
+  const r = REQS.find(x => x.id === id); if (!r || !mine(r)) return
+  r.step += 1; mm += 1; const next = flat(r)[r.step]
+  renderReqs(); const td = TODO.find(x => x.btn[1] === 'approve:' + id); if (td) { td.done = true; renderTodo() }
+  bump(); log('act', `CEO duyệt <b>${id}</b>${next ? `, chuyển <b>${next}</b>.` : '.'}`)
+  alertMsg({ tone: 'ok', icon: 'check', title: `Đã duyệt ${id}`, body: next ? `Đã chuyển ${next}` : 'Hoàn tất' })
+}
+
+/* ── Automations ───────────────────────────────────────────── */
+function renderRules(fresh) {
+  $('#rules').innerHTML = RULES.map((r, i) => `<div class="rule ${r.on ? '' : 'off'} ${i === fresh ? 'fresh' : ''}"><span class="ic act">${icon('bolt', 'sm')}</span><div class="line"><b>${r.limit ? `%CPQC vượt ${LIMIT}%` : r.when}</b>${icon('arrow', 'sm')}<span>${r.then}</span>${r.limit ? `<select class="ctl" id="limitSel" style="height:28px;font-size:12.5px" aria-label="Ngưỡng">${[28, 30, 33].map(v => `<option ${v === LIMIT ? 'selected' : ''}>${v}%</option>`).join('')}</select>` : ''}</div><span class="runs">${fmt(r.key ? P[r.key] : r.n)} lần</span><button class="switch" role="switch" aria-checked="${r.on}" data-rule="${i}" aria-label="${r.when}"></button></div>`).join('')
+  const on = RULES.filter(r => r.on).length; $('#ruleOn').textContent = on + ' luồng'; if (!LIVE) $('#liveN').textContent = on + 5
+}
+
+/* ── Guide ─────────────────────────────────────────────────── */
+const GUIDE = [
+  { t: 'Nối nguồn dữ liệu', s: 'Facebook · Google · page bán hàng', done: true, btn: ['Xem', 'goto:cost'] },
+  { t: 'Thêm nhân sự và mã Ads', s: LIVE ? `${LIVE.people.filter(p => !String(p.uuid).startsWith('unk:')).length} người · ${LIVE.teams.length} Team` : '16 người · 3 Team', done: true, btn: ['Xem', 'goto:cost'] },
+  { t: 'Bật báo đơn tự động', s: 'Trong app · Telegram', done: true, btn: ['Xem', 'goto:orders'] },
+  { t: 'Hỏi Copilot câu đầu tiên', s: '"Tóm tắt hôm nay"', done: false, btn: ['Hỏi thử', 'ask:Tóm tắt hôm nay'] },
+]
+function renderGuide() {
+  $('#guide').innerHTML = GUIDE.map((g, i) => `<li class="${g.done ? 'done' : ''}"><span class="n">${g.done ? icon('check', 'sm') : i + 1}</span><div><b>${g.t}</b><small>${g.s}</small></div><button class="btn sm ${g.done ? '' : 'primary'}" data-act="${g.btn[1]}" data-guide="${i}">${g.btn[0]}</button></li>`).join('')
+  const d = GUIDE.filter(g => g.done).length; $('#gCount').textContent = `${d}/4`; $('#gBar').style.width = d / 4 * 100 + '%'
+}
+$('#howto').innerHTML = ['Thêm page bán hàng', 'Đổi ngưỡng %CPQC', 'Thêm nhân sự mới', 'Ai duyệt thanh toán', 'Bật báo đơn qua Telegram', 'Xem đơn bị loại'].map(q => `<button data-ask="${q} thế nào?">${q}</button>`).join('')
+
+/* ── Copilot (rules on company data, no LLM) ───────────────── */
+let unread = 0
+const collapsed = () => $('#frame').classList.contains('copilot-off')
+function setUnread(n) { unread = n; $('#orbCount').textContent = n; $('#orbCount').hidden = !n }
+const scrollChat = () => { const b = $('#cpBody'); b.scrollTop = b.scrollHeight }
+function alertMsg(a, fresh = true) {
+  const label = { bad: 'Cảnh báo', warn: 'Cần xem', act: 'Nhắc việc', ok: 'Xong' }[a.tone]
+  $('#msgs').insertAdjacentHTML('beforeend', `<div class="msg bot alert ${fresh ? 'fresh' : ''}"><div class="bubble"><div class="a-top"><span class="chip ${a.tone}">${icon(a.icon, 'xs')}${label}</span><time>${a.time ?? now()}</time></div><h3>${a.title}</h3>${a.body ? `<p>${a.body}</p>` : ''}${a.acts ? `<div class="acts">${a.acts.map(([l, act], i) => `<button class="btn sm ${i ? '' : 'primary'}" data-act="${act}">${l}</button>`).join('')}</div>` : ''}</div></div>`)
+  scrollChat()
+  if (fresh && collapsed()) {
+    setUnread(unread + 1)
+    const el = document.createElement('div'); el.className = 'toast'
+    el.innerHTML = `<span class="cp-mark">${cubeSvg(30)}</span><div><b>${a.title}</b><p>${a.body ?? ''}</p></div>`
+    el.onclick = openCopilot; $('#toasts').prepend(el)
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400) }, 6500)
+  }
+}
+function answer(q) {
+  const L = ledger(q); if (L) return L
+  const f = fold(q), T = totals()
+  if (LIVE) { const a = liveAnswer(f, { fmt, tr, pct, rt, T, left: TODO.filter(x => !x.done).length }); if (a) return a }
+  const person = PEOPLE.find(p => f.includes(fold(p.name))) || PEOPLE.find(p => f.split(/[^a-z0-9]+/).includes(fold(p.name.split(' ').pop())))
+  if (/the nao|lam sao|o dau|cach/.test(f)) {
+    if (/page/.test(f)) return { html: 'Vào <b>Tự động</b>, dán link page. Đơn từ page đó tự về.', acts: [['Mở Tự động', 'goto:auto']] }
+    if (/nguong/.test(f)) return { html: `Ngưỡng đang là <b>${LIMIT}%</b>. Đổi ngay ở luồng "%CPQC vượt ngưỡng".`, acts: [['Đổi ngưỡng', 'goto:auto']] }
+    if (/nhan su|nguoi moi/.test(f)) return { html: 'Thêm người và điền <b>mã Ads</b>. Đơn và chi phí của mã đó tự về người ấy.', acts: [['Xem nhân sự', 'goto:cost']] }
+    if (/duyet|thanh toan/.test(f)) return { html: 'Thanh toán đi 4 chặng: <b>Đề xuất → Kế toán → CEO → Chi tiền</b>. Tới lượt ai, tôi nhắc người đó.', acts: [['Mở Yêu cầu', 'goto:approve']] }
+    if (/telegram|zalo|bao don/.test(f)) return { html: 'Mở <b>Đơn hàng</b>, bật kênh ở khung "Tin báo đơn".', acts: [['Mở Đơn hàng', 'goto:orders']] }
+    if (/loai|den|trung/.test(f)) return { html: `Hôm nay tự loại <b>${P.rej} đơn</b>. Mỗi đơn có ghi lý do.`, acts: [['Xem đơn', 'goto:orders']] }
+  }
+  if (person && /vi sao|tai sao|sao|cpqc|chi phi|cao/.test(f)) {
+    const v = rt(person.cost, person.sales)
+    if (person.stopped) return { html: `<b>${person.name}</b> không có chi phí <b>2 ngày</b>. Tài khoản quảng cáo bị hạn chế từ 07/12.`, acts: [['Nhắn Leader', 'noop']] }
+    return { html: `<b>${person.name}</b>: %CPQC <b>${pct(v)}%</b>${v >= LIMIT ? ', vượt ngưỡng 3 ngày. Chi phí tăng 18%, đơn chỉ tăng 4%.' : ', trong ngưỡng.'}`, table: [['', 'Tháng 12'], ['Doanh số', fmt(person.sales)], ['Chi phí QC', fmt(person.cost)]], acts: [['Mở chi phí', 'goto:cost'], ['Nhắn Leader', 'noop']] }
+  }
+  if (/tom tat|tinh hinh|sang nay|hom nay the nao/.test(f)) return { html: `<ul><li>Doanh số <b>${tr(T.s)}</b>, %CPQC <b>${pct(rt(T.c, T.s))}%</b></li><li><b>${fmt(P.told)}</b> đơn đã báo, <b>${P.rej}</b> tự loại</li><li><b>${TODO.filter(x => !x.done).length} việc</b> chờ anh</li><li>10:30 gặp GiaoNhanh</li></ul>`, acts: [['Việc chờ tôi', 'goto:home']] }
+  if (/cpqc|chi phi|quang cao|ads/.test(f)) return { html: `%CPQC theo Team · ngưỡng ${LIMIT}%`, table: [['Team', '%']].concat(TEAMS.map(t => [t.name, t.sales ? pct(rt(t.cost, t.sales)) : '—'])), after: `Cao nhất: <b>${HOT.name}</b>.`, acts: [['Mở chi phí', 'goto:cost'], [`Vì sao ${HOT.name.split(' ').pop()} cao?`, 'ask:Vì sao CPQC của ' + HOT.name + ' cao?']] }
+  if (/duyet|yeu cau|thanh toan|trinh ky|cho toi/.test(f)) { const m = REQS.filter(mine); return { html: m.length ? `<ul>${m.map(r => `<li><b>${r.id}</b> · ${r.amount ? tr(r.amount) : 'trình ký'} · ${r.due}</li>`).join('')}</ul>` : 'Không còn yêu cầu nào chờ anh.', acts: m.length ? [['Duyệt ' + m[0].id, 'approve:' + m[0].id], ['Xem tất cả', 'goto:approve']] : [] } }
+  if (/lich|hop|gap/.test(f)) return { html: `<ul>${AGENDA.map(a => `<li><span class="mono">${a.t}</span> ${a.title}</li>`).join('')}</ul>` }
+  if (/don|blacklist|den|trung|huy|giao/.test(f)) return { html: `Hôm nay <b>${fmt(P.in)}</b> đơn về, <b>${fmt(P.told)}</b> đã báo, <b>${fmt(P.done)}</b> đã giao, <b>${P.rej}</b> tự loại.`, acts: [['Mở Đơn hàng', 'goto:orders']] }
+  if (/top|xep hang|doanh so|gioi nhat/.test(f)) return { html: 'Top doanh số tháng 12', table: [['#', 'Nhân sự', 'Doanh số']].concat([...PEOPLE].sort((a, b) => b.sales - a.sales).slice(0, 3).map((p, i) => [String(i + 1), p.name, tr(p.sales)])) }
+  if (/ket noi|token|loi|api|dong bo/.test(f)) return { html: '<ul><li>Facebook: 42 tài khoản · <b>1 token hết hạn sau 3 ngày</b></li><li>Google: 6 tài khoản · ổn</li><li>Page bán hàng: ổn</li></ul>', acts: [['Đồng bộ ngay', 'sync']] }
+  if (/chao|hello|xin chao/.test(f)) return { html: 'Chào anh Nam.' }
+  return { html: 'Tôi chưa rõ câu này. Anh thử một gợi ý bên dưới.' }
+}
+function say(q) {
+  const g = GUIDE[3]; if (!g.done) { g.done = true; renderGuide() }
+  // On Tổng quan with the side Copilot folded, the answer shows under the page's own ask box.
+  if ($('#v-home').classList.contains('on') && collapsed() && !inApp()) return HOME.ask(q)
+  openCopilot()
+  const box = $('#msgs'); box.insertAdjacentHTML('beforeend', `<div class="msg me">${q.replace(/</g, '&lt;')}</div>`)
+  const t = document.createElement('div'); t.className = 'msg bot'; t.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>'; box.append(t); scrollChat()
+  setTimeout(() => {
+    const a = answer(q)
+    const table = a.table ? `<table class="mini"><thead><tr>${a.table[0].map((h, i) => `<th class="${i ? 'r' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${a.table.slice(1).map(r => `<tr>${r.map((c, i) => `<td class="${i ? 'r num' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''
+    t.innerHTML = `<div class="bubble">${a.html}${table}${a.after ? `<div style="margin-top:7px">${a.after}</div>` : ''}</div>${a.acts?.length ? `<div class="acts">${a.acts.map(([l, act], i) => `<button class="btn sm ${i ? '' : 'primary'}" data-act="${act}">${l}</button>`).join('')}</div>` : ''}`
+    scrollChat()
+  }, 600 + Math.random() * 300)
+}
+function openCopilot() { $('#frame').classList.remove('copilot-off'); setUnread(0); setTimeout(scrollChat, 50) }
+$('#chips').innerHTML = ['Tóm tắt hôm nay', ...LEDGER_CHIPS, '%CPQC ra sao?', 'Việc chờ tôi', 'Đơn hôm nay', 'Lịch hôm nay', 'Kết nối'].map(c => `<button type="button" data-ask="${c}">${c}</button>`).join('')
+
+/* ── Navigation, actions, tour ─────────────────────────────── */
+$('.centre').append(MORE_HOST)
+MORE.onLauncher = on => $('#moreBtn').setAttribute('aria-expanded', String(on))
+const inApp = () => ['legacy-on', 'more-on'].some(c => $('#frame').classList.contains(c))
+// "Mở rộng": the first press opens Bệ phóng (and its launch board when no screen is open yet); the next ones fold and unfold the board.
+function more() {
+  const fr = $('#frame')
+  if (fr.classList.contains('more-on')) return MORE.launcher(!MORE.launching)
+  fr.classList.remove('legacy-on', 'home-on'); fr.classList.add('more-on')
+  $$('.nav button').forEach(b => b.removeAttribute('aria-current')); $('#moreBtn').setAttribute('aria-current', 'page')
+  if (!MORE.tabs) MORE.launcher(true)
+}
+let autoHid = false, homeHid = false // Copilot opens only when asked for
+function legacy(url) {
+  if (!$('#frame').classList.contains('legacy-on')) autoHid = !collapsed()
+  $('#frame').classList.remove('more-on'); $('#frame').classList.add('legacy-on', 'copilot-off'); MORE.launcher(false)
+  $$('.nav button').forEach(b => b.removeAttribute('aria-current'))
+  if (url) window.__thnGo(url)
+}
+function go(view) {
+  if ($('#frame').classList.contains('legacy-on') && autoHid) openCopilot()
+  $('#frame').classList.remove('legacy-on', 'more-on'); if (MORE.launching) MORE.launcher(false)
+  // Tổng quan folds both side columns; leaving it brings the Copilot back unless the user had folded it before.
+  const fr = $('#frame'), wasHome = fr.classList.contains('home-on'); fr.classList.toggle('home-on', view === 'home')
+  if (view === 'home' && !wasHome) { homeHid = !collapsed(); fr.classList.add('copilot-off') } else if (view !== 'home' && wasHome && homeHid) openCopilot()
+  $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + view))
+  $$('.nav button').forEach(b => b.dataset.view === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))
+  $('#main').scrollTop = 0
+  if (view === 'cost') renderBars()
+}
+ROOT.addEventListener('click', e => {
+  if (e.target.closest('#moreBtn')) return more()
+  const el = e.target.closest('[data-act],[data-ask],[data-view],[data-rule],[data-rqf],[data-team],.chan button')
+  if (!el) return
+  if (el.matches('.chan button')) return el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true')
+  if (el.dataset.rule) { const r = RULES[+el.dataset.rule]; r.on = !r.on; return renderRules() }
+  if (el.dataset.rqf) { rqF = el.dataset.rqf; $$('#rqSeg button').forEach(b => b.setAttribute('aria-pressed', b === el)); return renderReqs() }
+  if (el.dataset.team) { teamF = el.dataset.team; $$('#teamSeg button').forEach(b => b.setAttribute('aria-pressed', b === el)); return renderPeople() }
+  if (el.dataset.view) return go(el.dataset.view)
+  if (el.dataset.ask) return say(el.dataset.ask)
+  const act = el.dataset.act, i = act.indexOf(':'), kind = i < 0 ? act : act.slice(0, i), arg = i < 0 ? '' : act.slice(i + 1)
+  if (kind === 'goto') go(arg); else if (kind === 'ask') say(arg); else if (kind === 'approve') approve(arg); else if (kind === 'sync') { go('cost'); sync() }
+})
+ROOT.addEventListener('change', e => { if (e.target.id === 'limitSel') { LIMIT = parseInt(e.target.value); renderPeople(); renderBars(); renderRules() } })
+$('#askForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#askInput').value.trim(); if (v) { $('#askInput').value = ''; say(v) } })
+$('#cmdInput').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim()) { say(e.target.value.trim()); e.target.value = '' } })
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#cmdInput').focus() } })
+$('#hideCp').onclick = () => $('#frame').classList.add('copilot-off')
+$('#orb').onclick = openCopilot
+$('#syncBtn').onclick = sync
+$('#fakeOrder').onclick = arrive
+$('#bAdd').onclick = () => { RULES.unshift({ when: $('#bWhen').value, then: $('#bThen').value, n: 0, on: true }); renderRules(0); log('act', `Thêm luồng: <b>${$('#bWhen').value}</b> → ${$('#bThen').value}.`) }
+if ($('#teamSeg')) $('#teamSeg').innerHTML = `<button aria-pressed="true" data-team="all">Tất cả</button>` + TEAMS.map(t => `<button aria-pressed="false" data-team="${t.id}">${t.name}</button>`).join('')
+
+const TOUR = [['home', 'Tổng quan: chỉ những việc cần quyết', null], ['orders', 'Đơn về → lọc → gán người → báo đơn', arrive], ['cost', 'Chi phí tự đọc từ Facebook, Google', sync], ['approve', 'Duyệt một chạm, tự chuyển bước', null], ['auto', 'Thêm luồng tự động bằng 2 lựa chọn', null], ['home', 'Copilot báo trước khi có chuyện', () => say('Tóm tắt hôm nay')]]
+let tourT = null
+function tour(i = 0) {
+  clearTimeout(tourT); if (i >= TOUR.length) return $('#tour').classList.remove('on')
+  const [v, text, run] = TOUR[i]; go(v); $('#tour').classList.add('on'); $('#tourText').textContent = `${i + 1}/${TOUR.length} · ${text}`
+  if (run) setTimeout(run, 700); tourT = setTimeout(() => tour(i + 1), 8000)
+}
+$('#tourBtn').onclick = () => tour(0)
+$('#tourStop').onclick = () => { clearTimeout(tourT); $('#tour').classList.remove('on') }
+
+/* ── Start ─────────────────────────────────────────────────── */
+// Tổng quan is home.ts: the flow map and its ask box, fed by the numbers above.
+const HOME = mountHome({ root: ROOT, $, icon, fmt, pct, rt, fold, P, TODO, RULES, PEOPLE, answer, renderTodo, limit: () => LIMIT, done: () => done })
+mountGon({ root: ROOT, $, $$, openCopilot, fmt, done: () => done })
+mountCost(ROOT); renderPeople(); renderBars(); renderTodo(); renderReqs(); renderOrders(); pipeNums(); renderGuide(); odo($('#tDone'), fmt(done))
+bao('Đơn mới · 690.000 đ', 'Viên Uống Collagen C+<br>Hoàng Gia Huy · LadiPage · #12840'); $('#bao li').classList.remove('fresh')
+alertMsg({ tone: 'bad', icon: 'alert', title: HOT.name + ' · %CPQC ' + HOTP + '%', body: 'Vượt ngưỡng 3 ngày liền', time: '10:30', acts: [['Xem', 'goto:cost'], ['Vì sao?', 'ask:Vì sao CPQC của ' + HOT.name + ' cao?']] }, false)
+alertMsg({ tone: 'act', icon: 'doc', title: '2 đề nghị thanh toán chờ anh', body: '209 triệu · gấp nhất hạn ngày mai', time: '10:05', acts: [['Duyệt YC-0205', 'approve:YC-0205'], ['Xem tất cả', 'goto:approve']] }, false)
+alertMsg({ tone: 'act', icon: 'cal', title: '10:30 · Gặp đối tác GiaoNhanh', body: 'Online · đang diễn ra', time: '10:15' }, false)
+setInterval(arrive, 7000); setTimeout(arrive, 1500)
+setInterval(deliver, 11000)
+setInterval(sync, 24000); setTimeout(sync, 5000)
+;[{ tone: 'warn', icon: 'link', title: 'Token Facebook Thái Lan hết hạn sau 3 ngày', body: '8 tài khoản đang dùng token này', acts: [['Kiểm tra', 'ask:Kết nối']] },
+  { tone: 'bad', icon: 'alert', title: 'Tạ Quỳnh Anh ngừng chạy quảng cáo', body: 'Không có chi phí 2 ngày', acts: [['Vì sao?', 'ask:Vì sao Tạ Quỳnh Anh không có chi phí?']] },
+  { tone: 'act', icon: 'cal', title: 'Lịch mới · 14:00 Duyệt mẫu quảng cáo', body: 'Team Thái Lan mời anh', acts: [['Nhận lời', 'noop']] },
+].forEach((a, i) => setTimeout(() => { mm += 1; alertMsg(a) }, 16000 + i * 24000))
+
+// The app's own links (ERP to CRM) and a page opened straight at an inner route show the app in the centre.
+window.addEventListener('thn:go', () => legacy())
+if (window.__thnLoc().pathname !== '/' || window.__thnLoc().search) legacy()

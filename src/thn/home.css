@@ -1,0 +1,72 @@
+/* Tổng quan (home.ts). The hm- prefix keeps these apart from the shell's own classes.
+   On Tổng quan both side columns fold away: the page is the flow map and one ask box. */
+.frame.home-on:not(.legacy-on) { grid-template-columns: 0 minmax(0, 1fr) 352px; }
+.frame.home-on.copilot-off:not(.legacy-on) { grid-template-columns: 0 minmax(0, 1fr) 0; }
+.frame.home-on .feed { border-right: 0; overflow: hidden; }
+.frame.home-on ~ .toasts.orders { display: none; }
+/* The top-bar pill carries the latest thing the system did by itself. */
+/* The pill shrinks with the window instead of pushing the bar wider than the screen. */
+.app { grid-template-columns: minmax(0, 1fr); }
+.live { flex: 0 1 auto; max-width: 340px; min-width: 0; }
+.live #liveTx { overflow: hidden; text-overflow: ellipsis; }
+
+#v-home { max-width: none; padding-bottom: 96px; }
+.hm-page { width: min(760px, 100%); margin: 0 auto; padding-top: clamp(4px, 4vh, 36px); }
+.hm-say { margin: 0; text-align: center; font-size: clamp(24px, 2.5vw, 31px); line-height: 1.3; font-weight: 500; letter-spacing: -.022em; color: var(--t-ink-2); text-wrap: balance; }
+.hm-say b { color: var(--t-ink); font-weight: 600; }
+
+.hm-stage { position: relative; height: 264px; margin-top: 30px; }
+.hm-wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hm-wires path { fill: none; stroke: var(--t-rule-2); stroke-width: 1.5; transition: stroke .25s, stroke-width .25s; }
+.hm-wires path.me { stroke: var(--t-cobalt-line); stroke-width: 2; }
+.hm-wires path.hot { stroke: var(--t-cobalt); stroke-width: 2.2; }
+.hm-wires circle { fill: var(--t-cobalt); }
+.hm-wires circle.g { fill: var(--t-ok); }
+.hm-node { position: absolute; left: 0; width: 196px; height: 48px; padding: 0 14px; border-radius: 13px; background: var(--t-sheet); border: 1px solid var(--t-rule); display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--t-ink); white-space: nowrap; text-align: left; transition: transform .2s var(--t-ease), border-color .2s, box-shadow .2s; }
+.hm-node b { font-weight: 600; }
+.hm-node small { color: var(--t-ink-3); font-size: 13px; }
+.hm-node.r { left: auto; right: 0; }
+.hm-node:hover { transform: translateY(-2px); border-color: var(--t-cobalt-line); }
+.hm-node.on { border-color: var(--t-cobalt); box-shadow: 0 0 0 3px rgba(31,63,216,.12); }
+.hm-node.me { background: var(--t-cobalt); border-color: var(--t-cobalt); color: #fff; box-shadow: 0 14px 30px -14px rgba(31,63,216,.7); }
+.hm-node.me small { color: rgba(255,255,255,.82); }
+.hm-node.me.on { box-shadow: 0 0 0 3px rgba(31,63,216,.25), 0 14px 30px -14px rgba(31,63,216,.7); }
+.hm-node.me.zero { background: var(--t-ok); border-color: var(--t-ok); box-shadow: none; }
+.hm-core { position: absolute; left: 50%; top: 50%; width: 132px; height: 132px; margin: -66px 0 0 -66px; padding: 0; border-radius: 30px; background: var(--t-sheet); border: 1px solid var(--t-cobalt-line); display: grid; place-items: center; box-shadow: 0 0 0 9px rgba(31,63,216,.05), 0 26px 50px -26px rgba(31,63,216,.5); transition: box-shadow .2s; }
+.hm-core.on { border-color: var(--t-cobalt); box-shadow: 0 0 0 9px rgba(31,63,216,.1), 0 26px 50px -26px rgba(31,63,216,.5); }
+.hm-lbl { position: absolute; left: 50%; transform: translateX(-50%); bottom: -32px; font-weight: 600; color: var(--t-ink); font-size: 13.5px; white-space: nowrap; }
+.hm-lbl > span { color: var(--t-ink-3); font-weight: 400; }
+
+.hm-ask { margin: 34px 0 0; display: flex; align-items: center; gap: 10px; height: 58px; padding: 0 9px 0 20px; border-radius: 18px; background: var(--t-sheet); border: 1px solid var(--t-rule-2); box-shadow: 0 22px 44px -30px rgba(13,19,33,.35); transition: border-color .2s, box-shadow .2s; }
+.hm-ask:focus-within { border-color: var(--t-cobalt); box-shadow: 0 0 0 4px rgba(31,63,216,.1), 0 22px 44px -30px rgba(13,19,33,.35); }
+.hm-ask input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 16.5px; color: var(--t-ink); }
+.hm-ask input::placeholder { color: var(--t-ink-3); }
+.hm-ask button { width: 40px; height: 40px; border-radius: 12px; border: 0; background: var(--t-cobalt); color: #fff; display: grid; place-items: center; flex: none; }
+.hm-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.hm-chips button { height: 32px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--t-rule-2); background: var(--t-sheet); color: var(--t-ink-2); font-size: 13.5px; }
+.hm-chips button:hover { border-color: var(--t-cobalt-line); color: var(--t-cobalt-ink); background: var(--t-cobalt-wash); }
+
+.hm-answer { margin-top: 22px; scroll-margin-bottom: 40px; }
+.hm-ans { background: var(--t-sheet); border: 1px solid var(--t-rule); border-radius: 18px; padding: 18px 22px; animation: fade .4s var(--t-ease); }
+.hm-q { color: var(--t-ink-3); font-size: 13.5px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+.hm-ai { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--t-cobalt-ink); background: var(--t-cobalt-wash); padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.hm-ai::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--t-cobalt); }
+.hm-text { font-size: 16px; line-height: 1.5; color: var(--t-ink-2); }
+.hm-text b { color: var(--t-ink); font-weight: 600; }
+.hm-text ul { margin: 0; padding-left: 20px; }
+.hm-text.after { margin-top: 10px; font-size: 14.5px; }
+.hm-t { margin-top: 12px; }
+.hm-t th, .hm-t td { padding: 8px 0; white-space: normal; }
+.hm-t tr:last-child td { border-bottom: 0; }
+.hm-t td.r { color: var(--t-ink); font-weight: 600; white-space: nowrap; padding-left: 16px; }
+.hm-t small { display: block; color: var(--t-ink-3); font-size: 12.5px; font-weight: 400; white-space: normal; }
+.hm-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.hm-body .todo { margin-top: 12px; border: 1px solid var(--t-rule); border-radius: 14px; overflow: hidden; }
+
+@media (max-width: 1500px) { .live { display: flex; } .cmd { width: 190px; } }
+@media (max-width: 1340px) { .live { display: none; } }
+@media (max-width: 1280px) {
+  .frame.home-on:not(.legacy-on) { grid-template-columns: 0 minmax(0, 1fr) 320px; }
+  .frame.home-on.copilot-off:not(.legacy-on) { grid-template-columns: 0 minmax(0, 1fr) 0; }
+}
+@media (prefers-reduced-motion: reduce) { .hm-wires circle { display: none; } }

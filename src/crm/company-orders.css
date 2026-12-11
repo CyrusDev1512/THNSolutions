@@ -1,0 +1,7 @@
+/* Legacy rules still used by the shell (CRMApp). Company import/review styles live in CompanyOrders.tsx (kit). */
+.crm-app .orders-toolbar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.crm-app .orders-toolbar input{flex:1;min-width:0;max-width:480px;min-height:44px}
+.crm-app .orders-toolbar button{min-height:44px;white-space:nowrap}
+.crm-app .orders-summary{justify-content:flex-start;flex-wrap:wrap;gap:12px}
+.crm-app .orders-summary .crm-table-tools{margin-left:auto}
+@media(max-width:700px){.crm-app .orders-summary{flex-direction:row;align-items:center}.crm-app .orders-summary .crm-table-tools{margin-left:0;flex-wrap:wrap;width:100%}.crm-app .orders-toolbar input{font-size:16px}.crm-app .orders-summary button{min-height:44px}}

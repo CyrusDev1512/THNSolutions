@@ -1,0 +1,9 @@
+node_modules
+.wrangler
+.dev.vars
+secrets/
+seed/
+secrets/
+.dev.vars
+.gate-test
+.backup-*/

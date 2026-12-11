@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-single
+
+# Backups and local data never go to git
+.backup-*/
+*.sqlite
+*.sqlite-*
+.dev.vars
+.env
+.env.*
+__pycache__/

@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THN Solutions · Trung tâm điều phối (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* THN Solutions — "Trung tâm điều phối". Mockup for approval; all data is invented.
+   World: a dispatch desk. The system works on its own (left: what it is doing, by the minute); the owner only
+   handles exceptions (centre); THN Copilot sits on the right and speaks up first. One accent: cobalt. */
+:root {
+  --paper: #F4F6F9;
+  --sheet: #FFFFFF;
+  --sunk: #EEF1F5;
+  --ink: #0D1321;
+  --ink-2: #3D4759;
+  --ink-3: #6B7588;
+  --rule: #E1E6EE;
+  --rule-2: #CBD3DF;
+  --cobalt: #1F3FD8;
+  --cobalt-ink: #1530B4;
+  --cobalt-wash: #E9EEFF;
+  --cobalt-line: #C3CEFB;
+  --ok: #0E8A5F; --ok-wash: #E3F4EC;
+  --warn: #B46A00; --warn-wash: #FFF1D9;
+  --bad: #C8322B; --bad-wash: #FDE8E6;
+  --r-card: 14px; --r-ctl: 9px;
+  --shadow-1: 0 1px 2px rgba(13,19,33,.05);
+  --shadow-2: 0 12px 32px -14px rgba(13,19,33,.22), 0 2px 6px -2px rgba(13,19,33,.06);
+  --font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
+  --ease: cubic-bezier(.16,1,.3,1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 400 14px/1.5 var(--font); color: var(--ink-2); background: var(--paper); -webkit-font-smoothing: antialiased; overflow: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+::selection { background: var(--cobalt-wash); color: var(--cobalt-ink); }
+:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; border-radius: 6px; }
+* { scrollbar-width: thin; scrollbar-color: #C9D1DD transparent; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: 12px; letter-spacing: -.01em; }
+svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+svg.i.sm { width: 15px; height: 15px; }
+
+/* ── App frame ─────────────────────────────────────────────── */
+.app { display: grid; grid-template-rows: 60px 1fr; height: 100vh; }
+.top { display: flex; align-items: center; gap: 18px; padding: 0 18px 0 20px; background: var(--sheet); border-bottom: 1px solid var(--rule); position: relative; z-index: 5; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 226px; white-space: nowrap; }
+.brand b { font-weight: 700; color: var(--ink); letter-spacing: -.02em; font-size: 15px; }
+.brand small { display: block; font-size: 11.5px; color: var(--ink-3); margin-top: -2px; }
+.nav { display: flex; gap: 2px; }
+.nav button { border: 0; background: none; padding: 7px 11px; white-space: nowrap; border-radius: 8px; color: var(--ink-3); font-weight: 500; }
+.nav button:hover { color: var(--ink); background: var(--sunk); }
+.nav button[aria-current=page] { color: var(--ink); background: var(--sunk); box-shadow: inset 0 -2px 0 var(--cobalt); border-radius: 8px 8px 2px 2px; }
+.cmd { margin-left: auto; display: flex; align-items: center; gap: 8px; width: 250px; height: 36px; padding: 0 10px; border: 1px solid var(--rule-2); border-radius: var(--r-ctl); background: var(--paper); color: var(--ink-3); }
+.cmd input { border: 0; outline: 0; background: none; flex: 1; min-width: 0; color: var(--ink); }
+.cmd kbd { font: 500 11px var(--mono); padding: 1px 6px; border: 1px solid var(--rule-2); border-radius: 5px; background: var(--sheet); }
+.live { display: flex; align-items: center; gap: 8px; padding: 6px 11px; border-radius: 999px; background: var(--ok-wash); color: var(--ok); font-weight: 500; font-size: 12.5px; white-space: nowrap; }
+.live i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(14,138,95,.4); animation: beat 2.4s var(--ease) infinite; }
+@keyframes beat { 0% { box-shadow: 0 0 0 0 rgba(14,138,95,.45) } 70% { box-shadow: 0 0 0 7px rgba(14,138,95,0) } 100% { box-shadow: 0 0 0 0 rgba(14,138,95,0) } }
+.icon-btn { position: relative; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid transparent; border-radius: var(--r-ctl); background: none; color: var(--ink-2); }
+.icon-btn:hover { background: var(--sunk); }
+.dot-count { position: absolute; top: 3px; right: 2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--bad); color: #fff; font: 600 10.5px/17px var(--font); text-align: center; border: 2px solid var(--sheet); }
+.me { display: flex; align-items: center; gap: 9px; padding-left: 6px; }
+.av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 12px; color: var(--cobalt-ink); background: var(--cobalt-wash); flex: none; }
+.me b { white-space: nowrap; display: block; color: var(--ink); font-weight: 600; font-size: 13px; line-height: 1.2; }
+.me small { color: var(--ink-3); font-size: 11.5px; }
+
+.frame { display: grid; grid-template-columns: 252px minmax(0, 1fr) 356px; min-height: 0; transition: grid-template-columns .45s var(--ease); }
+.frame.copilot-off { grid-template-columns: 252px minmax(0, 1fr) 0; }
+
+/* ── Left: what the system is doing ───────────────────────── */
+.feed { border-right: 1px solid var(--rule); background: var(--sheet); display: flex; flex-direction: column; min-height: 0; }
+.feed-head { padding: 18px 18px 12px; }
+.feed-head h2 { margin: 0; font-size: 15px; color: var(--ink); font-weight: 600; letter-spacing: -.01em; }
+.feed-head p { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-3); }
+.tally { display: grid; grid-template-columns: repeat(3, 1fr); margin: 12px 18px 6px; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.tally div { padding: 8px 9px; min-width: 0; }
+.tally div + div { border-left: 1px solid var(--rule); }
+.tally b { display: block; color: var(--ink); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.tally span { white-space: nowrap; }
+.tally span { font-size: 11.5px; color: var(--ink-3); }
+.stream { list-style: none; margin: 0; padding: 8px 18px 24px; overflow-y: auto; flex: 1; position: relative; }
+.stream li { position: relative; padding: 0 0 16px 22px; }
+.stream li::before { content: ''; position: absolute; left: 5px; top: 18px; bottom: -2px; width: 1px; background: var(--rule-2); }
+.stream li:last-child::before { display: none; }
+.stream li .pin { position: absolute; left: 0; top: 5px; width: 11px; height: 11px; border-radius: 50%; background: var(--sheet); border: 2px solid var(--rule-2); }
+.stream li.ok .pin { border-color: var(--ok); }
+.stream li.warn .pin { border-color: var(--warn); background: var(--warn); }
+.stream li.act .pin { border-color: var(--cobalt); background: var(--cobalt); }
+.stream time { font: 500 11.5px var(--mono); color: var(--ink-3); }
+.stream p { margin: 1px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.45; }
+.stream p b { color: var(--ink); font-weight: 600; }
+.stream li.fresh { animation: drop .7s var(--ease); }
+.stream li.fresh .pin { animation: ring 1.6s var(--ease); }
+@keyframes drop { from { opacity: 0; transform: translateY(-8px); filter: blur(2px) } to { opacity: 1; transform: none; filter: none } }
+@keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(31,63,216,.5) } 100% { box-shadow: 0 0 0 10px rgba(31,63,216,0) } }
+
+/* ── Centre ───────────────────────────────────────────────── */
+.main { overflow-y: auto; min-height: 0; }
+.view { display: none; padding: 24px 26px 56px; max-width: 1180px; }
+.view.on { display: block; animation: fade .35s var(--ease); }
+@keyframes fade { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.head h1 { margin: 0; font-size: 25px; line-height: 1.2; letter-spacing: -.025em; color: var(--ink); font-weight: 600; text-wrap: balance; }
+.head p { margin: 4px 0 0; color: var(--ink-3); max-width: 64ch; }
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--sunk); border: 1px solid var(--rule); }
+.seg button { border: 0; background: none; padding: 5px 12px; border-radius: 7px; color: var(--ink-3); font-weight: 500; font-size: 13px; }
+.seg button[aria-pressed=true] { background: var(--sheet); color: var(--ink); box-shadow: var(--shadow-1); }
+.btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border-radius: var(--r-ctl); border: 1px solid var(--rule-2); background: var(--sheet); color: var(--ink); font-weight: 500; font-size: 13px; white-space: nowrap; transition: background .2s, border-color .2s, transform .15s; }
+.btn:hover { background: var(--paper); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+.btn.primary:hover { background: var(--cobalt-ink); }
+.btn.quiet { border-color: transparent; background: none; color: var(--cobalt-ink); padding: 0 8px; }
+.btn.quiet:hover { background: var(--cobalt-wash); }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 12.5px; }
+
+.panel { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r-card); }
+.panel + .panel, .grid2 + .panel, .panel + .grid2 { margin-top: 16px; }
+.panel-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--rule); }
+.panel-h h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); letter-spacing: -.01em; }
+.panel-h span { color: var(--ink-3); font-size: 12.5px; }
+.grid2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+
+/* Exceptions list: the only thing the owner must do */
+.todo { list-style: none; margin: 0; padding: 0; }
+.todo li { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 13px 18px; border-top: 1px solid var(--rule); }
+.todo li:first-child { border-top: 0; }
+.todo .ic { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; }
+.todo .ic.bad { background: var(--bad-wash); color: var(--bad); }
+.todo .ic.warn { background: var(--warn-wash); color: var(--warn); }
+.todo .ic.act { background: var(--cobalt-wash); color: var(--cobalt); }
+.todo b { display: block; color: var(--ink); font-weight: 600; font-size: 13.5px; }
+.todo small { color: var(--ink-3); font-size: 12.5px; }
+.todo li.done { opacity: .45; }
+.todo li.done b { text-decoration: line-through; }
+
+.agenda { list-style: none; margin: 0; padding: 6px 0; }
+.agenda li { display: grid; grid-template-columns: 58px 1fr; gap: 10px; padding: 9px 18px; }
+.agenda time { font: 500 12.5px var(--mono); color: var(--ink); padding-top: 1px; }
+.agenda b { display: block; color: var(--ink); font-weight: 600; font-size: 13.5px; }
+.agenda small { color: var(--ink-3); font-size: 12.5px; }
+.agenda li.now { background: linear-gradient(90deg, var(--cobalt-wash), transparent 85%); box-shadow: inset 2px 0 0 var(--cobalt); }
+.agenda li.now time { color: var(--cobalt-ink); }
+.agenda li.past { opacity: .5; }
+
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 500; font-size: 12px; color: var(--ink-3); padding: 10px 14px; border-bottom: 1px solid var(--rule); white-space: nowrap; background: var(--sheet); position: sticky; top: 0; }
+td { padding: 11px 14px; border-bottom: 1px solid var(--rule); color: var(--ink-2); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: #F8FAFC; }
+td.r, th.r { text-align: right; }
+td b { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.who small { white-space: nowrap; }
+tr.total td { background: var(--paper); color: var(--ink); font-weight: 600; }
+.who { display: flex; align-items: center; gap: 10px; }
+.who .av { width: 28px; height: 28px; font-size: 11px; }
+.who small { display: block; color: var(--ink-3); font-size: 11.5px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.chip.ok { background: var(--ok-wash); color: var(--ok); }
+.chip.warn { background: var(--warn-wash); color: var(--warn); }
+.chip.bad { background: var(--bad-wash); color: var(--bad); }
+.chip.act { background: var(--cobalt-wash); color: var(--cobalt-ink); }
+.chip.mute { background: var(--sunk); color: var(--ink-3); }
+.meter { position: relative; height: 6px; width: 120px; border-radius: 4px; background: var(--sunk); overflow: hidden; display: inline-block; vertical-align: middle; }
+.meter i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--ok); }
+.meter.warn i { background: var(--warn); } .meter.bad i { background: var(--bad); }
+.meter::after { content: ''; position: absolute; top: -2px; bottom: -2px; left: var(--limit, 75%); width: 1.5px; background: var(--ink); opacity: .35; }
+.bars { display: flex; align-items: flex-end; gap: 2px; height: 26px; }
+.bars i { width: 4px; border-radius: 1px; background: #C9D3E3; }
+.bars i.hi { background: var(--bad); }
+.bars i.mid { background: var(--warn); }
+
+.chart { padding: 16px 18px 10px; }
+.chart svg { width: 100%; height: 200px; display: block; }
+.legend { display: flex; gap: 16px; padding: 0 18px 14px; font-size: 12px; color: var(--ink-3); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+.filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+select.ctl { height: 34px; padding: 0 30px 0 11px; border: 1px solid var(--rule-2); border-radius: var(--r-ctl); background: var(--sheet) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7588' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; appearance: none; color: var(--ink); }
+
+/* Approvals */
+.split { display: grid; grid-template-columns: 1fr 380px; gap: 16px; align-items: start; }
+.rq { cursor: pointer; }
+.rq.sel td { background: var(--cobalt-wash) !important; }
+.rq.sel td:first-child { box-shadow: inset 2px 0 0 var(--cobalt); }
+.flow { list-style: none; margin: 0; padding: 6px 18px 4px; }
+.flow li { position: relative; display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; padding: 9px 0; }
+.flow li::before { content: ''; position: absolute; left: 11px; top: 32px; bottom: -8px; width: 1.5px; background: var(--rule); }
+.flow li:last-child::before { display: none; }
+.flow .st { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; border: 1.5px solid var(--rule-2); color: var(--ink-3); background: var(--sheet); position: relative; z-index: 1; }
+.flow li.done .st { background: var(--ok); border-color: var(--ok); color: #fff; }
+.flow li.done::before { background: var(--ok); }
+.flow li.cur .st { border-color: var(--cobalt); color: var(--cobalt); box-shadow: 0 0 0 4px var(--cobalt-wash); }
+.flow b { display: block; color: var(--ink); font-size: 13px; font-weight: 600; }
+.flow small { color: var(--ink-3); font-size: 12px; }
+.flow .when { font: 500 11.5px var(--mono); color: var(--ink-3); }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--rule); }
+.facts div { padding: 12px 18px; }
+.facts div + div { border-left: 1px solid var(--rule); }
+.facts span { display: block; font-size: 11.5px; color: var(--ink-3); }
+.facts b { color: var(--ink); font-weight: 600; }
+.actions { display: flex; gap: 8px; padding: 14px 18px; border-top: 1px solid var(--rule); }
+
+.empty-note { padding: 40px; text-align: center; color: var(--ink-3); }
+.empty-note b { display: block; color: var(--ink); font-size: 16px; margin-bottom: 4px; }
+
+/* ── Right: THN Copilot ───────────────────────────────────── */
+.copilot { background: var(--sheet); border-left: 1px solid var(--rule); display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+.frame.copilot-off .copilot { border-left: 0; }
+.cp-head { display: flex; align-items: center; gap: 11px; padding: 14px 14px 12px 16px; border-bottom: 1px solid var(--rule); }
+.cp-mark { width: 36px; height: 36px; border-radius: 11px; background: var(--ink); display: grid; place-items: center; flex: none; position: relative; }
+.cp-mark::after { content: ''; position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border-radius: 50%; background: var(--ok); border: 2.5px solid var(--sheet); }
+.cp-head b { display: block; color: var(--ink); font-weight: 600; font-size: 14.5px; line-height: 1.2; }
+.cp-head small { color: var(--ink-3); font-size: 12px; }
+.cp-head .icon-btn { margin-left: auto; }
+.cp-tabs { display: flex; gap: 4px; padding: 10px 14px 0; border-bottom: 1px solid var(--rule); }
+.cp-tabs button { border: 0; background: none; padding: 8px 10px 10px; font-weight: 500; color: var(--ink-3); position: relative; font-size: 13px; }
+.cp-tabs button[aria-selected=true] { color: var(--ink); }
+.cp-tabs button[aria-selected=true]::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--cobalt); }
+.cp-tabs .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 5px; border-radius: 9px; background: var(--bad); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.cp-body { flex: 1; overflow-y: auto; min-height: 0; padding: 14px; }
+.cp-pane { display: none; } .cp-pane.on { display: block; }
+
+.alert { border: 1px solid var(--rule); border-radius: 12px; padding: 12px 13px; background: var(--sheet); }
+.alert + .alert { margin-top: 10px; }
+.alert.fresh { animation: slide .6s var(--ease); border-color: var(--cobalt-line); box-shadow: 0 0 0 3px var(--cobalt-wash); }
+@keyframes slide { from { opacity: 0; transform: translateX(16px) } to { opacity: 1; transform: none } }
+.alert-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.alert-top time { margin-left: auto; font: 500 11px var(--mono); color: var(--ink-3); }
+.alert p { margin: 0; color: var(--ink-2); font-size: 13px; }
+.alert p b { color: var(--ink); }
+.alert h3 { margin: 0 0 2px; font-size: 13.5px; color: var(--ink); font-weight: 600; }
+.alert .row { display: flex; gap: 6px; margin-top: 10px; }
+.alert.dismissed { display: none; }
+.cp-section { font-size: 12px; color: var(--ink-3); font-weight: 500; margin: 16px 2px 8px; }
+.cp-section:first-child { margin-top: 0; }
+
+.msgs { display: flex; flex-direction: column; gap: 12px; }
+.msg { max-width: 92%; font-size: 13.5px; line-height: 1.5; }
+.msg.bot { align-self: flex-start; }
+.msg.me { align-self: flex-end; background: var(--ink); color: #fff; padding: 9px 13px; border-radius: 14px 14px 4px 14px; }
+.msg.bot .bubble { background: var(--paper); border: 1px solid var(--rule); padding: 10px 13px; border-radius: 14px 14px 14px 4px; color: var(--ink-2); }
+.msg.bot .bubble b { color: var(--ink); }
+.msg.bot .bubble ul { margin: 6px 0 0; padding-left: 18px; }
+.msg.bot .bubble li { margin: 3px 0; }
+.msg .mini { width: 100%; margin-top: 8px; font-size: 12.5px; border: 1px solid var(--rule); border-radius: 9px; overflow: hidden; background: var(--sheet); }
+.msg .mini td, .msg .mini th { padding: 6px 9px; position: static; }
+.msg .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.typing { display: inline-flex; gap: 4px; padding: 12px 14px; background: var(--paper); border: 1px solid var(--rule); border-radius: 14px 14px 14px 4px; }
+.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); animation: tp 1.1s infinite ease-in-out; }
+.typing i:nth-child(2) { animation-delay: .15s } .typing i:nth-child(3) { animation-delay: .3s }
+@keyframes tp { 0%, 80%, 100% { opacity: .3; transform: none } 40% { opacity: 1; transform: translateY(-3px) } }
+.msg .src { margin-top: 6px; font-size: 11.5px; color: var(--ink-3); }
+
+.cp-foot { border-top: 1px solid var(--rule); padding: 10px 12px 12px; background: var(--sheet); }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+.chips button { flex: none; border: 1px solid var(--rule-2); background: var(--sheet); padding: 5px 10px; border-radius: 999px; font-size: 12.5px; color: var(--ink-2); }
+.chips button:hover { border-color: var(--cobalt-line); color: var(--cobalt-ink); background: var(--cobalt-wash); }
+.ask { display: flex; align-items: center; gap: 6px; border: 1px solid var(--rule-2); border-radius: 12px; padding: 5px 5px 5px 12px; background: var(--paper); transition: border-color .2s, box-shadow .2s; }
+.ask:focus-within { border-color: var(--cobalt); box-shadow: 0 0 0 4px var(--cobalt-wash); background: var(--sheet); }
+.ask input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink); }
+.ask input::placeholder { color: #8892A3; }
+.ask button { width: 32px; height: 32px; border-radius: 9px; border: 0; background: var(--cobalt); color: #fff; display: grid; place-items: center; }
+
+.setting { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 12px 2px; border-bottom: 1px solid var(--rule); }
+.setting b { display: block; color: var(--ink); font-weight: 500; font-size: 13.5px; }
+.setting small { color: var(--ink-3); font-size: 12px; }
+.switch { width: 38px; height: 22px; border-radius: 12px; background: var(--rule-2); border: 0; position: relative; transition: background .25s; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-1); transition: transform .3s var(--ease); }
+.switch[aria-checked=true] { background: var(--cobalt); }
+.switch[aria-checked=true]::after { transform: translateX(16px); }
+
+/* Collapsed copilot: an orb in the corner + toasts */
+.orb { position: fixed; right: 22px; bottom: 22px; width: 56px; height: 56px; border-radius: 18px; border: 0; background: var(--ink); display: none; place-items: center; box-shadow: var(--shadow-2); z-index: 20; transition: transform .3s var(--ease); }
+.orb:hover { transform: translateY(-2px); }
+.frame.copilot-off ~ .orb { display: grid; }
+.orb .dot-count { top: -5px; right: -5px; border-color: var(--paper); }
+.toasts { position: fixed; right: 22px; bottom: 92px; display: flex; flex-direction: column; gap: 10px; z-index: 21; width: 340px; pointer-events: none; }
+.toast { pointer-events: auto; background: var(--sheet); border: 1px solid var(--rule); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow-2); animation: rise .55s var(--ease); display: grid; grid-template-columns: 30px 1fr; gap: 10px; }
+.toast .cp-mark { width: 30px; height: 30px; border-radius: 9px; }
+.toast .cp-mark::after { display: none; }
+.toast b { color: var(--ink); font-size: 13px; display: block; }
+.toast p { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-2); }
+.toast.out { animation: sink .4s var(--ease) forwards; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px) scale(.98) } to { opacity: 1; transform: none } }
+@keyframes sink { to { opacity: 0; transform: translateY(8px) } }
+
+.mock-note { position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px; font-size: 11.5px; color: var(--ink-3); background: var(--sheet); border: 1px solid var(--rule); padding: 4px 10px; border-radius: 999px; z-index: 4; }
+
+@media (max-width: 1500px) { .me div { display: none; } .live { display: none; } }
+@media (max-width: 1280px) { .frame { grid-template-columns: 230px minmax(0,1fr) 330px; } .cmd { width: 200px; } .grid2, .split { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-side" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="12" r="2.2"/><circle cx="19" cy="18.5" r="2.2"/><path d="M7.2 6H10a2 2 0 0 1 2 2v8.5a2 2 0 0 0 2 2h2.8M12 12h4.8"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0D1321"/><path d="M15 21h12a6 6 0 0 1 6 6v10a6 6 0 0 0 6 6h10M33 32h16" fill="none" stroke="#8C98AE" stroke-width="3.6" stroke-linecap="round"/><circle cx="15" cy="21" r="5" fill="#fff"/><circle cx="49" cy="32" r="5" fill="#8C98AE"/><circle cx="49" cy="43" r="5.6" fill="#4C6BFF"/></svg>
+      <div><b>THN Solutions</b><small>Công ty Demo · ERP + CRM</small></div>
+    </div>
+    <nav class="nav" aria-label="Khu vực">
+      <button data-view="home" aria-current="page">Tổng quan</button>
+      <button data-view="cost">Chi phí quảng cáo</button>
+      <button data-view="approve">Yêu cầu</button>
+      <button data-view="orders">Đơn hàng</button>
+      <button data-view="cal">Lịch</button>
+      <button data-view="more">Nhân sự</button>
+    </nav>
+    <label class="cmd"><svg class="i sm"><use href="#i-search"/></svg><input id="cmdInput" placeholder="Tìm hoặc hỏi Copilot…" aria-label="Tìm hoặc hỏi Copilot"><kbd>Ctrl K</kbd></label>
+    <span class="live" title="Số luồng tự động đang chạy"><i></i>14 luồng tự động đang chạy</span>
+    <button class="icon-btn" id="bellBtn" aria-label="Thông báo của Copilot"><svg class="i"><use href="#i-bell"/></svg><span class="dot-count" id="bellCount">4</span></button>
+    <div class="me"><span class="av">TN</span><div><b>Trần Hoàng Nam</b><small>CEO</small></div></div>
+  </header>
+
+  <div class="frame" id="frame">
+    <!-- LEFT: the system at work -->
+    <aside class="feed" aria-label="Hệ thống đang làm">
+      <div class="feed-head">
+        <h2>Hệ thống đang làm</h2>
+        <p>Mọi việc tự động hôm nay, mới nhất ở trên.</p>
+      </div>
+      <div class="tally">
+        <div><b class="num" id="tDone">1.284</b><span>tự xong</span></div>
+        <div><b class="num" id="tSaved">21,4 giờ</b><span>tiết kiệm</span></div>
+        <div><b class="num" id="tNeed">5</b><span>cần người</span></div>
+      </div>
+      <ul class="stream" id="stream"></ul>
+    </aside>
+
+    <!-- CENTRE -->
+    <main class="main" id="main">
+      <!-- Tổng quan -->
+      <section class="view on" id="v-home" aria-label="Tổng quan">
+        <div class="head">
+          <div>
+            <h1>Chào anh Nam, sáng nay mọi thứ chạy ổn. Có <span id="needCount">5</span> việc cần anh.</h1>
+            <p>Hệ thống đã tự đọc chi phí quảng cáo, nhận và lọc đơn, chuyển yêu cầu đúng người. Dưới đây chỉ là những chỗ cần quyết định.</p>
+          </div>
+        </div>
+        <div class="grid2">
+          <section class="panel">
+            <div class="panel-h"><h2>Cần anh xử lý</h2><span id="todoLeft">5 việc</span></div>
+            <ul class="todo" id="todo"></ul>
+          </section>
+          <section class="panel">
+            <div class="panel-h"><h2>Hôm nay, thứ Tư 09/12</h2><button class="btn quiet sm" data-goto="cal">Mở lịch</button></div>
+            <ul class="agenda" id="agendaHome"></ul>
+          </section>
+        </div>
+        <section class="panel">
+          <div class="panel-h"><h2>Các Team tháng 12</h2><span>Tự đọc Facebook, Google mỗi 30 phút · lần cuối <b class="mono" style="color:var(--ink)">10:30</b></span></div>
+          <div style="overflow-x:auto"><table>
+            <thead><tr><th>Team</th><th class="r">Doanh số</th><th class="r">Chi phí QC</th><th>%CPQC so với ngưỡng 30%</th><th class="r">Đơn</th><th>Tình trạng</th></tr></thead>
+            <tbody id="teamRows"></tbody>
+          </table></div>
+        </section>
+      </section>
+
+      <!-- Chi phí quảng cáo -->
+      <section class="view" id="v-cost" aria-label="Chi phí quảng cáo">
+        <div class="head">
+          <div><h1>Chi phí quảng cáo</h1><p>Chi phí tự đọc từ Facebook và Google, doanh số tự gom từ LadiPage, Webcake, POS. Không ai phải nhập Sheet.</p></div>
+          <div class="filters">
+            <select class="ctl" id="teamSel" aria-label="Team"></select>
+            <div class="seg" role="group" aria-label="Kỳ"><button aria-pressed="false">Tuần</button><button aria-pressed="true">Tháng 12</button></div>
+          </div>
+        </div>
+        <section class="panel">
+          <div class="panel-h"><h2 id="chartTitle">Chi phí và doanh số từng ngày</h2><span>đường kẻ = ngưỡng %CPQC 30%</span></div>
+          <div class="chart"><svg id="chart" viewBox="0 0 900 200" preserveAspectRatio="none" role="img" aria-label="Biểu đồ chi phí và doanh số"></svg></div>
+          <div class="legend"><span><i style="background:#C9D3E3"></i>Doanh số</span><span><i style="background:var(--cobalt)"></i>Chi phí quảng cáo</span><span><i style="background:var(--bad)"></i>Ngày vượt ngưỡng</span></div>
+        </section>
+        <section class="panel">
+          <div class="panel-h"><h2>Theo nhân sự</h2><span>bấm một dòng để hỏi Copilot vì sao</span></div>
+          <div style="overflow-x:auto"><table>
+            <thead><tr><th>Nhân sự</th><th class="r">Doanh số</th><th class="r">Chi phí QC</th><th>%CPQC</th><th>9 ngày gần nhất</th><th>Tình trạng</th></tr></thead>
+            <tbody id="personRows"></tbody>
+          </table></div>
+        </section>
+      </section>
+
+      <!-- Yêu cầu -->
+      <section class="view" id="v-approve" aria-label="Yêu cầu">
+        <div class="head">
+          <div><h1>Yêu cầu chờ duyệt</h1><p>Mỗi yêu cầu tự đi qua đúng người theo thứ tự. Đến lượt ai, Copilot báo người đó.</p></div>
+          <button class="btn primary">+ Tạo yêu cầu</button>
+        </div>
+        <div class="split">
+          <section class="panel"><div style="overflow-x:auto"><table>
+            <thead><tr><th>Yêu cầu</th><th class="r">Số tiền</th><th>Đang ở bước</th><th>Hạn</th></tr></thead>
+            <tbody id="rqRows"></tbody>
+          </table></div></section>
+          <section class="panel" id="rqDetail"></section>
+        </div>
+      </section>
+
+      <!-- Đơn hàng -->
+      <section class="view" id="v-orders" aria-label="Đơn hàng">
+        <div class="head">
+          <div><h1>Đơn hàng hôm nay</h1><p>Đơn tự về từ các page. Trùng số, số trong danh sách đen hay đơn POS đã huỷ được loại ngay, kèm lý do.</p></div>
+          <div class="seg" role="group" aria-label="Lọc đơn"><button aria-pressed="true" data-of="all">Tất cả</button><button aria-pressed="false" data-of="review">Cần kiểm tra · 7</button><button aria-pressed="false" data-of="auto">Tự loại</button></div>
+        </div>
+        <section class="panel"><div style="overflow-x:auto"><table>
+          <thead><tr><th>Giờ</th><th>Khách</th><th>Sản phẩm</th><th>Nguồn</th><th>Người chạy</th><th class="r">Giá trị</th><th>Xử lý</th></tr></thead>
+          <tbody id="orderRows"></tbody>
+        </table></div></section>
+      </section>
+
+      <!-- Lịch -->
+      <section class="view" id="v-cal" aria-label="Lịch">
+        <div class="head"><div><h1>Lịch hôm nay</h1><p>Copilot nhắc trước mỗi lịch 15 phút.</p></div></div>
+        <section class="panel"><ul class="agenda" id="agendaFull"></ul></section>
+      </section>
+
+      <section class="view" id="v-more" aria-label="Nhân sự">
+        <div class="head"><div><h1>Nhân sự</h1><p>Màn này giữ như bản demo hiện tại; mockup này tập trung vào bố cục mới và Copilot.</p></div></div>
+        <section class="panel"><div class="empty-note"><b>Đã có trong bản demo</b>Danh bạ, sơ đồ tổ chức, nghỉ phép, đánh giá dùng lại bố cục mới khi duyệt.</div></section>
+      </section>
+    </main>
+
+    <!-- RIGHT: THN Copilot -->
+    <aside class="copilot" id="copilot" aria-label="THN Copilot">
+      <div class="cp-head">
+        <span class="cp-mark"><svg class="i" style="color:#fff"><use href="#i-flow"/></svg></span>
+        <div><b>THN Copilot</b><small>Theo dõi hệ thống · trả lời từ dữ liệu của công ty</small></div>
+        <button class="icon-btn" id="hideCp" aria-label="Thu gọn Copilot"><svg class="i"><use href="#i-side"/></svg></button>
+      </div>
+      <div class="cp-tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="alerts">Thông báo<span class="n" id="alertN">4</span></button>
+        <button role="tab" aria-selected="false" data-tab="chat">Hỏi đáp</button>
+        <button role="tab" aria-selected="false" data-tab="opts">Tuỳ chọn</button>
+      </div>
+      <div class="cp-body" id="cpBody">
+        <div class="cp-pane on" id="p-alerts"><div id="alerts"></div></div>
+        <div class="cp-pane" id="p-chat"><div class="msgs" id="msgs"></div></div>
+        <div class="cp-pane" id="p-opts">
+          <div class="cp-section">Copilot chủ động báo khi</div>
+          <div class="setting"><div><b>%CPQC vượt ngưỡng</b><small>Theo từng nhân sự và Team</small></div><select class="ctl" id="optLimit" aria-label="Ngưỡng CPQC"><option>28%</option><option selected>30%</option><option>33%</option></select></div>
+          <div class="setting"><div><b>Sắp tới lịch</b><small>Nhắc trước</small></div><select class="ctl" aria-label="Nhắc trước"><option>5 phút</option><option selected>15 phút</option><option>30 phút</option></select></div>
+          <div class="setting"><div><b>Đến lượt tôi duyệt</b><small>Yêu cầu, đơn nghỉ</small></div><button class="switch" role="switch" aria-checked="true" aria-label="Đến lượt tôi duyệt"></button></div>
+          <div class="setting"><div><b>Kết nối gặp lỗi</b><small>Token, API, Sheet ngừng đọc</small></div><button class="switch" role="switch" aria-checked="true" aria-label="Kết nối gặp lỗi"></button></div>
+          <div class="setting"><div><b>Nhân sự ngừng chạy quảng cáo</b><small>Không có chi phí từ 2 ngày</small></div><button class="switch" role="switch" aria-checked="true" aria-label="Nhân sự ngừng chạy quảng cáo"></button></div>
+          <div class="setting"><div><b>Sinh nhật, người mới</b><small>Nhắc gửi lời chúc</small></div><button class="switch" role="switch" aria-checked="false" aria-label="Sinh nhật, người mới"></button></div>
+          <div class="cp-section">Cách báo</div>
+          <div class="setting"><div><b>Hiện thông báo nổi khi đang thu gọn</b><small>Góc phải màn hình</small></div><button class="switch" role="switch" aria-checked="true" aria-label="Hiện thông báo nổi"></button></div>
+          <div class="setting"><div><b>Bản tóm tắt buổi sáng</b><small>Gửi lúc 08:00 mỗi ngày</small></div><button class="switch" role="switch" aria-checked="true" aria-label="Bản tóm tắt buổi sáng"></button></div>
+          <p style="font-size:12px;color:var(--ink-3);margin:14px 2px 0">Copilot trả lời bằng dữ liệu có sẵn trong hệ thống và các luật đã đặt; không gọi mô hình AI tính phí theo token.</p>
+        </div>
+      </div>
+      <div class="cp-foot">
+        <div class="chips" id="chips"></div>
+        <form class="ask" id="askForm" autocomplete="off">
+          <input id="askInput" placeholder="Hỏi về đơn, chi phí, lịch, nhân sự…" aria-label="Hỏi Copilot">
+          <button aria-label="Gửi"><svg class="i sm"><use href="#i-send"/></svg></button>
+        </form>
+      </div>
+    </aside>
+  </div>
+  <button class="orb" id="orb" aria-label="Mở THN Copilot"><svg class="i" style="color:#fff;width:24px;height:24px"><use href="#i-flow"/></svg><span class="dot-count" id="orbCount">4</span></button>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</div>
+<span class="mock-note">Mockup để duyệt · dữ liệu giả</span>
+
+<script>
+/* ── Invented data ─────────────────────────────────────────── */
+const fmt = n => Math.round(n).toLocaleString('vi-VN')
+const tr = n => (n / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' tr'
+const pct = n => n.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%'
+const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase()
+const ini = n => n.split(' ').slice(-2).map(w => w[0]).join('')
+let LIMIT = 30
+
+const TEAMS = [
+  { id: 'vn1', name: 'Việt Nam 1', sales: 208626467, cost: 58058927, orders: 422 },
+  { id: 'vn2', name: 'Việt Nam 2', sales: 176302150, cost: 46120880, orders: 361 },
+  { id: 'th', name: 'Thái Lan', sales: 142880400, cost: 42003500, orders: 298 },
+  { id: 'my', name: 'Malaysia', sales: 121540900, cost: 30480220, orders: 247 },
+]
+const PEOPLE = [
+  { name: 'Hoàng Gia Huy', team: 'vn1', sales: 59180910, cost: 18702308, days: [24,29,31,33,30,34,35,33,36], note: 'mới vào 24/11, nhóm Viên Uống Collagen C+ đang đắt' },
+  { name: 'Đặng Quốc Bảo', team: 'vn1', sales: 60869247, cost: 17320142, days: [27,28,29,27,30,28,29,31,28] },
+  { name: 'Võ Thị Mai', team: 'vn1', sales: 52799456, cost: 14769774, days: [26,27,28,29,27,28,27,29,28] },
+  { name: 'Nguyễn Đức Long', team: 'vn1', sales: 33501854, cost: 6681915, days: [19,21,20,18,20,21,19,20,20] },
+  { name: 'Ngô Phương Linh', team: 'vn2', sales: 92110400, cost: 23310200, days: [24,25,26,25,26,24,25,26,25] },
+  { name: 'Đỗ Khánh Vy', team: 'vn2', sales: 84191750, cost: 22810680, days: [26,27,27,28,26,27,28,27,27] },
+  { name: 'Lý Bảo Ngọc', team: 'th', sales: 78400200, cost: 23960900, days: [27,28,29,30,31,32,29,31,30] },
+  { name: 'Mai Anh Tuấn', team: 'th', sales: 64480200, cost: 18042600, days: [27,28,27,28,29,28,27,28,28] },
+  { name: 'Cao Minh Đức', team: 'my', sales: 70120400, cost: 16290100, days: [22,23,24,23,22,23,24,23,23] },
+  { name: 'Tạ Quỳnh Anh', team: 'my', sales: 51420500, cost: 14190120, days: [0,0,27,28,27,26,28,0,0], stopped: true },
+]
+const AGENDA = [
+  { t: '08:30', title: 'Đồng bộ chi phí sáng', who: 'Tự động · đã xong', past: true },
+  { t: '09:00', title: 'Giao ban đầu tuần các Team', who: 'Phòng họp lớn · 6 người · Nguyễn Đức Long chủ trì', now: true },
+  { t: '10:30', title: 'Gặp đối tác vận chuyển GiaoNhanh', who: 'Online · Google Meet' },
+  { t: '14:00', title: 'Duyệt mẫu quảng cáo UGC tháng 1', who: 'Team Thái Lan · Trịnh Văn Khoa' },
+  { t: '16:30', title: 'Chốt bảng công tuần', who: 'Lê Thu Hà · Nhân sự' },
+]
+const REQS = [
+  { id: 'YC-0211', title: 'Thanh toán thuê KOC review sản phẩm – Team Malaysia', kind: 'Đề nghị thanh toán', by: 'Phan Hải Yến', amount: 18500000, due: 'Còn 2 ngày', step: 6,
+    flow: ['Leader Team','Trưởng bộ phận mua','KT thanh toán','KT tổng hợp','Kế toán trưởng','Trợ lý CEO','CEO duyệt','Thủ quỹ chi','Kế toán trưởng khoá'] },
+  { id: 'YC-0205', title: 'Chi phí quảng cáo Facebook tuần 2 – Team Việt Nam 1', kind: 'Đề nghị thanh toán', by: 'Nguyễn Đức Long', amount: 42000000, due: 'Ngày mai', step: 6,
+    flow: ['Leader Team','Trưởng bộ phận mua','KT thanh toán','KT tổng hợp','Kế toán trưởng','Trợ lý CEO','CEO duyệt','Thủ quỹ chi','Kế toán trưởng khoá'] },
+  { id: 'YC-0212', title: 'Trình ký hợp đồng thuê văn phòng năm 2027', kind: 'Trình ký', by: 'Lê Thu Hà', amount: 0, due: 'Còn 3 ngày', step: 1, flow: ['Nhân sự kiểm tra','CEO ký','Lưu trữ'] },
+  { id: 'YC-0202', title: 'Mua 3 màn hình 27 inch cho Team Thái Lan', kind: 'Duyệt chủ trương', by: 'Lý Bảo Ngọc', amount: 13470000, due: 'Còn 4 ngày', step: 3, flow: ['Leader Team','Báo giá','Trưởng bộ phận mua','CEO duyệt'] },
+]
+const ORDERS = [
+  ['10:41','Huỳnh Thu Bình','Viên Uống Collagen C+','LadiPage','Hoàng Gia Huy',690000,'ok','Đã ghi nhận'],
+  ['10:38','Nguyễn Văn T.','Trà Thảo Mộc T7','Webcake','Võ Thị Mai',450000,'bad','Tự loại · số trong danh sách đen'],
+  ['10:33','Đỗ Kim Nhung','Serum Sáng Da A1','POS','Đặng Quốc Bảo',890000,'ok','Đã ghi nhận'],
+  ['10:21','Phạm Minh K.','Viên Uống Collagen C+','LadiPage','Hoàng Gia Huy',690000,'bad','Tự loại · trùng đơn 10:02'],
+  ['10:15','Trần Ngọc Lan','Combo 2 hộp Trà T7','Webcake','Ngô Phương Linh',1250000,'warn','Cần kiểm tra · thiếu địa chỉ'],
+  ['10:02','Phạm Minh K.','Viên Uống Collagen C+','LadiPage','Hoàng Gia Huy',690000,'ok','Đã ghi nhận'],
+  ['09:56','Lê Gia Hạnh','Kem Chống Nắng S50','POS','Đỗ Khánh Vy',540000,'bad','Tự loại · POS đã huỷ'],
+  ['09:48','Hồ Quốc Nhung','Serum Sáng Da A1','LadiPage','Đặng Quốc Bảo',890000,'warn','Cần kiểm tra · mã Ads lạ "H1"'],
+  ['09:40','Ngô Thu Thảo','Trà Thảo Mộc T7','Webcake','Võ Thị Mai',450000,'ok','Đã ghi nhận'],
+]
+const STREAM0 = [
+  ['10:41','ok','Nhận <b>đơn LadiPage</b> của Hoàng Gia Huy, gán người theo mã Ads.'],
+  ['10:38','warn','Loại 1 đơn Webcake: <b>số trong danh sách đen</b>.'],
+  ['10:30','ok','Đọc xong chi phí <b>42 tài khoản Facebook</b> và <b>6 tài khoản Google</b>.'],
+  ['10:30','act','Tính lại %CPQC 4 Team; <b>Hoàng Gia Huy 31,6%</b> vượt ngưỡng, đã báo Leader.'],
+  ['10:21','warn','Loại 1 đơn <b>trùng</b> với đơn lúc 10:02.'],
+  ['10:05','act','Chuyển <b>YC-0205</b> sang bước <b>CEO duyệt</b>, đã báo anh Nam.'],
+  ['09:56','warn','Loại 1 đơn POS: <b>khách đã huỷ trên POS</b>.'],
+  ['09:45','ok','Đọc Sheet đối chiếu Team Thái Lan: <b>khớp 296/298 đơn</b>.'],
+  ['09:30','ok','Quy đổi tỷ giá THB, MYR theo bảng sáng nay.'],
+  ['09:00','ok','Nhắc 6 người họp <b>Giao ban đầu tuần</b>.'],
+  ['08:30','ok','Đồng bộ chi phí sáng: 48 tài khoản, 0 lỗi.'],
+  ['08:00','act','Gửi <b>tóm tắt buổi sáng</b> cho CEO và 4 Leader.'],
+]
+const LIVE = [
+  ['ok','Nhận <b>đơn Webcake</b> của Ngô Phương Linh, gán theo page.'],
+  ['ok','Đối chiếu COD lô GHN-1209: <b>khớp tự động 38/38</b> vận đơn.'],
+  ['warn','Loại 1 đơn POS: <b>khách đã huỷ</b>.'],
+  ['act','Chuyển <b>YC-0202</b> sang <b>Trưởng bộ phận mua</b>.'],
+  ['ok','Nhận <b>đơn LadiPage</b> của Đặng Quốc Bảo.'],
+]
+const ALERTS0 = [
+  { tone: 'bad', icon: 'alert', title: '%CPQC của Hoàng Gia Huy 31,6%', body: 'Vượt ngưỡng 30% ba ngày liền (Team Việt Nam 1). Chi phí tăng ở nhóm <b>Viên Uống Collagen C+</b>, doanh số không tăng theo.', time: '10:30', acts: [['Xem báo cáo','goto:cost'],['Vì sao?','ask:Vì sao CPQC của Hoàng Gia Huy cao?']] },
+  { tone: 'act', icon: 'cal', title: 'Họp lúc 09:00 hôm nay', body: '<b>Giao ban đầu tuần các Team</b> ở phòng họp lớn, 6 người. Đang diễn ra.', time: '08:45', acts: [['Mở lịch','goto:cal']] },
+  { tone: 'act', icon: 'doc', title: '2 đề nghị thanh toán chờ anh duyệt', body: 'Tổng <b>60,5 triệu</b>. YC-0205 cần trước ngày mai.', time: '10:05', acts: [['Duyệt ngay','goto:approve']] },
+  { tone: 'warn', icon: 'box', title: '7 đơn cần kiểm tra', body: 'Thiếu địa chỉ, hoặc mã Ads chưa có người. Không ảnh hưởng doanh số đã tính.', time: '09:48', acts: [['Xem đơn','goto:orders']] },
+]
+const LATER = [
+  { tone: 'warn', icon: 'link', title: 'Token Facebook Thái Lan sắp hết hạn', body: 'Token 2 hết hạn sau <b>3 ngày</b>; 8 tài khoản QC đang đọc bằng token này.', acts: [['Xem kết nối','ask:Kết nối Facebook đang ra sao?']] },
+  { tone: 'bad', icon: 'alert', title: 'Tạ Quỳnh Anh ngừng chạy quảng cáo', body: 'Không có chi phí từ <b>2 ngày</b> nay (Team Malaysia). Có thể tài khoản bị khoá.', acts: [['Hỏi thêm','ask:Tạ Quỳnh Anh sao không có chi phí?']] },
+  { tone: 'act', icon: 'cal', title: '15 phút nữa: gặp GiaoNhanh', body: 'Họp online lúc <b>10:30</b> với đối tác vận chuyển.', acts: [['Mở lịch','goto:cal']] },
+]
+
+/* ── Render helpers ────────────────────────────────────────── */
+const $ = s => document.querySelector(s)
+const icon = (id, cls = '') => `<svg class="i ${cls}"><use href="#i-${id}"/></svg>`
+const toneOf = p => p >= LIMIT + 3 ? 'bad' : p >= LIMIT ? 'warn' : 'ok'
+const toneText = { ok: 'Ổn', warn: 'Cần xem', bad: 'Vượt ngưỡng' }
+const meter = p => `<span class="meter ${toneOf(p)}" style="--limit:${LIMIT / 40 * 100}%"><i style="width:${Math.min(p, 40) / 40 * 100}%"></i></span> <b class="num" style="margin-left:6px">${pct(p)}</b>`
+
+function renderTeams() {
+  let S = 0, C = 0, O = 0
+  $('#teamRows').innerHTML = TEAMS.map(t => {
+    const p = t.cost / t.sales * 100; S += t.sales; C += t.cost; O += t.orders
+    const worst = PEOPLE.filter(x => x.team === t.id).some(x => x.cost / x.sales * 100 >= LIMIT)
+    const tone = worst ? 'warn' : toneOf(p)
+    return `<tr><td><b>Team ${t.name}</b></td><td class="r num">${fmt(t.sales)}</td><td class="r num">${fmt(t.cost)}</td><td>${meter(p)}</td><td class="r num">${t.orders}</td><td><span class="chip ${tone}">${worst ? 'Có người vượt' : toneText[tone]}</span></td></tr>`
+  }).join('') + `<tr class="total"><td>Cả công ty</td><td class="r num">${fmt(S)}</td><td class="r num">${fmt(C)}</td><td>${meter(C / S * 100)}</td><td class="r num">${O}</td><td></td></tr>`
+}
+function renderPeople() {
+  const team = $('#teamSel').value
+  const rows = PEOPLE.filter(p => team === 'all' || p.team === team)
+  $('#personRows').innerHTML = rows.map(p => {
+    const v = p.cost / p.sales * 100, tone = p.stopped ? 'bad' : toneOf(v)
+    const bars = p.days.map(d => `<i class="${d >= LIMIT + 3 ? 'hi' : d >= LIMIT ? 'mid' : ''}" style="height:${d ? 6 + d / 40 * 20 : 2}px"></i>`).join('')
+    return `<tr class="rq" data-ask="Vì sao CPQC của ${p.name} ${v >= LIMIT ? 'cao' : 'như vậy'}?"><td><div class="who"><span class="av">${ini(p.name)}</span><div><b>${p.name}</b><small>Team ${TEAMS.find(t => t.id === p.team).name}</small></div></div></td><td class="r num">${fmt(p.sales)}</td><td class="r num">${fmt(p.cost)}</td><td>${meter(v)}</td><td><span class="bars">${bars}</span></td><td><span class="chip ${tone}">${p.stopped ? 'Ngừng 2 ngày' : toneText[tone]}</span></td></tr>`
+  }).join('')
+  drawChart(team)
+}
+function drawChart(team) {
+  const pick = team === 'all' ? TEAMS : TEAMS.filter(t => t.id === team)
+  const sales = pick.reduce((a, t) => a + t.sales, 0) / 9, cost = pick.reduce((a, t) => a + t.cost, 0) / 9
+  const shape = [.82, .9, 1.05, .96, 1.1, 1.18, .94, 1.02, 1.03], cshape = [.8, .88, 1.02, 1, 1.12, 1.3, .96, 1.07, 1.05]
+  const W = 900, H = 200, bw = 54, gap = (W - 9 * bw) / 9, max = sales * 1.25
+  let g = ''
+  for (let i = 0; i < 9; i++) {
+    const s = sales * shape[i], c = cost * cshape[i], x = gap / 2 + i * (bw + gap)
+    const hs = s / max * (H - 26), hc = c / max * (H - 26), over = c / s * 100 >= LIMIT
+    g += `<rect x="${x}" y="${H - 20 - hs}" width="${bw}" height="${hs}" rx="4" fill="#DCE3EE"/>`
+    g += `<rect x="${x + 12}" y="${H - 20 - hc}" width="${bw - 24}" height="${hc}" rx="3" fill="${over ? '#C8322B' : '#1F3FD8'}"/>`
+    g += `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="#6B7588" font-family="JetBrains Mono">0${i + 1}/12</text>`
+  }
+  $('#chart').innerHTML = `<line x1="0" x2="${W}" y1="${H - 20}" y2="${H - 20}" stroke="#E1E6EE"/>` + g
+  $('#chartTitle').textContent = 'Chi phí và doanh số từng ngày · ' + (team === 'all' ? 'cả công ty' : 'Team ' + pick[0].name)
+}
+
+let TODO = [
+  { tone: 'bad', ic: 'alert', t: 'Hoàng Gia Huy vượt ngưỡng %CPQC ba ngày liền', s: '31,6% · Team Việt Nam 1', btn: ['Xem', 'goto:cost'] },
+  { tone: 'act', ic: 'doc', t: 'Duyệt YC-0205 · 42 triệu quảng cáo Facebook', s: 'Hạn ngày mai · Nguyễn Đức Long', btn: ['Duyệt', 'approve:YC-0205'] },
+  { tone: 'act', ic: 'doc', t: 'Duyệt YC-0211 · 18,5 triệu thuê KOC', s: 'Còn 2 ngày · Phan Hải Yến', btn: ['Duyệt', 'approve:YC-0211'] },
+  { tone: 'warn', ic: 'box', t: '7 đơn cần kiểm tra', s: 'Thiếu địa chỉ, mã Ads lạ', btn: ['Xem', 'goto:orders'] },
+  { tone: 'act', ic: 'doc', t: 'Ký hợp đồng thuê văn phòng 2027', s: 'Trình ký · Lê Thu Hà', btn: ['Mở', 'goto:approve'] },
+]
+function renderTodo() {
+  const left = TODO.filter(x => !x.done).length
+  $('#todo').innerHTML = TODO.map((x, i) => `<li class="${x.done ? 'done' : ''}"><span class="ic ${x.tone}">${icon(x.ic, 'sm')}</span><div><b>${x.t}</b><small>${x.s}</small></div>${x.done ? '<span class="chip ok">Xong</span>' : `<button class="btn sm" data-act="${x.btn[1]}">${x.btn[0]}</button>`}</li>`).join('')
+  $('#todoLeft').textContent = left ? left + ' việc' : 'Đã xong hết'
+  $('#needCount').textContent = left; $('#tNeed').textContent = left
+}
+function renderAgenda() {
+  const html = AGENDA.map(a => `<li class="${a.now ? 'now' : a.past ? 'past' : ''}"><time>${a.t}</time><div><b>${a.title}</b><small>${a.who}${a.now ? ' · <span style="color:var(--cobalt-ink);font-weight:600">đang diễn ra</span>' : ''}</small></div></li>`).join('')
+  $('#agendaHome').innerHTML = html; $('#agendaFull').innerHTML = html
+}
+let selRq = 'YC-0205'
+function renderReqs() {
+  $('#rqRows').innerHTML = REQS.map(r => `<tr class="rq ${r.id === selRq ? 'sel' : ''}" data-rq="${r.id}"><td><b>${r.title}</b><div style="font-size:12px;color:var(--ink-3)"><span class="mono">${r.id}</span> · ${r.kind} · ${r.by}</div></td><td class="r num">${r.amount ? fmt(r.amount) : '—'}</td><td>${r.step >= r.flow.length ? '<span class="chip ok">Đã xong</span>' : `<span class="chip ${r.flow[r.step].startsWith('CEO') ? 'act' : 'mute'}">${r.flow[r.step]}</span>`}</td><td style="white-space:nowrap">${r.due}</td></tr>`).join('')
+  const r = REQS.find(x => x.id === selRq)
+  const mine = r.step < r.flow.length && r.flow[r.step].startsWith('CEO')
+  $('#rqDetail').innerHTML = `<div class="panel-h"><h2 style="font-size:15px">${r.title}</h2></div>
+    <div class="facts"><div><span>Người tạo</span><b>${r.by}</b></div><div><span>Số tiền</span><b class="num">${r.amount ? tr(r.amount) : '—'}</b></div><div><span>Hạn</span><b>${r.due}</b></div></div>
+    <ul class="flow">${r.flow.map((f, i) => `<li class="${i < r.step ? 'done' : i === r.step ? 'cur' : ''}"><span class="st">${i < r.step ? icon('check', 'sm').replace('class="i sm"', 'class="i sm" style="width:13px;height:13px;stroke-width:3"') : i + 1}</span><div><b>${f}</b><small>${i < r.step ? 'Đã duyệt · tự chuyển bước' : i === r.step ? (mine ? 'Đến lượt anh' : 'Đang chờ') : 'Chưa tới'}</small></div><span class="when">${i < r.step ? ['08:12', '08:40', '09:05', '09:20', '09:41', '10:05', '10:06', '10:07', '10:08'][i] : ''}</span></li>`).join('')}</ul>
+    <div class="actions">${mine ? `<button class="btn primary" data-act="approve:${r.id}">${icon('check', 'sm')}Duyệt</button><button class="btn">Trả về</button>` : '<span style="color:var(--ink-3);font-size:13px">Không phải lượt của anh. Copilot sẽ báo khi tới lượt.</span>'}</div>`
+}
+function renderOrders(f = 'all') {
+  const rows = ORDERS.filter(o => f === 'all' || (f === 'review' ? o[6] === 'warn' : o[6] === 'bad'))
+  $('#orderRows').innerHTML = rows.map(o => `<tr><td class="mono">${o[0]}</td><td><b>${o[1]}</b><div class="mono" style="color:var(--ink-3)">0900 000 ${String(100 + o[1].length * 7).slice(-3)}</div></td><td>${o[2]}</td><td>${o[3]}</td><td>${o[4]}</td><td class="r num">${fmt(o[5])}</td><td><span class="chip ${o[6]}">${o[7]}</span></td></tr>`).join('')
+}
+
+/* ── Left stream ───────────────────────────────────────────── */
+function addStream([time, tone, text], fresh) {
+  const li = document.createElement('li'); li.className = tone + (fresh ? ' fresh' : '')
+  li.innerHTML = `<span class="pin"></span><time>${time}</time><p>${text}</p>`
+  $('#stream').prepend(li)
+}
+;[...STREAM0].reverse().forEach(s => addStream(s))
+let clock = 41, done = 1284, live = 0
+function tick() {
+  clock += 1 + Math.floor(Math.random() * 2)
+  const s = LIVE[live++ % LIVE.length]
+  addStream([`10:${String(clock % 60).padStart(2, '0')}`, s[0], s[1]], true)
+  done += 1 + Math.floor(Math.random() * 3); $('#tDone').textContent = fmt(done)
+}
+
+/* ── Copilot: alerts ───────────────────────────────────────── */
+let unread = 4
+function setUnread(n) { unread = Math.max(0, n); for (const id of ['#alertN', '#bellCount', '#orbCount']) { $(id).textContent = unread; $(id).style.display = unread ? '' : 'none' } }
+function alertHtml(a, fresh) {
+  return `<article class="alert ${fresh ? 'fresh' : ''}"><div class="alert-top"><span class="chip ${a.tone}">${icon(a.icon, 'sm').replace('class="i sm"', 'class="i sm" style="width:13px;height:13px"')}${a.tone === 'bad' ? 'Cảnh báo' : a.tone === 'warn' ? 'Cần xem' : 'Nhắc việc'}</span><time>${a.time}</time></div><h3>${a.title}</h3><p>${a.body}</p><div class="row">${a.acts.map(([l, act], i) => `<button class="btn sm ${i ? '' : 'primary'}" data-act="${act}">${l}</button>`).join('')}<button class="btn sm quiet" data-act="dismiss" style="margin-left:auto">Để sau</button></div></article>`
+}
+function renderAlerts() { $('#alerts').innerHTML = `<div class="cp-section">Mới nhất</div>` + ALERTS0.map(a => alertHtml(a)).join('') }
+function pushAlert(a) {
+  const now = new Date(); a.time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+  ALERTS0.unshift(a)
+  $('#alerts').querySelector('.cp-section').insertAdjacentHTML('afterend', alertHtml(a, true))
+  setUnread(unread + 1)
+  if ($('#frame').classList.contains('copilot-off')) toast(a)
+}
+function toast(a) {
+  const el = document.createElement('div'); el.className = 'toast'
+  el.innerHTML = `<span class="cp-mark">${icon('flow', 'sm').replace('class="i sm"', 'class="i sm" style="color:#fff"')}</span><div><b>${a.title}</b><p>${a.body.replace(/<[^>]+>/g, '')}</p></div>`
+  el.onclick = () => openCopilot('alerts')
+  $('#toasts').prepend(el)
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400) }, 7000)
+}
+
+/* ── Copilot: chat (rules on company data, no LLM) ─────────── */
+const CHIPS = ['Tóm tắt hôm nay', '%CPQC đang ra sao?', 'Việc chờ tôi duyệt', 'Lịch hôm nay', 'Đơn cần kiểm tra', 'Top doanh số tháng', 'Kết nối có lỗi không?']
+$('#chips').innerHTML = CHIPS.map(c => `<button type="button" data-ask="${c}">${c}</button>`).join('')
+
+function answer(q) {
+  const f = fold(q)
+  const person = PEOPLE.find(p => f.includes(fold(p.name)) || f.includes(fold(p.name.split(' ').slice(-2).join(' ')))) || PEOPLE.find(p => f.split(/[^a-z0-9]+/).includes(fold(p.name.split(' ').pop())))
+  if (person && /(vi sao|tai sao|sao|cpqc|chi phi|cao)/.test(f)) {
+    const v = person.cost / person.sales * 100
+    if (person.stopped) return { html: `<b>${person.name}</b> không có chi phí quảng cáo từ <b>2 ngày</b> nay. Tài khoản QC <span class="mono">act_77…4410</span> trả lỗi <b>"tài khoản bị hạn chế"</b> khi đọc lúc 10:30.<ul><li>Doanh số 2 ngày qua: 0 đơn mới từ page của Quỳnh Anh.</li><li>Leader Phan Hải Yến đã được báo lúc 08:00.</li></ul>`, acts: [['Nhắn Leader', 'noop'], ['Xem kết nối', 'ask:Kết nối có lỗi không?']], src: 'Nguồn: Facebook Ads API · đọc lúc 10:30' }
+    return { html: `%CPQC tháng của <b>${person.name}</b> là <b>${pct(v)}</b> (ngưỡng ${LIMIT}%). ${v >= LIMIT ? `Đã vượt ngưỡng <b>3 ngày liền</b>.` : 'Đang trong ngưỡng.'}${person.note ? `<ul><li>${person.note[0].toUpperCase() + person.note.slice(1)}.</li><li>Chi phí 3 ngày gần nhất tăng 18%, số đơn chỉ tăng 4%.</li><li>Gợi ý: xem lại 2 campaign có CPQC trên 40%.</li></ul>` : ''}`,
+      table: [['Chỉ số', 'Tháng 12'], ['Doanh số', fmt(person.sales)], ['Chi phí QC', fmt(person.cost)], ['%CPQC', pct(v)]], acts: [['Mở báo cáo', 'goto:cost'], ['Nhắn Leader', 'noop']], src: 'Nguồn: Báo cáo chi phí · cập nhật 10:30' }
+  }
+  if (/(tom tat|hom nay the nao|tinh hinh|sang nay)/.test(f)) return { html: `Sáng nay hệ thống đã tự xử lý <b>${fmt(done)} việc</b>, tiết kiệm khoảng <b>21 giờ</b> làm tay.<ul><li><b>Doanh số tháng</b>: ${tr(TEAMS.reduce((a, t) => a + t.sales, 0))}, %CPQC chung ${pct(TEAMS.reduce((a, t) => a + t.cost, 0) / TEAMS.reduce((a, t) => a + t.sales, 0) * 100)}.</li><li><b>1 người vượt ngưỡng</b>: Hoàng Gia Huy 31,6%.</li><li><b>${TODO.filter(x => !x.done).length} việc</b> chờ anh, gấp nhất là YC-0205 (hạn ngày mai).</li><li>Lịch kế tiếp: <b>10:30</b> gặp GiaoNhanh.</li></ul>`, acts: [['Việc chờ tôi', 'goto:home'], ['Xem chi phí', 'goto:cost']] }
+  if (/(cpqc|chi phi|quang cao|ads)/.test(f)) return { html: `%CPQC tháng 12 theo Team (ngưỡng ${LIMIT}%):`, table: [['Team', '%CPQC']].concat(TEAMS.map(t => [t.name, pct(t.cost / t.sales * 100)])), after: `Người cần chú ý: <b>Hoàng Gia Huy 31,6%</b> (vượt), <b>Lý Bảo Ngọc 30,6%</b> (sát ngưỡng).`, acts: [['Mở báo cáo', 'goto:cost'], ['Vì sao Huy cao?', 'ask:Vì sao CPQC của Hoàng Gia Huy cao?']], src: 'Nguồn: Facebook, Google Ads · đọc lúc 10:30' }
+  if (/(duyet|yeu cau|thanh toan|trinh ky|cho toi)/.test(f)) { const mine = REQS.filter(r => r.step < r.flow.length && r.flow[r.step].startsWith('CEO')); return { html: mine.length ? `Có <b>${mine.length} yêu cầu</b> đang chờ anh:<ul>${mine.map(r => `<li><span class="mono">${r.id}</span> · ${r.title} · <b>${r.amount ? tr(r.amount) : 'trình ký'}</b> · ${r.due}</li>`).join('')}</ul>` : 'Không còn yêu cầu nào chờ anh. 👍'.replace(' 👍', ''), acts: mine.length ? [['Duyệt ' + mine[0].id, 'approve:' + mine[0].id], ['Mở Yêu cầu', 'goto:approve']] : [] } }
+  if (/(lich|hop|cuoc hop|gap)/.test(f)) return { html: `Lịch hôm nay của anh:<ul>${AGENDA.map(a => `<li><span class="mono">${a.t}</span> ${a.title}${a.now ? ' <b>(đang diễn ra)</b>' : ''}</li>`).join('')}</ul>`, acts: [['Mở lịch', 'goto:cal']] }
+  if (/(don|kiem tra|blacklist|danh sach den|trung|huy)/.test(f)) return { html: `Hôm nay hệ thống tự loại <b>3 đơn</b> (1 trùng, 1 danh sách đen, 1 POS đã huỷ). Còn <b>7 đơn cần kiểm tra</b>: 4 đơn thiếu địa chỉ, 3 đơn có mã Ads chưa gắn người (H1, 4Dtu01).`, acts: [['Xem đơn cần kiểm tra', 'orders:review']] }
+  if (/(top|xep hang|doanh so|ban chay|gioi nhat)/.test(f)) { const top = [...PEOPLE].sort((a, b) => b.sales - a.sales).slice(0, 3); return { html: 'Top doanh số tháng 12:', table: [['#', 'Nhân sự', 'Doanh số']].map(r => r).concat(top.map((p, i) => [String(i + 1), p.name, tr(p.sales)])), acts: [['Mở báo cáo', 'goto:cost']] } }
+  if (/(ket noi|token|loi|api|sheet|dong bo)/.test(f)) return { html: `Kết nối đang chạy <b>14/15</b> luồng.<ul><li>Facebook: 42 tài khoản đọc được; <b>token 2 Team Thái Lan hết hạn sau 3 ngày</b>.</li><li>1 tài khoản QC của Tạ Quỳnh Anh bị hạn chế từ 07/12.</li><li>Google: 6 tài khoản, bình thường.</li><li>Webcake, LadiPage, POS: nhận đơn bình thường, đơn cuối lúc 10:41.</li></ul>`, acts: [['Nhắc Leader Thái Lan', 'noop']] }
+  if (/(sinh nhat|nguoi moi|nhan su|nghi)/.test(f)) return { html: `Hôm nay là sinh nhật <b>Lê Thu Hà</b> (Nhân sự). Người mới nhất: <b>Hoàng Gia Huy</b>, vào 24/11. Có <b>2 đơn nghỉ</b> đang chờ Leader duyệt.`, acts: [['Gửi lời chúc', 'noop']] }
+  if (/(chao|hello|hi|xin chao)/.test(f)) return { html: 'Chào anh Nam. Anh có thể hỏi tôi về chi phí quảng cáo, đơn hàng, yêu cầu chờ duyệt, lịch, nhân sự hay kết nối. Tôi trả lời từ dữ liệu của công ty.' }
+  return { html: `Tôi chưa hiểu câu "<b>${q.replace(/</g, '&lt;')}</b>". Tôi trả lời tốt các câu về: chi phí quảng cáo, đơn hàng, yêu cầu chờ duyệt, lịch, nhân sự, kết nối. Thử một gợi ý bên dưới nhé.` }
+}
+function say(q) {
+  openCopilot('chat')
+  const box = $('#msgs')
+  box.insertAdjacentHTML('beforeend', `<div class="msg me">${q.replace(/</g, '&lt;')}</div>`)
+  const t = document.createElement('div'); t.className = 'msg bot'; t.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>'; box.append(t)
+  scrollChat()
+  setTimeout(() => {
+    const a = answer(q)
+    const table = a.table ? `<table class="mini"><thead><tr>${a.table[0].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${a.table.slice(1).map(r => `<tr>${r.map((c, i) => `<td class="${i ? 'r num' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''
+    t.innerHTML = `<div class="bubble">${a.html}${table}${a.after ? `<div style="margin-top:8px">${a.after}</div>` : ''}</div>${a.acts?.length ? `<div class="acts">${a.acts.map(([l, act], i) => `<button class="btn sm ${i ? '' : 'primary'}" data-act="${act}">${l}</button>`).join('')}</div>` : ''}${a.src ? `<div class="src">${a.src}</div>` : ''}`
+    scrollChat()
+  }, 650 + Math.random() * 400)
+}
+function scrollChat() { const b = $('#cpBody'); b.scrollTop = b.scrollHeight }
+
+/* ── Navigation & actions ──────────────────────────────────── */
+function go(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + view))
+  document.querySelectorAll('.nav button').forEach(b => b.dataset.view === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))
+  $('#main').scrollTop = 0
+}
+function tab(name) {
+  document.querySelectorAll('.cp-tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name))
+  document.querySelectorAll('.cp-pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + name))
+  if (name === 'alerts') setUnread(0)
+  if (name === 'chat' && !$('#msgs').children.length) greet()
+}
+function openCopilot(name) { $('#frame').classList.remove('copilot-off'); tab(name) }
+function greet() {
+  $('#msgs').innerHTML = `<div class="msg bot"><div class="bubble">Chào anh Nam, tôi là <b>THN Copilot</b>. Tôi theo dõi đơn, chi phí, yêu cầu, lịch và kết nối của công ty, và báo trước khi có chuyện. Anh muốn xem gì?</div></div>`
+}
+function approve(id) {
+  const r = REQS.find(x => x.id === id); if (!r || !r.flow[r.step]?.startsWith('CEO')) return
+  r.step += 1; selRq = id; renderReqs()
+  const td = TODO.find(x => x.btn[1] === 'approve:' + id); if (td) { td.done = true; renderTodo() }
+  addStream([`10:${String(++clock % 60).padStart(2, '0')}`, 'act', `CEO duyệt <b>${id}</b>; tự chuyển sang <b>${r.flow[r.step]}</b> và báo người đó.`], true)
+  pushAlert({ tone: 'act', icon: 'check', title: `Đã duyệt ${id}`, body: `Yêu cầu đã tự chuyển sang <b>${r.flow[r.step]}</b>. Tôi sẽ báo anh khi tiền được chi.`, acts: [['Xem', 'goto:approve']] })
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act],[data-ask],[data-view],[data-goto],[data-tab],[data-rq],[data-of],.switch')
+  if (!el) return
+  if (el.classList.contains('switch')) { el.setAttribute('aria-checked', el.getAttribute('aria-checked') !== 'true'); return }
+  if (el.dataset.view) return go(el.dataset.view)
+  if (el.dataset.goto) return go(el.dataset.goto)
+  if (el.dataset.tab) return tab(el.dataset.tab)
+  if (el.dataset.rq) { selRq = el.dataset.rq; return renderReqs() }
+  if (el.dataset.of) { el.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === el)); return renderOrders(el.dataset.of) }
+  if (el.dataset.ask) return say(el.dataset.ask)
+  const [kind, arg] = el.dataset.act.split(':')
+  if (kind === 'goto') go(arg)
+  else if (kind === 'ask') say(el.dataset.act.slice(4))
+  else if (kind === 'approve') { go('approve'); approve(arg) }
+  else if (kind === 'orders') { go('orders'); document.querySelector('[data-of=review]').click() }
+  else if (kind === 'dismiss') el.closest('.alert').classList.add('dismissed')
+})
+$('#askForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#askInput').value.trim(); if (v) { $('#askInput').value = ''; say(v) } })
+$('#cmdInput').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim()) { say(e.target.value.trim()); e.target.value = '' } })
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#cmdInput').focus() } })
+$('#hideCp').onclick = () => $('#frame').classList.add('copilot-off')
+$('#orb').onclick = () => openCopilot('alerts')
+$('#bellBtn').onclick = () => openCopilot('alerts')
+$('#optLimit').onchange = e => { LIMIT = parseInt(e.target.value); renderTeams(); renderPeople() }
+$('#teamSel').innerHTML = `<option value="all">Tất cả Team</option>` + TEAMS.map(t => `<option value="${t.id}">Team ${t.name}</option>`).join('')
+$('#teamSel').onchange = renderPeople
+
+renderTeams(); renderPeople(); renderTodo(); renderAgenda(); renderReqs(); renderOrders(); renderAlerts()
+setInterval(tick, 9000)
+// Copilot speaks up on its own, a few times during the demo.
+LATER.forEach((a, i) => setTimeout(() => pushAlert(a), 14000 + i * 22000))
+</script>
+</body>
+</html>

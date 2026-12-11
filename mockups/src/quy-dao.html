@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THN · Quỹ đạo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Direction A — "Quỹ đạo": the company is a small solar system. Teams orbit, orders arrive as comets,
+   rejected orders shatter on the shield. Type sits straight on space: no cards. One warm accent (amber). */
+:root {
+  --bg: #050913; --ink: #EEF1F7; --ink2: #AEB6C8; --ink3: #687389; --rule: rgba(238,241,247,.09); --rule2: rgba(238,241,247,.16);
+  --amber: #FFB547; --amber-ink: #1D1305; --ok: #62D6A4; --bad: #FF6B5B;
+  --disp: 'Unbounded', system-ui, sans-serif; --font: 'Be Vietnam Pro', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --mx-bg: #0F1628; --mx-ink: #EEF1F7; --mx-line: rgba(238,241,247,.13); --mx-soft: rgba(255,255,255,.06); --mx-muted: #A3ACBF;
+  --mx-accent: #FFB547; --mx-on-accent: #1D1305; --mx-font: var(--font); --mx-display: var(--disp); --mx-mono: var(--mono);
+  --mx-shadow: 0 40px 80px -24px rgba(0,0,0,.8), 0 0 0 1px rgba(255,181,71,.06); --mx-puff: rgba(255,214,150,.75); --mx-ring: #050913; --mx-drop: .55;
+}
+/*MASCOT_CSS*/
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink2); font: 400 14px/1.5 var(--font); overflow: hidden; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 6px; }
+#sky { position: fixed; inset: 0; z-index: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.odo { display: inline-flex; line-height: 1.2; margin: -.1em 0; }
+.odo .d { display: inline-block; height: 1.2em; overflow: hidden; width: .8em; text-align: center; }
+.odo .d > span { display: block; transition: transform 1.2s cubic-bezier(.16,1,.3,1); }
+.odo .d i { display: block; height: 1.2em; font-style: normal; }
+.odo .s { display: inline-block; }
+
+.bar { position: relative; z-index: 3; display: flex; align-items: center; gap: 44px; height: 70px; padding: 0 34px; border-bottom: 1px solid var(--rule); }
+.logo { display: flex; align-items: baseline; gap: 10px; color: var(--ink); white-space: nowrap; }
+.logo b { font: 700 21px var(--disp); letter-spacing: -.03em; }
+.logo b i { font-style: normal; color: var(--amber); }
+.logo small { font: 500 10.5px var(--font); letter-spacing: .22em; text-transform: uppercase; color: var(--ink3); }
+nav { display: flex; gap: 28px; }
+nav button { position: relative; border: 0; background: none; padding: 6px 0; color: var(--ink3); font: 500 13.5px var(--font); white-space: nowrap; transition: color .2s; }
+nav button:hover { color: var(--ink); }
+nav button[aria-current] { color: var(--ink); }
+nav button[aria-current]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -24px; height: 2px; background: var(--amber); box-shadow: 0 0 14px var(--amber); }
+.clock { margin-left: auto; display: flex; align-items: baseline; gap: 14px; white-space: nowrap; }
+.clock b { font: 500 22px var(--mono); color: var(--ink); letter-spacing: .02em; }
+.clock span { color: var(--ink3); font-size: 12.5px; }
+.me { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--disp); color: var(--amber-ink); background: var(--amber); }
+
+.stage { position: relative; z-index: 2; display: grid; grid-template-columns: 300px minmax(0,1fr) 340px; height: calc(100vh - 70px - 48px); }
+.stage > section { min-height: 0; }
+.cap { font: 600 10.5px var(--font); letter-spacing: .2em; text-transform: uppercase; color: var(--ink3); display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.cap b { color: var(--amber); font-weight: 600; }
+.cap::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+
+.left { padding: 26px 0 22px 34px; display: flex; flex-direction: column; gap: 26px; }
+.ins .big { font: 500 33px/1 var(--disp); color: var(--ink); letter-spacing: -.035em; margin-top: 12px; white-space: nowrap; }
+.ins .big small { font: 400 14px var(--font); color: var(--ink3); letter-spacing: 0; margin-left: 4px; }
+.ins .sub { margin-top: 8px; font-size: 12.5px; color: var(--ink3); white-space: nowrap; }
+.ins .sub b { color: var(--ok); font-weight: 600; }
+.gauge { display: flex; align-items: flex-end; gap: 16px; margin-top: 10px; }
+.gauge svg { width: 120px; height: 66px; overflow: visible; }
+.gauge .big { margin: 0 0 4px; }
+.srcs { margin-top: auto; display: grid; gap: 8px; font-size: 12.5px; }
+.srcs div { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.srcs i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(98,214,164,.5); animation: ping 2.6s infinite; }
+.srcs span { margin-left: auto; font: 500 11.5px var(--mono); color: var(--ink3); }
+@keyframes ping { 70% { box-shadow: 0 0 0 7px rgba(98,214,164,0); } }
+
+.orbit { position: relative; }
+.legend { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 22px; font-size: 12px; color: var(--ink3); white-space: nowrap; }
+.legend i { display: inline-block; width: 18px; height: 2px; margin-right: 7px; vertical-align: middle; border-radius: 2px; }
+.core { position: fixed; z-index: 2; transform: translate(-50%, -50%); text-align: center; pointer-events: none; white-space: nowrap; }
+.core small { display: block; font: 600 9.5px var(--font); letter-spacing: .24em; text-transform: uppercase; color: var(--amber-ink); opacity: .8; }
+.core b { display: block; font: 600 12.5px var(--disp); color: var(--amber-ink); letter-spacing: -.02em; margin-top: 2px; }
+.pl { position: fixed; z-index: 2; transform: translate(-50%, 0); text-align: center; pointer-events: none; white-space: nowrap; transition: opacity .3s; }
+.pl b { display: block; font: 600 12px var(--disp); color: var(--ink); letter-spacing: -.01em; }
+.pl span { font: 500 11.5px var(--mono); }
+.pl.back { opacity: .45; }
+.gain { position: fixed; z-index: 3; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap; font: 600 13px var(--disp); color: var(--amber); text-shadow: 0 0 18px rgba(255,181,71,.55); animation: gain 2.4s cubic-bezier(.16,1,.3,1) forwards; }
+.gain small { display: block; font: 500 11px var(--font); color: var(--ink2); text-shadow: none; text-align: center; }
+.gain.bad { color: var(--bad); text-shadow: 0 0 18px rgba(255,107,91,.5); }
+@keyframes gain { 0% { opacity: 0; translate: 0 8px; } 15% { opacity: 1; translate: 0 0; } 75% { opacity: 1; } 100% { opacity: 0; translate: 0 -34px; } }
+.tip { position: fixed; z-index: 5; width: 230px; padding: 14px 16px; border-radius: 16px; background: rgba(14,20,38,.92); border: 1px solid var(--rule2); backdrop-filter: blur(12px); pointer-events: none; opacity: 0; transition: opacity .2s; box-shadow: 0 30px 60px -20px rgba(0,0,0,.8); }
+.tip.on { opacity: 1; }
+.tip b { display: block; font: 600 14px var(--disp); color: var(--ink); margin-bottom: 8px; }
+.tip div { display: flex; justify-content: space-between; font-size: 12.5px; padding: 3px 0; }
+.tip div span:last-child { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.right { padding: 26px 34px 20px 10px; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 30px; }
+.tasks { list-style: none; margin: 14px 0 0; padding: 0; }
+.task { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--rule); transition: opacity .5s, max-height .6s, padding .6s; max-height: 160px; overflow: hidden; }
+.task .t { color: var(--ink); font-weight: 600; font-size: 14px; line-height: 1.35; }
+.task .m { grid-column: 1; font-size: 12.5px; color: var(--ink3); }
+.task .amt { grid-column: 1; font: 500 19px var(--disp); color: var(--ink); letter-spacing: -.02em; margin-top: 4px; }
+.task .go { grid-row: 1 / span 3; grid-column: 2; }
+.task.alert .t { color: var(--bad); }
+.task.gone { opacity: 0; max-height: 0; padding: 0; border-color: transparent; }
+.hold { position: relative; overflow: hidden; height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,181,71,.55); background: transparent; color: var(--amber); font: 600 12.5px var(--font); white-space: nowrap; transition: color .2s; touch-action: none; user-select: none; }
+.hold::before { content: ''; position: absolute; inset: 0; background: var(--amber); transform: scaleX(0); transform-origin: left; transition: transform .25s; }
+.hold span { position: relative; }
+.hold.holding { color: var(--amber-ink); transition: color var(--hold) steps(1, end); }
+.hold.holding::before { transform: scaleX(1); transition: transform var(--hold) linear; }
+.hold.held { background: var(--ok); border-color: var(--ok); color: #062015; }
+.ghost { height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--rule2); background: none; color: var(--ink); font: 500 12.5px var(--font); white-space: nowrap; }
+.ghost:hover { border-color: var(--ink3); }
+.agenda { list-style: none; margin: 14px 0 0; padding: 0; position: relative; }
+.agenda::before { content: ''; position: absolute; left: 47px; top: 8px; bottom: 8px; width: 1px; background: var(--rule2); }
+.agenda li { display: grid; grid-template-columns: 38px 1fr; gap: 20px; padding: 9px 0; position: relative; }
+.agenda time { font: 500 12px var(--mono); color: var(--ink3); padding-top: 2px; }
+.agenda li::after { content: ''; position: absolute; left: 44px; top: 15px; width: 7px; height: 7px; border-radius: 50%; background: var(--bg); border: 1px solid var(--ink3); }
+.agenda b { display: block; color: var(--ink); font-weight: 500; font-size: 13.5px; }
+.agenda small { color: var(--ink3); font-size: 12px; }
+.agenda li.now time { color: var(--amber); }
+.agenda li.now::after { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 0 5px rgba(255,181,71,.16), 0 0 16px var(--amber); }
+.agenda li.now small::after { content: ' · đang diễn ra'; color: var(--amber); }
+.agenda li.past { opacity: .45; }
+.agenda li.fresh b::after { content: 'Mới'; margin-left: 8px; font: 600 10px var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--amber); }
+
+.ticker { position: relative; z-index: 2; height: 48px; border-top: 1px solid var(--rule); overflow: hidden; display: flex; align-items: center; }
+.ticker::before, .ticker::after { content: ''; position: absolute; top: 0; bottom: 0; width: 80px; z-index: 1; pointer-events: none; }
+.ticker::before { left: 0; background: linear-gradient(90deg, var(--bg), transparent); } .ticker::after { right: 0; background: linear-gradient(-90deg, var(--bg), transparent); }
+.ticker .lab { position: relative; z-index: 2; height: 100%; display: flex; align-items: center; gap: 9px; padding: 0 20px 0 34px; background: var(--bg); font: 600 10.5px var(--font); letter-spacing: .2em; text-transform: uppercase; color: var(--amber); white-space: nowrap; }
+.ticker .lab i { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); animation: ping2 1.6s infinite; }
+@keyframes ping2 { 50% { opacity: .3; } }
+.track { display: flex; white-space: nowrap; will-change: transform; }
+.tk { padding: 0 26px; font-size: 13px; color: var(--ink2); border-left: 1px solid var(--rule); }
+.tk time { font: 500 11.5px var(--mono); color: var(--ink3); margin-right: 10px; }
+.tk b { color: var(--ink); font-weight: 600; }
+.tk.bad b { color: var(--bad); }
+@media (max-width: 1360px) { .stage { grid-template-columns: 260px minmax(0,1fr) 300px; } .left { padding-left: 24px; } .ins .big { font-size: 27px; } nav { gap: 20px; } .bar { gap: 30px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header class="bar">
+  <div class="logo"><b>THN<i>.</i></b><small>Solutions</small></div>
+  <nav aria-label="Khu vực">
+    <button aria-current="page">Toàn cảnh</button><button>Đơn hàng</button><button>Chi phí</button><button>Yêu cầu</button><button>Tự động</button><button>Hướng dẫn</button>
+  </nav>
+  <div class="clock"><span id="date"></span><b id="clock"></b></div>
+  <span class="me" title="Trần Hoàng Nam · CEO">TN</span>
+</header>
+
+<main class="stage">
+  <section class="left" aria-label="Chỉ số">
+    <div class="ins"><div class="cap">Doanh số tháng 12</div><div class="big num"><span class="odo" id="kS"></span><small>đ</small></div><div class="sub"><b id="kSd">+0</b> từ lúc anh mở màn này</div></div>
+    <div class="ins"><div class="cap">Chi phí quảng cáo</div><div class="big num"><span class="odo" id="kC"></span><small>đ</small></div><div class="sub">Tự đọc API mỗi 30 phút</div></div>
+    <div class="ins"><div class="cap">%CPQC · ngưỡng <b id="kL">30</b>%</div>
+      <div class="gauge"><svg viewBox="0 0 120 66" aria-hidden="true"><path d="M8 60 A52 52 0 0 1 112 60" stroke="rgba(238,241,247,.1)" stroke-width="7" fill="none" stroke-linecap="round"/><path id="gArc" d="M8 60 A52 52 0 0 1 112 60" stroke="#62D6A4" stroke-width="7" fill="none" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" style="transition:stroke-dasharray 1.2s cubic-bezier(.16,1,.3,1)"/><line id="gTick" x1="0" y1="0" x2="0" y2="-12" stroke="#FFB547" stroke-width="2"/></svg><div class="big num"><span class="odo" id="kP"></span><small>%</small></div></div></div>
+    <div class="ins"><div class="cap">Đơn tháng 12</div><div class="big num"><span class="odo" id="kO"></span></div><div class="sub"><span id="kR">3</span> đơn tự loại hôm nay</div></div>
+    <div class="srcs" aria-label="Nguồn dữ liệu">
+      <div><i></i>Facebook Ads<span>42 TK</span></div><div><i></i>Google Ads<span>6 TK</span></div><div><i></i>LadiPage · Webcake · POS<span>trực tiếp</span></div>
+    </div>
+  </section>
+
+  <section class="orbit" id="orbit" aria-label="Các Team và đơn đang về">
+    <div class="legend"><span><i style="background:linear-gradient(90deg,transparent,#FFD58A)"></i>Đơn về</span><span><i style="background:#FF6B5B"></i>Đơn tự loại</span><span><i style="background:#62D6A4"></i>Vòng quanh Team: %CPQC</span></div>
+  </section>
+
+  <section class="right">
+    <div id="desk"><div class="cap">Cần anh quyết <b id="tCount"></b></div><ul class="tasks" id="tasks"></ul></div>
+    <div><div class="cap">Hôm nay</div><ul class="agenda" id="agenda"></ul></div>
+  </section>
+</main>
+
+<footer class="ticker" aria-label="Hệ thống vừa làm"><span class="lab"><i></i>Tự động</span><div class="track" id="track"></div></footer>
+<div class="core" id="core"><small>Hôm nay</small><b class="num" id="today"></b></div>
+<div class="tip" id="tip"></div>
+
+<script>
+/*SHARED*/
+/*MASCOT_JS*/
+
+/* ── Clock and numbers ─────────────────────────────── */
+const tick = () => { const d = new Date(); $('#clock').textContent = `${clock(d)}:${pad(d.getSeconds())}`; $('#date').textContent = `${DAYS[d.getDay()]}, ${pad(d.getDate())}.${pad(d.getMonth() + 1)}` }
+tick(); setInterval(tick, 1000)
+const START = totals().s
+let today = 41860000
+function numbers() {
+  const T = totals(), p = T.c / T.s * 100
+  odo($('#kS'), fmt(T.s)); odo($('#kC'), fmt(T.c)); odo($('#kP'), pct(p)); odo($('#kO'), fmt(T.o))
+  $('#kSd').textContent = '+' + fmt(T.s - START) + ' đ'; $('#kR').textContent = STATS.rej; $('#kL').textContent = LIMIT
+  $('#today').textContent = fmt(today) + ' đ'
+  $('#gArc').setAttribute('stroke-dasharray', `${Math.min(100, p / 40 * 100)} 100`); $('#gArc').setAttribute('stroke', p >= LIMIT ? '#FF6B5B' : p >= LIMIT - 2 ? '#FFB547' : '#62D6A4')
+  const a = Math.PI * (1 - LIMIT / 40); $('#gTick').setAttribute('transform', `translate(${60 + Math.cos(a) * 52} ${60 - Math.sin(a) * 52}) rotate(${90 - a * 180 / Math.PI})`)
+}
+
+/* ── Sky: stars, orbits, planets, comets ───────────── */
+const cv = $('#sky'), g = cv.getContext('2d')
+let VW, VH, stars = [], comets = [], parts = [], hits = [], hover = null, mouse = { x: .5, y: .5 }
+const HUE = [['#DCE6FF', '#5E74B8'], ['#F3E2C0', '#9A7A45'], ['#CBEBD9', '#4E8C6C'], ['#F5CFCB', '#A05A55']]
+const planets = TEAMS.map((t, i) => ({ t, i, a: [0.6, 2.4, 4.1, 5.5][i], w: .055 / (1 + i * .5), flash: 0, x: 0, y: 0, r: 0, front: true, el: null }))
+planets.forEach(p => { p.el = document.createElement('div'); p.el.className = 'pl'; document.body.append(p.el) })
+function size() {
+  const d = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH = innerHeight
+  cv.width = VW * d; cv.height = VH * d; cv.style.width = VW + 'px'; cv.style.height = VH + 'px'; g.setTransform(d, 0, 0, d, 0, 0)
+  stars = Array.from({ length: 320 }, () => ({ x: Math.random() * VW, y: Math.random() * VH, z: Math.random() ** 2, p: Math.random() * 7 }))
+}
+size(); addEventListener('resize', size)
+addEventListener('pointermove', e => { mouse = { x: e.clientX / VW, y: e.clientY / VH }; hover = planets.find(p => Math.hypot(e.clientX - p.x, e.clientY - p.y) < p.r + 10) || null; document.body.style.cursor = hover ? 'pointer' : ''; tip(e) })
+addEventListener('click', e => { if (hover && !e.target.closest('.mx,.mx-bubble,.mx-chat')) planetSay(hover) })
+function geo() { const r = $('#orbit').getBoundingClientRect(); const R = Math.min(r.width * .47, r.height * .95); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 - 8, R, k: .4 } }
+const orbitR = (G, i) => G.R * (.36 + .17 * i)
+function tip(e) {
+  const t = $('#tip'); if (!hover) return t.classList.remove('on')
+  const x = hover.t, p = ratio(x)
+  t.innerHTML = `<b>Team ${x.name}</b><div><span>Doanh số</span><span>${fmt(x.sales)}</span></div><div><span>Chi phí QC</span><span>${fmt(x.cost)}</span></div><div><span>%CPQC</span><span style="color:${p >= LIMIT ? '#FF6B5B' : '#62D6A4'}">${pct(p)}%</span></div><div><span>Đơn</span><span>${fmt(x.orders)}</span></div><div><span>Leader</span><span>${x.leader}</span></div>`
+  t.style.left = Math.min(e.clientX + 18, VW - 250) + 'px'; t.style.top = Math.min(e.clientY + 14, VH - 200) + 'px'; t.classList.add('on')
+}
+function drawPlanet(p) {
+  const [lite, dark] = HUE[p.i], r = p.r
+  if (p.flash > .01) { const fl = g.createRadialGradient(p.x, p.y, r, p.x, p.y, r * 3.2); fl.addColorStop(0, `rgba(255,200,120,${.45 * p.flash})`); fl.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = fl; g.beginPath(); g.arc(p.x, p.y, r * 3.2, 0, 7); g.fill() }
+  const gr = g.createRadialGradient(p.x - r * .45, p.y - r * .5, r * .1, p.x, p.y, r * 1.05); gr.addColorStop(0, lite); gr.addColorStop(.7, dark); gr.addColorStop(1, '#0A0F1E')
+  g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill()
+  const v = ratio(p.t), c = v >= LIMIT ? '#FF6B5B' : v >= LIMIT - 2 ? '#FFB547' : '#62D6A4'
+  g.lineWidth = 2; g.strokeStyle = 'rgba(238,241,247,.1)'; g.beginPath(); g.arc(p.x, p.y, r + 7, 0, 7); g.stroke()
+  g.strokeStyle = c; g.lineCap = 'round'; g.beginPath(); g.arc(p.x, p.y, r + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, v / 40)); g.stroke()
+  if (hover === p) { g.strokeStyle = 'rgba(255,181,71,.5)'; g.lineWidth = 1; g.setLineDash([3, 4]); g.beginPath(); g.arc(p.x, p.y, r + 14, 0, 7); g.stroke(); g.setLineDash([]) }
+}
+let last = performance.now()
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000, G = geo()
+  g.clearRect(0, 0, VW, VH)
+  const neb = g.createRadialGradient(G.cx, G.cy, 0, G.cx, G.cy, G.R * 1.3); neb.addColorStop(0, 'rgba(255,170,70,.09)'); neb.addColorStop(.5, 'rgba(90,110,200,.04)'); neb.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = neb; g.fillRect(0, 0, VW, VH)
+  for (const s of stars) { const a = .25 + .75 * Math.abs(Math.sin(t * (.4 + s.z) + s.p)) * s.z + .1; g.fillStyle = `rgba(230,236,255,${a * .8})`; g.fillRect(s.x - (mouse.x - .5) * 30 * s.z, s.y - (mouse.y - .5) * 20 * s.z, s.z > .6 ? 1.6 : 1, s.z > .6 ? 1.6 : 1) }
+  // orbits and shield
+  g.lineWidth = 1
+  planets.forEach(p => { const rx = orbitR(G, p.i); g.strokeStyle = 'rgba(238,241,247,.08)'; g.setLineDash([2, 6]); g.beginPath(); g.ellipse(G.cx, G.cy, rx, rx * G.k, 0, 0, 7); g.stroke() })
+  g.setLineDash([]); const SR = G.R * 1.0
+  g.strokeStyle = 'rgba(120,150,255,.07)'; g.lineWidth = 10; g.beginPath(); g.ellipse(G.cx, G.cy, SR, SR * G.k, 0, 0, 7); g.stroke(); g.lineWidth = 1
+  hits = hits.filter(h => (h.life -= dt * .9) > 0)
+  for (const h of hits) { g.strokeStyle = `rgba(255,107,91,${h.life})`; g.lineWidth = 3 + 6 * h.life; g.beginPath(); g.ellipse(G.cx, G.cy, SR, SR * G.k, 0, h.a - .25, h.a + .25); g.stroke() }
+  // planets positions
+  const maxS = Math.max(...TEAMS.map(x => x.sales))
+  planets.forEach(p => { p.a += p.w * dt; const rx = orbitR(G, p.i); const sn = Math.sin(p.a); p.front = sn > -.15; const depth = .78 + .32 * (sn + 1) / 2; p.x = G.cx + Math.cos(p.a) * rx; p.y = G.cy + sn * rx * G.k; p.r = (11 + 15 * Math.sqrt(p.t.sales / maxS)) * depth; p.flash *= .955 })
+  planets.filter(p => !p.front).forEach(drawPlanet)
+  // core
+  const pulse = 1 + Math.sin(t * 1.3) * .04, CR = Math.min(56, G.R * .15) * pulse
+  const glow = g.createRadialGradient(G.cx, G.cy, CR * .6, G.cx, G.cy, CR * 3.4); glow.addColorStop(0, 'rgba(255,181,71,.35)'); glow.addColorStop(1, 'rgba(255,181,71,0)'); g.fillStyle = glow; g.beginPath(); g.arc(G.cx, G.cy, CR * 3.4, 0, 7); g.fill()
+  const core = g.createRadialGradient(G.cx - CR * .3, G.cy - CR * .35, CR * .1, G.cx, G.cy, CR); core.addColorStop(0, '#FFF1D2'); core.addColorStop(.55, '#FFC362'); core.addColorStop(1, '#E08A22'); g.fillStyle = core; g.beginPath(); g.arc(G.cx, G.cy, CR, 0, 7); g.fill()
+  $('#core').style.left = G.cx + 'px'; $('#core').style.top = G.cy + 'px'
+  planets.filter(p => p.front).forEach(drawPlanet)
+  planets.forEach(p => { const v = ratio(p.t); p.el.className = 'pl' + (p.front ? '' : ' back'); p.el.style.left = p.x + 'px'; p.el.style.top = p.y + p.r + 12 + 'px'; p.el.innerHTML = `<b>${p.t.name}</b><span style="color:${v >= LIMIT ? '#FF6B5B' : v >= LIMIT - 2 ? '#FFB547' : '#62D6A4'}">${pct(v)}%</span>` })
+  // comets
+  comets = comets.filter(c => {
+    c.k += dt / c.dur; const e = 1 - (1 - Math.min(1, c.k)) ** 2.2
+    const P = c.bad ? { x: G.cx + Math.cos(c.ang) * SR, y: G.cy + Math.sin(c.ang) * SR * G.k } : planets[c.pi]
+    const x = (1 - e) ** 2 * c.sx + 2 * (1 - e) * e * c.qx + e * e * P.x, y = (1 - e) ** 2 * c.sy + 2 * (1 - e) * e * c.qy + e * e * P.y
+    c.trail.push([x, y]); if (c.trail.length > 26) c.trail.shift()
+    for (let i = 1; i < c.trail.length; i++) { const f = i / c.trail.length; g.strokeStyle = c.bad ? `rgba(255,107,91,${f * .9})` : `rgba(255,${200 + f * 40},${140 + f * 90},${f * .9})`; g.lineWidth = f * 3.2; g.beginPath(); g.moveTo(...c.trail[i - 1]); g.lineTo(...c.trail[i]); g.stroke() }
+    g.fillStyle = c.bad ? '#FFB3A8' : '#FFF6E2'; g.beginPath(); g.arc(x, y, 2.8, 0, 7); g.fill()
+    if (c.k < 1) return true
+    arrive(c, x, y); return false
+  })
+  parts = parts.filter(q => (q.life -= dt) > 0)
+  for (const q of parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .97; q.vy *= .97; g.fillStyle = q.c.replace('A', q.life.toFixed(2)); g.fillRect(q.x, q.y, 2.2, 2.2) }
+  requestAnimationFrame(frame)
+}
+function spawn() {
+  const G = geo(), o = newOrder(), ang = Math.random() * Math.PI * 2, far = G.R * 1.7
+  const sx = G.cx + Math.cos(ang) * far, sy = G.cy + Math.sin(ang) * far * .55
+  const pi = TEAMS.findIndex(t => t.id === o.team)
+  comets.push({ o, bad: o.bad, pi, ang, sx, sy, qx: (sx + G.cx) / 2 + (Math.random() - .5) * G.R * .9, qy: (sy + G.cy) / 2 + (Math.random() - .5) * G.R * .5, k: 0, dur: 1.7 + Math.random() * .9, trail: [] })
+  setTimeout(spawn, 1800 + Math.random() * 2600)
+}
+const tickerA = Ticker($('#track'))
+function arrive(c, x, y) {
+  const o = c.o, n = o.bad ? 26 : 16
+  for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 30 + Math.random() * (o.bad ? 140 : 70); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .5 + Math.random() * .7, c: o.bad ? 'rgba(255,120,100,A)' : 'rgba(255,214,150,A)' }) }
+  const lab = document.createElement('div'); lab.className = 'gain' + (o.bad ? ' bad' : '')
+  lab.innerHTML = o.bad ? `Tự loại<small>${o.bad}</small>` : `+${fmt(o.val)} đ<small>${o.who.split(' ').slice(-2).join(' ')}</small>`
+  lab.style.left = x + 'px'; lab.style.top = y - 18 + 'px'; document.body.append(lab); setTimeout(() => lab.remove(), 2500)
+  if (o.bad) { hits.push({ a: c.ang, life: 1 }); addOrder(o); tickerA.add(`<time>${clock()}</time>Tự loại đơn <b>#${o.id}</b>: ${o.bad}`) }
+  else { planets[c.pi].flash = 1; addOrder(o); today += o.val; tickerA.add(`<time>${clock()}</time>Đơn <b>#${o.id}</b> · ${fmt(o.val)} đ → báo <b>${o.who}</b> qua Telegram`) }
+  numbers()
+}
+function planetSay(p) {
+  const v = ratio(p.t), over = PEOPLE.filter(x => x.team === p.t.id && ratio(x) >= LIMIT)
+  Mascot.say({ title: `Team ${p.t.name}: %CPQC ${pct(v)}%`, body: over.length ? `${over.map(x => x.name).join(', ')} đang vượt ngưỡng.` : 'Mọi người trong ngưỡng.', acts: over.length ? [[`Vì sao ${over[0].name.split(' ').pop()} cao?`, `ask:Vì sao ${over[0].name} cao?`]] : [] , target: p.el })
+}
+
+/* ── Right column ──────────────────────────────────── */
+function renderTasks() {
+  const items = [{ alert: true, id: 'huy', t: `Hoàng Gia Huy · %CPQC ${pct(ratio(HUY))}%`, m: 'Vượt ngưỡng 3 ngày liền' }].concat(REQS.map(r => ({ ...r, t: r.title, m: `${r.id} · ${r.who} · ${r.due}` })))
+  $('#tasks').innerHTML = items.map(x => `<li class="task ${x.alert ? 'alert' : ''}" data-id="${x.id}"><span class="t">${x.t}</span><span class="m">${x.m}</span>${x.amount ? `<span class="amt num">${fmt(x.amount)} đ</span>` : ''}<span class="go">${x.alert ? '<button class="ghost" data-look>Xem</button>' : `<button class="hold" data-hold="${x.id}"><span>Giữ để duyệt</span></button>`}</span></li>`).join('')
+  $('#tCount').textContent = items.length
+  $$('[data-hold]').forEach(b => holdify(b, approve))
+  $('[data-look]').onclick = () => planetSay(planets[0])
+}
+function approve(btn) {
+  const id = btn.dataset.hold, r = REQS.find(x => x.id === id), li = btn.closest('.task'), b = btn.getBoundingClientRect()
+  btn.innerHTML = '<span>✓ Đã duyệt</span>'; burst(b.left + b.width / 2, b.top + b.height / 2, ['#FFB547', '#FFD58A', '#62D6A4', '#EEF1F7'])
+  REQS = REQS.filter(x => x.id !== id)
+  setTimeout(() => { li.classList.add('gone'); setTimeout(() => { li.remove(); $('#tCount').textContent = $$('.task').length }, 600) }, 1100)
+  tickerA.add(`<time>${clock()}</time>CEO duyệt <b>${id}</b>, chuyển <b>${r.next}</b>`)
+  Mascot.say({ tone: 'ok', title: `Đã duyệt ${id}`, body: `Em đã chuyển ${r.next} và báo người tạo.` })
+}
+$('#agenda').innerHTML = AGENDA.map((a, i) => `<li class="${a.now ? 'now' : i === 0 ? 'past' : ''} ${a.fresh ? 'fresh' : ''}"><time>${a.t}</time><div><b>${a.title}</b><small>${a.who}</small></div></li>`).join('')
+
+/* ── Start ─────────────────────────────────────────── */
+;[['08:00', 'Gửi <b>tóm tắt buổi sáng</b> cho CEO và 4 Leader'], ['08:30', 'Đọc chi phí <b>48 tài khoản</b> quảng cáo'], ['09:45', 'Đối chiếu Sheet Thái Lan: <b>khớp 296/298</b> đơn'], ['10:05', '<b>YC-0205</b> tới lượt CEO, đã báo'], ['10:30', '<b>Hoàng Gia Huy</b> vượt ngưỡng, đã báo Leader']].forEach(([t, x]) => tickerA.add(`<time>${t}</time>${x}`))
+numbers(); renderTasks(); requestAnimationFrame(frame); setTimeout(spawn, 900)
+setInterval(() => { TEAMS.forEach(t => { const d = rnd(40, 260) * 1000; t.cost += d; const p = PEOPLE.find(x => x.team === t.id); p.cost += d }); numbers(); tickerA.add(`<time>${clock()}</time>Đọc xong chi phí <b>48 tài khoản</b> Facebook, Google`) }, 20000)
+Mascot.init({
+  answer, chips: CHIPS, dock: { right: 30, bottom: 70 },
+  onAct(a) { if (a === 'goto:desk') Mascot.visit($('#desk')); if (a.startsWith('approve:')) { const b = $(`[data-hold="${a.slice(8)}"]`); if (b) Mascot.visit(b) } },
+})
+$$('nav button').forEach(b => b.onclick = () => { $$('nav button').forEach(x => x.removeAttribute('aria-current')); b.setAttribute('aria-current', 'page'); if (b.textContent !== 'Toàn cảnh') Mascot.say({ title: `Màn ${b.textContent} sẽ theo giao diện anh chọn.` }) })
+const LATER = [
+  [2200, { title: 'Chào anh Nam!', body: 'Kéo em đi đâu cũng được. Bấm vào em để hỏi.', stay: 6000 }],
+  [10000, { tone: 'bad', title: `Hoàng Gia Huy · %CPQC ${pct(ratio(HUY))}%`, body: 'Vượt ngưỡng 3 ngày liền', acts: [['Vì sao?', 'ask:Vì sao Huy cao?'], ['Nhắn Leader', 'noop']], target: () => planets[0].el }],
+  [27000, { tone: 'act', title: `Lịch mới · ${AGENDA[2].t} ${AGENDA[2].title}`, body: 'Team Thái Lan mời anh', acts: [['Nhận lời', 'noop']], target: () => $('.agenda .fresh') }],
+  [44000, { tone: 'act', title: 'YC-0205 · 185 triệu hạn ngày mai', body: 'Giữ nút để duyệt, em lo phần còn lại.', acts: [['Tới chỗ duyệt', 'approve:YC-0205']], target: () => $('[data-hold="YC-0205"]') }],
+  [62000, { tone: 'warn', title: 'Token Facebook Thái Lan hết hạn sau 3 ngày', body: '8 tài khoản đang dùng token này', acts: [['Kiểm tra', 'ask:Kết nối']] }],
+  [80000, { tone: 'bad', title: 'Tạ Quỳnh Anh ngừng chạy quảng cáo', body: 'Không có chi phí 2 ngày', acts: [['Vì sao?', 'ask:Vì sao Tạ Quỳnh Anh không có chi phí?']], target: () => planets[3].el }],
+]
+LATER.forEach(([ms, a]) => setTimeout(() => Mascot.say({ ...a, target: typeof a.target === 'function' ? a.target() : a.target }), ms))
+</script>
+</body>
+</html>
