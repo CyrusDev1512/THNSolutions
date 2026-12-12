@@ -1,0 +1,14 @@
+{
+  "port": 4321,
+  "every_minutes": 30,
+  "low_days": 7,
+  "teams": [
+    { "uuid": "team-viet-nam", "name": "Việt Nam" },
+    { "uuid": "team-thai-lan", "name": "Thái Lan" },
+    { "uuid": "team-malaysia", "name": "Malaysia" }
+  ],
+  "people": [
+    { "name": "Quản trị", "role": "owner" },
+    { "name": "Leader Thái Lan", "role": "leader", "teams": ["Thái Lan"] }
+  ]
+}
