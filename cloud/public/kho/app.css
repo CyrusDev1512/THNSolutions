@@ -133,3 +133,4 @@ dl { display:grid; grid-template-columns:104px 1fr; gap:7px 12px; margin:0 } dt 
   .team,.bar { display:none } td,th { padding-inline:12px } .box { overflow-x:auto } .box th { position:static } #flow { grid-template-columns:repeat(3,minmax(0,1fr)) } #flow button { padding:13px 14px; box-shadow:inset 0 -1px var(--rule) !important } #flow button::after { display:none } #flow b { font-size:22px }
   #detail { width:100vw; max-width:100vw; height:100dvh; margin:0; border-radius:0 } #roles { position:fixed; right:8px; top:52px } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important } }
+.ps-ico.crm img { filter:hue-rotate(-64deg) saturate(1.15) } /* THN CRM: khối xanh lá, cùng cách tô với trang chính */

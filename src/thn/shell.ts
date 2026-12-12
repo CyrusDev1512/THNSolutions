@@ -46,7 +46,10 @@ function odo(el, text) {
 /* ── Product on screen ─────────────────────────────────────── */
 // One page, two products (user 12/12/2026): THN ERP (people, requests, calendar, tasks) and THN CRM (orders, cost,
 // ads, connections). Tabs, flows, to-do rows, alerts and log lines carry the product they belong to.
-let PROD = (() => { try { return sessionStorage.getItem('thn-prod') === 'crm' ? 'crm' : 'erp' } catch { return 'erp' } })()
+// A link may name the product to open (/#crm, /#erp: THN Kho's product menu does); otherwise the tab keeps its last one.
+const HASH_PROD = { '#crm': 'crm', '#erp': 'erp' }[location.hash]
+if (HASH_PROD) history.replaceState(null, '', location.pathname + location.search)
+let PROD = HASH_PROD ?? (() => { try { return sessionStorage.getItem('thn-prod') === 'crm' ? 'crm' : 'erp' } catch { return 'erp' } })()
 const VIEW_PROD = { orders: 'crm', cost: 'crm', approve: 'erp' }
 
 /* ── Invented data ─────────────────────────────────────────── */
@@ -503,7 +506,8 @@ setInterval(sync, 24000); setTimeout(sync, 5000)
 // The app's own links (ERP to CRM) and a page opened straight at an inner route show the app in the centre.
 window.addEventListener('thn:go', () => legacy())
 // Product switcher: the name at the top left opens it; THN ERP and THN CRM are this page, THN Kho is its own page at /kho/.
-const psOpen = on => { $('#psMenu').hidden = !on; $('#psBtn').setAttribute('aria-expanded', String(on)) }
+// While the menu is open the top bar rises above the launch board of "Mở rộng", which would otherwise cover the menu.
+const psOpen = on => { $('#psMenu').hidden = !on; $('#psBtn').setAttribute('aria-expanded', String(on)); $('.top').classList.toggle('ps-on', on) }
 $('#psBtn').addEventListener('click', () => psOpen($('#psMenu').hidden))
 $$('#psMenu [data-prod]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); psOpen(false); a.dataset.prod === PROD ? go('home') : setProduct(a.dataset.prod) }))
 $('#psKho').addEventListener('click', () => psOpen(false))
