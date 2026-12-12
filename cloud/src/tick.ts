@@ -3,6 +3,7 @@
 //   pos      every minute     one page of the orders one shop updated since it was last read (three crons: two shops at
 //                             once, and the shop furthest behind twice)
 //   publish  every 10 minutes campaign matching, then /api/live is built inside D1 (no rows pass through the Worker)
+import { type Alert, errorKind, nextAlert } from './alert'
 import { costStmts } from './cost'
 import { fbRows } from './facebook'
 import { accessToken, gaRows } from './google'
@@ -13,14 +14,16 @@ import { all, load, logStmt, newCtx, setState, write, ymd } from './util'
 
 // A page of 50 orders costs 5 to 12 ms of CPU on Cloudflare (measured 11/12), so a run reads one page and no more.
 const FB_PER_TICK = 6, GG_PER_TICK = 10, POS_PAGE = 50, HELP_AFTER = 180
+const LOG_DAYS = 2, POS_LATE = 1800 // sync_log rows kept; seconds a POS shop may be behind before it is an alert
 
-type Cycle = { id: string; step: 'facebook' | 'google' | 'done'; k: number; from: string; to: string; rows: number; failed: number; started: string }
+type Cycle = { id: string; step: 'facebook' | 'google' | 'done'; k: number; from: string; to: string; rows: number; failed: number; started: string; err?: string }
 
 /** ads lane. `range` starts a cycle for those days now (backfill); otherwise one cycle an hour for yesterday and today. */
 export async function adsTick(env: Env, range?: { from: string; to?: string }) {
   const c = newCtx(env), db = env.DB
-  const [[row]] = await all(c, [db.prepare("SELECT value FROM state WHERE key = 'ads'")])
-  let cy: Cycle | null = row ? JSON.parse(row.value) : null
+  const [kept] = await all(c, [db.prepare("SELECT key, value FROM state WHERE key IN ('ads', 'alert:facebook', 'alert:google')")])
+  const S = new Map<string, string>(kept.map(r => [r.key, r.value]))
+  let cy: Cycle | null = S.has('ads') ? JSON.parse(S.get('ads')!) : null
   const hour = c.now.slice(0, 13), stale = !!cy && cy.step !== 'done' && Date.parse(c.now) - Date.parse(cy.started) > 3 * 3600e3
   if (range || !cy || stale || (cy.step === 'done' && cy.id !== hour))
     cy = { id: range ? 'manual ' + c.now : hour, step: 'facebook', k: 0, from: range?.from ?? ymd(new Date(Date.now() - 86400e3)), to: range?.to ?? ymd(new Date()), rows: 0, failed: 0, started: c.now }
@@ -30,11 +33,11 @@ export async function adsTick(env: Env, range?: { from: string; to?: string }) {
   const [accounts] = await load(c, [db.prepare('SELECT account_id, team_id, person_id, currency, login FROM account WHERE platform = ? ORDER BY account_id').bind(platform)])
   const slice = accounts.slice(cy.k, cy.k + (platform === 'facebook' ? FB_PER_TICK : GG_PER_TICK))
   const stmts: D1PreparedStatement[] = []
-  let rows = 0, failed = 0
+  let rows = 0, failed = 0, err = ''
   const read: [any, any[]][] = []
   const each = (fn: (a: any) => Promise<any[]>) => Promise.all(slice.map(async a => {
     try { const data = await fn(a); read.push([a, data]); rows += data.length }
-    catch (e) { failed++; stmts.push(logStmt(c, platform, a.account_id, 0, false, String((e as Error).message))) }
+    catch (e) { failed++; err = errorKind(String((e as Error).message)); stmts.push(logStmt(c, platform, a.account_id, 0, false, String((e as Error).message))) }
   }))
   if (platform === 'facebook') {
     const tokens: Record<string, string[]> = JSON.parse(env.FB_TOKENS || '{}')
@@ -51,10 +54,13 @@ export async function adsTick(env: Env, range?: { from: string; to?: string }) {
   }
   stmts.push(...costStmts(c, platform, read, cy.from, cy.to))
   const done = { step: platform, from: cy.k, to: cy.k + slice.length, of: accounts.length, rows, failed }
-  cy.k += slice.length; cy.rows += rows; cy.failed += failed
+  cy.k += slice.length; cy.rows += rows; cy.failed += failed; if (err) cy.err = err
   if (cy.k >= accounts.length) {
+    // The whole platform read once: is it failing (alert.ts)? Saved only when that changed.
+    const key = 'alert:' + platform, next = nextAlert(S.has(key) ? JSON.parse(S.get(key)!) as Alert : null, cy.failed, accounts.length, cy.err ?? '', c.now)
+    if (next === 'clear') stmts.push(db.prepare('DELETE FROM state WHERE key = ?').bind(key)); else if (next) stmts.push(setState(c, key, JSON.stringify(next)))
     stmts.push(logStmt(c, platform, `${cy.from}..${cy.to}`, cy.rows, cy.failed === 0, `${accounts.length - cy.failed}/${accounts.length} accounts`))
-    cy = { ...cy, step: platform === 'facebook' ? 'google' : 'done', k: 0, rows: 0, failed: 0 }
+    cy = { ...cy, step: platform === 'facebook' ? 'google' : 'done', k: 0, rows: 0, failed: 0, err: undefined }
   }
   stmts.push(setState(c, 'ads', JSON.stringify(cy)))
   await write(c, stmts)
@@ -127,6 +133,8 @@ export async function publishTick(env: Env, full = false) {
       SELECT k.person_id FROM cost_day k WHERE k.campaign_id = pos_order.campaign_ref AND k.team_id = pos_order.team_id AND k.person_id IS NOT NULL LIMIT 1)
     WHERE person_id IS NULL AND campaign_ref IS NOT NULL AND date >= ?
       AND EXISTS (SELECT 1 FROM cost_day k WHERE k.campaign_id = pos_order.campaign_ref AND k.team_id = pos_order.team_id AND k.person_id IS NOT NULL)`).bind(old ? from : cut)]
+  // What the sources answered is only shown for its last reading: older rows go, or every run would read them all again.
+  if (old) stmts.push(db.prepare('DELETE FROM sync_log WHERE at < ?').bind(new Date(Date.now() - LOG_DAYS * 86400e3).toISOString()))
   if (old) stmts.push(put(CELLS, 'live:days_old', from, cut), put(ACC, 'live:acc_old', from, cut),
     put(`SELECT 'live:unk_old', json_group_array(t) FROM (${UNHELD})`, from, cut), setState(c, 'live:cut', cut), setState(c, 'live:old_at', c.now))
   stmts.push(put(CELLS, 'live:days_new', cut, END), put(ACC, 'live:acc_new', cut, END),
@@ -157,6 +165,13 @@ export async function publishTick(env: Env, full = false) {
           ELSE ${ACC_ID("source || ':' || target", 'target')} END, at, rows, ok, ${NOTE})) FROM (
         SELECT source, target, MAX(at) at, rows, ok, note FROM sync_log GROUP BY source, ok, CASE WHEN target LIKE '20%..%' THEN '' ELSE target END))),
       'pos', json((SELECT json_group_array(json_array(COALESCE((SELECT name FROM alias WHERE kind = 'shop' AND id = shop_id), 'Shop'), team_id, (SELECT value FROM state WHERE key = 'pos:' || shop_id))) FROM pos_shop)))`),
+    // Sources somebody must look at: an ad platform failing (alert.ts), a POS shop not read for half an hour.
+    put(`SELECT 'live:alerts', json_group_array(json(j)) FROM (
+      SELECT json_object('source', substr(key, 7), 'since', json_extract(value, '$.since'), 'failed', json_extract(value, '$.failed'), 'of', json_extract(value, '$.of'), 'err', json_extract(value, '$.err')) j
+        FROM state WHERE key IN ('alert:facebook', 'alert:google')
+      UNION ALL
+      SELECT json_object('source', 'pos', 'name', COALESCE((SELECT name FROM alias WHERE kind = 'shop' AND id = s.shop_id), 'Shop'), 'behind', ?1 - CAST(k.value AS INTEGER))
+        FROM pos_shop s JOIN state k ON k.key = 'pos:' || s.shop_id WHERE ?1 - CAST(k.value AS INTEGER) > ${POS_LATE})`, Math.floor(Date.now() / 1000)),
     setState(c, 'live:at', c.now))
   const res = await db.batch(stmts); c.used++
   return { lane: 'publish', old, matched: res[0].meta.changes, used: c.used }
@@ -168,5 +183,5 @@ export async function liveJson(env: Env): Promise<string> {
   const read = async () => new Map<string, string>((await env.DB.prepare("SELECT key, value FROM state WHERE key LIKE 'live:%'").all<{ key: string; value: string }>()).results.map(r => [r.key.slice(5), r.value]))
   let m = await read()
   if (!m.has('at')) { await publishTick(env, true); m = await read() }
-  return `{"teams":${m.get('teams') ?? '[]'},"people":${m.get('people') ?? '[]'},"accounts":${m.get('accounts') ?? '[]'},"days":${join(m.get('days_old'), m.get('days_new'))},"acc_days":${join(m.get('acc_old'), m.get('acc_new'))},"intake":${m.get('intake') ?? '[]'},"orders":${m.get('orders') ?? '[]'},"sources":${m.get('sources') ?? 'null'},"synced_at":${JSON.stringify(m.get('at') ?? '')}}`
+  return `{"teams":${m.get('teams') ?? '[]'},"people":${m.get('people') ?? '[]'},"accounts":${m.get('accounts') ?? '[]'},"days":${join(m.get('days_old'), m.get('days_new'))},"acc_days":${join(m.get('acc_old'), m.get('acc_new'))},"intake":${m.get('intake') ?? '[]'},"orders":${m.get('orders') ?? '[]'},"sources":${m.get('sources') ?? 'null'},"alerts":${m.get('alerts') ?? '[]'},"synced_at":${JSON.stringify(m.get('at') ?? '')}}`
 }

@@ -56,8 +56,8 @@ export function install() {
     // file:// pages resolve '/api' to '/C:/api'; read the raw path on a fake origin.
     const url = new URL(raw.replace(/^file:\/\/\/[A-Za-z]:/, ''), 'http://demo.local')
     const path = url.pathname.replace(/^\/[A-Za-z]:/, '')
-    // /api/live is the THN Worker's real figures (Cloudflare demo), never faked.
-    if (!path.startsWith('/api/') || path === '/api/live') return realFetch(input, init)
+    // /api/live (real figures) and /api/ask (Copilot on Workers AI) are the THN Worker's, never faked.
+    if (!path.startsWith('/api/') || path === '/api/live' || path === '/api/ask') return realFetch(input, init)
     const method = (init.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
     let body: any = undefined
     if (typeof init.body === 'string') { try { body = JSON.parse(init.body) } catch { body = init.body } }

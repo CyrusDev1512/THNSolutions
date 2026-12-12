@@ -22,3 +22,5 @@ CREATE TABLE IF NOT EXISTS code_ref (team_id TEXT, code TEXT, person_id TEXT, PR
 CREATE TABLE IF NOT EXISTS code_fix (team_id TEXT, wrong TEXT, "right" TEXT, PRIMARY KEY (team_id, wrong));
 CREATE TABLE IF NOT EXISTS team_rate (team_id TEXT, month TEXT, rate REAL, usd_rate REAL, PRIMARY KEY (team_id, month));
 CREATE TABLE IF NOT EXISTS pos_shop (team_id TEXT, shop_id TEXT PRIMARY KEY, currency TEXT, counts_from TEXT);
+-- The invented name of every Team, person, ad account and POS shop: the only names /api/live gives out (make_alias.py fills it).
+CREATE TABLE IF NOT EXISTS alias (kind TEXT, id TEXT, name TEXT, code TEXT, extra TEXT, PRIMARY KEY (kind, id));

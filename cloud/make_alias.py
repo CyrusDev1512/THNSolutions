@@ -54,7 +54,7 @@ def digits(real, n):
 def main():
     teams, people, accounts, shops = q('''SELECT id, code FROM team ORDER BY code;
         SELECT p.id, p.team_id, p.name, COALESCE(p.ads_code, '') code,
-          (SELECT COALESCE(SUM(value_vnd), 0) FROM pos_order o WHERE o.person_id = p.id AND o.counted = 1) + (SELECT COALESCE(SUM(spend_vnd), 0) FROM cost_day c WHERE c.person_id = p.id) busy FROM person p;
+          COALESCE(o.v, 0) + COALESCE(c.v, 0) busy FROM person p LEFT JOIN (SELECT person_id, SUM(value_vnd) v FROM pos_order WHERE counted = 1 GROUP BY 1) o ON o.person_id = p.id LEFT JOIN (SELECT person_id, SUM(spend_vnd) v FROM cost_day GROUP BY 1) c ON c.person_id = p.id;
         SELECT platform, account_id, team_id FROM account ORDER BY platform, account_id;
         SELECT shop_id, team_id FROM pos_shop ORDER BY shop_id''')
     old = q('SELECT kind, id, name, code, extra FROM alias', must=False)  # None on the first run: the table is not there yet

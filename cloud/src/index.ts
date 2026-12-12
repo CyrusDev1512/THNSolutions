@@ -2,10 +2,13 @@
 // Báo cáo chi phí + Copilot, and three cron lanes that read Facebook, Google and POS Pancake (read-only) into D1.
 import { adsTick, liveJson, posTick, publishTick } from './tick'
 import { sleep } from './util'
+import { kiem } from './kiem'
+import { ask } from './ask'
 
 export interface Env {
   DB: D1Database
   ASSETS: Fetcher
+  AI?: Ai                      // Workers AI: THN Copilot (/api/ask)
   // Secrets (wrangler secret put …), never in the page or in Git.
   FB_TOKENS: string            // JSON: { "<team id>": ["token1", "token2", …] }
   GOOGLE_CREDS: string         // JSON: { "<team id>": { mcc, key } }
@@ -59,9 +62,19 @@ export default {
       }
       return json(out)
     }
+    // Proof for the demo video (kiem.ps1 on any machine): the script holds no secret; /api/kiem asks for the access code.
+    if (url.pathname === '/kiem.ps1') {
+      const r = await env.ASSETS.fetch(new Request(new URL('/kiem.ps1', url), req))
+      return new Response(r.body, { status: r.status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } })
+    }
+    if (url.pathname === '/api/kiem') {
+      if (env.OPEN !== '1' && (!env.ACCESS_CODE || !same(req.headers.get('x-access-code') ?? '', env.ACCESS_CODE))) { await sleep(1500); return json({ error: 'unauthorized' }, 401) }
+      return kiem(req, env, url).catch(e => json({ error: String((e as Error).message).slice(0, 60) }, 500))
+    }
     const stop = await gate(req, env, url)
     if (stop) return stop
     if (url.pathname === '/api/live') return json(await liveJson(env))
+    if (url.pathname === '/api/ask') return ask(req, env)
     if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404)
     return env.ASSETS.fetch(req)
   },

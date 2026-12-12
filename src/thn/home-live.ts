@@ -36,9 +36,16 @@ export function stats() {
   return s
 }
 
-/** The four things that need the owner, from the figures themselves (the demo has no approval requests). */
+const NAME = { facebook: 'Facebook Ads', google: 'Google Ads' }
+const since = iso => { const d = new Date(new Date(iso).getTime() + 7 * 3600e3).toISOString(); return `${d.slice(11, 16)} ${d.slice(8, 10)}/${d.slice(5, 7)}` }
+/** Sources the Worker says are failing (alert.ts): [title, detail]. */
+export const sourceAlerts = () => (LIVE.alerts ?? []).map(a => a.source === 'pos'
+  ? [`POS ${a.name} chậm ${a.behind >= 7200 ? Math.round(a.behind / 3600) + ' giờ' : Math.round(a.behind / 60) + ' phút'}`, 'Chưa đọc được đơn mới']
+  : [`${NAME[a.source] ?? a.source}: ${a.failed}/${a.of} tài khoản không đọc được`, `${a.err ? a.err + ' · ' : ''}từ ${since(a.since)}`])
+
+/** The things that need the owner, from the figures themselves (the demo has no approval requests). */
 export function liveTodo({ hot, hotPct, limit, fmt, tr }) {
-  const s = stats(), out = []
+  const s = stats(), out = sourceAlerts().map(([t, d]) => ({ tone: 'bad', ic: 'alert', t, s: d, btn: ['Xem', 'ask:Kết nối có lỗi gì?'] }))
   if (hot && hotPct >= limit) out.push({ tone: 'bad', ic: 'alert', t: `${hot.name} · %CPQC ${String(hotPct).replace('.', ',')}%`, s: `Cao nhất tháng này · ngưỡng ${limit}%`, btn: ['Xem', 'goto:cost'] })
   if (s.unkOrders) out.push({ tone: 'warn', ic: 'box', t: `${fmt(s.unkOrders)} đơn chưa nhận diện`, s: `${tr(s.unkValue)} doanh số chưa có người`, btn: ['Xem', 'goto:cost'] })
   if (s.unkCost) out.push({ tone: 'warn', ic: 'alert', t: `${tr(s.unkCost)} chi phí chưa nhận diện`, s: 'Campaign không mang mã Ads', btn: ['Xem', 'goto:cost'] })
@@ -85,7 +92,7 @@ export function liveHome({ fmt, tr, pct, rt, flagged, limit }) {
 export function liveAnswer(f, { fmt, tr, pct, rt, T, left }) {
   const s = stats(), cost = ['Mở chi phí', 'goto:cost']
   if (/tom tat|tinh hinh|sang nay|hom nay the nao/.test(f)) return { html: `<ul><li>Tháng 12: doanh số <b>${tr(T.s)}</b>, chi phí <b>${tr(T.c)}</b>, %CPQC <b>${pct(rt(T.c, T.s))}%</b></li><li>POS hôm nay <b>${fmt(s.came)} đơn</b>: ${fmt(s.orders)} đã tính (<b>${tr(s.value)}</b>), ${fmt(s.wait)} chờ đặt giá, ${fmt(s.cancel)} đã huỷ</li><li>Chi phí quảng cáo hôm nay <b>${tr(s.fbToday + s.ggToday)}</b></li><li><b>${left} việc</b> cần anh</li></ul>`, acts: [['Việc cần tôi', 'ask:Việc cần tôi'], cost] }
-  if (/ket noi|token|loi|api|dong bo/.test(f)) return { html: `<ul><li>Facebook: <b>${s.fb} tài khoản</b>, ${s.fbOn} có chi phí tháng này</li><li>Google: <b>${s.gg} tài khoản</b>, ${s.ggOn} có chi phí tháng này</li><li>POS: đang đọc, hôm nay ${fmt(s.came)} đơn</li><li>Page bán hàng: chưa nối</li></ul>${s.at ? `Số lúc ${s.at}` : ''}`, acts: [cost] }
+  if (/ket noi|token|loi|api|dong bo/.test(f)) return { html: `<ul>${sourceAlerts().map(([t, d]) => `<li><b>${t}</b> · ${d}</li>`).join('')}<li>Facebook: <b>${s.fb} tài khoản</b>, ${s.fbOn} có chi phí tháng này</li><li>Google: <b>${s.gg} tài khoản</b>, ${s.ggOn} có chi phí tháng này</li><li>POS: đang đọc, hôm nay ${fmt(s.came)} đơn</li><li>Page bán hàng: chưa nối</li></ul>${s.at ? `Số lúc ${s.at}` : ''}`, acts: [cost] }
   if (!/cpqc|chi phi|quang cao|ads/.test(f) && /don|huy|giao/.test(f)) return { html: `<ul><li>POS hôm nay: <b>${fmt(s.came)} đơn</b></li>${`<li><b>${fmt(s.orders)}</b> đã tính · <b>${tr(s.value)}</b></li><li><b>${fmt(s.wait)}</b> chờ đặt giá</li><li><b>${fmt(s.cancel)}</b> đã huỷ</li>`}<li><b>${fmt(s.held)}</b> có người chạy</li></ul>`, acts: [cost] }
   return null
 }

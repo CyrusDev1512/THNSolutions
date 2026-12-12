@@ -4,8 +4,9 @@
 // they offer no button that would have to write somewhere. The six other screens have no real source here and stay sample screens.
 import { LIVE } from './source'
 import { srcMark, srcOff } from './more-logos'
+import { MK_KINDS, mkRow, mkOffLine, mkMount, mkLine } from './market'
 
-const SAMPLE = ['feed', 'requests', 'calendar', 'task', 'notes', 'rewards']
+const SAMPLE = ['feed', 'requests', 'leave', 'attend', 'calendar', 'task', 'docs', 'notes', 'rewards']
 const LIMIT = 30, DAYS = 11
 const vn = d => new Date(d.getTime() + 7 * 3600e3)
 const utc = s => new Date(/Z$|[+-]\d\d:\d\d$/.test(s) ? s : s.slice(0, 19) + 'Z')
@@ -155,16 +156,17 @@ export function mountMoreLive({ R, $, $$, say, icon, fmt, pct, ini, fold, APPS, 
     if (shops.length) { const at = posAt(T), slow = at && at.lag > 20
       list.push({ k: 'pos', name: 'POS Pancake', sub: 'Chỉ đọc', unit: 'shop', every: 'đọc mỗi phút', last: at ? 'tới ' + hm(at.iso) : '—', items: shops.map(s => ({ n: s[0], id: '', who: '', note: +s[2] ? `đã đọc tới ${hm(new Date(+s[2] * 1000).toISOString())}` : 'chưa đọc lần nào', bad: false })),
         st: slow ? 'warn' : 'ok', why: slow ? `Chậm ${at.lag} phút · tới ${hm(at.iso)}` : '' }) }
+    for (const k of MK_KINDS) { const r = mkRow(k, T, LIVE.people.find(p => p.team_uuid === T)?.name); if (r) list.push(r) }
     return list.sort((a, b) => 'bad warn ok'.split(' ').indexOf(a.st) - 'bad warn ok'.split(' ').indexOf(b.st))
   }
   function connect() {
     const t = team(T), list = sources(), bad = list.filter(s => s.st === 'bad'), warn = list.filter(s => s.st === 'warn')
     const count = u => list.filter(s => s.unit === u).reduce((a, s) => a + s.items.length, 0)
     // What this build does not read for the Team: shown as it is, not hidden.
-    const off = srcOff([...['fb', 'gg', 'pos'].filter(k => !list.some(s => s.k === k)).map(k => ({ fb: 'facebook', gg: 'google', pos: 'pos' }[k])), 'webcake', 'ladipage', 'shopee', 'tiktok', 'sheet'], 'Chưa nối')
+    const off = mkOffLine(srcOff([...['fb', 'gg', 'pos'].filter(k => !list.some(s => s.k === k)).map(k => ({ fb: 'facebook', gg: 'google', pos: 'pos' }[k])), 'webcake', 'ladipage', 'sheet'], 'Chưa nối'), T)
     const rows = list.map(s => { const on = cnOpen === s.k
-      return `<div class="cn-row cn-line ${s.st}"><button class="cn-src" data-lv="cnopen:${s.k}" aria-expanded="${on}">${srcMark({ fb: 'facebook', gg: 'google', pos: 'pos' }[s.k])}<span><b>${s.name}</b><small>${s.sub} · ${s.items.length} ${s.unit}</small></span><svg class="i sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-        <span class="cn-pipe" aria-hidden="true"><i></i>${s.st === 'bad' ? '<u></u>' : ''}</span><span class="cn-read"><b>${s.st === 'bad' ? 'Lỗi lúc ' : ''}<span class="mono">${s.last}</span></b><small>${s.every}</small></span><span class="cn-act"></span></div>`
+      return `<div class="cn-row cn-line ${s.st} ${s.busy ? 'busy' : ''}"><button class="cn-src" data-lv="cnopen:${s.k}" aria-expanded="${on}">${srcMark({ fb: 'facebook', gg: 'google', pos: 'pos' }[s.k] ?? s.kind)}<span><b>${s.name}</b><small>${s.sub} · ${s.items.length} ${s.unit}</small></span><svg class="i sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <span class="cn-pipe" aria-hidden="true"><i></i>${s.st === 'bad' ? '<u></u>' : ''}</span><span class="cn-read"><b>${s.st === 'bad' ? 'Lỗi lúc ' : ''}<span class="mono">${s.last}</span></b><small>${s.every}</small></span><span class="cn-act">${s.act ?? ''}</span></div>`
         + (s.why ? `<p class="cn-why ${s.st}">${s.why}</p>` : '')
         + (on ? `<div class="cn-items">${s.items.map(i => `<div class="cn-item"><b>${esc(i.n)}</b><span class="mono">${esc(i.id)}</span><span>${esc(i.who)}</span><span class="nt ${i.bad ? 'bad' : ''}">${i.note}</span></div>`).join('')}</div>` : '') }).join('')
     $('#p-connect').innerHTML = say([[list.length, 'Nguồn'], [count('tài khoản'), 'Tài khoản'], [count('shop'), 'Shop'], bad.length ? [bad.length, 'Đang lỗi', 'bad'] : null, warn.length ? [warn.length, 'Cần xem', 'warn'] : null],
@@ -184,6 +186,7 @@ export function mountMoreLive({ R, $, $$, say, icon, fmt, pct, ini, fold, APPS, 
       report: S ? `%CPQC ${pct(C / S * 100)}%, ${over} người vượt ngưỡng` : 'Chưa có doanh số tháng này',
       ads: `${acc.length} tài khoản, ${acc.filter(a => a.today > 0).length} có chi phí hôm nay`,
       orders: `${fmt(k.all)} đơn hôm nay, ${fmt(un)} chưa có người giữ`,
+      recon: mkLine(),
       connect: ['Facebook, Google, POS', off ? `${off} Google tắt` : '', posAt()?.lag > 20 ? `POS chậm ${posAt().lag} phút` : ''].filter(Boolean).join(' · '),
     }
     for (const g of APPS) for (const a of g[2]) a[2] = line[a[0]] ?? 'Mẫu'
@@ -209,6 +212,7 @@ export function mountMoreLive({ R, $, $$, say, icon, fmt, pct, ini, fold, APPS, 
     if (k === 'cnopen') { cnOpen = cnOpen === v ? '' : v; return connect() }
     if (k === 'cnmore') { cnMore = !cnMore; return connect() }
   })
+  mkMount(R, { team: () => T, teams: () => LIVE.teams.map(t => t.uuid), people: () => LIVE.people.filter(p => p.team_uuid === T).map(p => p.name), redraw: () => connect() })
   for (const id of SAMPLE) $('#p-' + id).classList.add('sample')
   $('#bp').classList.add('live')
   render()

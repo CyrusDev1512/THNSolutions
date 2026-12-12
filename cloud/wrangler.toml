@@ -1,4 +1,4 @@
-name = "thn-demo"
+name = "thn-automation"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
@@ -22,3 +22,7 @@ crons = [
   "*/2 * * * *",  # ads: a few Facebook / Google accounts of the hour's cycle
   "*/10 * * * *", # publish: build /api/live
 ]
+
+[ai]
+binding = "AI" # THN Copilot (src/ask.ts), Workers AI free allocation
+remote = true  # wrangler dev also calls the real model

@@ -7,3 +7,7 @@ secrets/
 .dev.vars
 .gate-test
 .backup-*/
+
+# Kho: the page is in git, its figures are not
+public/kho/data/
+.test/
