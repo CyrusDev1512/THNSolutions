@@ -6,7 +6,8 @@
 import { type Alert, errorKind, nextAlert } from './alert'
 import { costStmts } from './cost'
 import { fbRows } from './facebook'
-import { accessToken, gaRows } from './google'
+import { accessToken, credOf, gaRows } from './google'
+import { keysOf } from './keys'
 import type { Env } from './index'
 import { ordersStmt, posPage } from './pos'
 import { posWalk, type Win } from './poswalk'
@@ -30,7 +31,7 @@ export async function adsTick(env: Env, range?: { from: string; to?: string }) {
   else if (cy.step === 'done') return { lane: 'ads', idle: true, used: c.used }
 
   const platform = cy.step as 'facebook' | 'google'
-  const [accounts] = await load(c, [db.prepare('SELECT account_id, team_id, person_id, currency, login FROM account WHERE platform = ? ORDER BY account_id').bind(platform)])
+  const [accounts] = await load(c, [db.prepare('SELECT account_id, team_id, person_id, currency, login FROM account WHERE platform = ? AND COALESCE(off, 0) = 0 ORDER BY account_id').bind(platform)])
   const slice = accounts.slice(cy.k, cy.k + (platform === 'facebook' ? FB_PER_TICK : GG_PER_TICK))
   const stmts: D1PreparedStatement[] = []
   let rows = 0, failed = 0, err = ''
@@ -40,13 +41,13 @@ export async function adsTick(env: Env, range?: { from: string; to?: string }) {
     catch (e) { failed++; err = errorKind(String((e as Error).message)); stmts.push(logStmt(c, platform, a.account_id, 0, false, String((e as Error).message))) }
   }))
   if (platform === 'facebook') {
-    const tokens: Record<string, string[]> = JSON.parse(env.FB_TOKENS || '{}')
+    const tokens = (await keysOf(env)).fb
     await each(a => fbRows(c, tokens[a.team_id] ?? [], a, cy!.from, cy!.to))
   } else {
-    const creds: Record<string, { mcc: string; key: any; developer?: string }> = JSON.parse(env.GOOGLE_CREDS || '{}')
+    const creds = (await keysOf(env)).google
     const tokens = new Map<string, Promise<string>>() // one sign-in per Team and tick
     await each(a => {
-      const cr = creds[a.team_id]
+      const cr = credOf(creds, a.team_id)
       if (!cr) throw new Error('no key')
       if (!tokens.has(a.team_id)) tokens.set(a.team_id, accessToken(c, cr.key))
       return tokens.get(a.team_id)!.then(t => gaRows(c, t, String(a.login || cr.mcc), a, cy!.from, cy!.to, cr.developer))
@@ -76,7 +77,7 @@ export async function posTick(env: Env, lane = 0, size = Number(env.POS_PAGE) ||
   const c = newCtx(env), db = env.DB
   const [shops, st] = await load(c, [db.prepare('SELECT team_id, shop_id, currency FROM pos_shop ORDER BY shop_id'), db.prepare("SELECT key, value FROM state WHERE key LIKE 'pos%'")])
   const S = new Map<string, string>(st.map(r => [r.key, r.value]))
-  const keys: { shop_id: string; api_key: string }[] = JSON.parse(env.POS_KEYS || '[]')
+  const keys = (await keysOf(env)).pos
   const now = Math.floor(Date.now() / 1000) - 30 // orders being written this second are read on the next tick
   const cursorOf = (id: string) => Number(S.get('pos:' + id)) || now - 3600
   const winOf = (id: string): Win => JSON.parse(S.get('posw:' + id) ?? '{}')
@@ -141,7 +142,7 @@ export async function publishTick(env: Env, full = false) {
     put(`SELECT 'live:teams', json_group_array(json_object('uuid', id, 'code', code, 'name', name, 'currency', cur, 'market', code)) FROM (
       SELECT t.id, COALESCE(a.code, 'NEW') code, COALESCE(a.name, 'Team mới') name, COALESCE(a.extra, 'VND') cur FROM team t LEFT JOIN alias a ON a.kind = 'team' AND a.id = t.id ORDER BY 3)`),
     put(`SELECT 'live:accounts', json_group_array(json_object('platform', platform, 'account_id', ${ACC_ID("platform || ':' || account_id", 'account_id')},
-      'name', COALESCE((SELECT name FROM alias WHERE kind = 'account' AND id = platform || ':' || account_id), 'Tài khoản mới'), 'team_uuid', team_id, 'employee_uuid', person_id, 'currency', 'VND')) FROM account`),
+      'name', COALESCE((SELECT name FROM alias WHERE kind = 'account' AND id = platform || ':' || account_id), 'Tài khoản mới'), 'team_uuid', team_id, 'employee_uuid', person_id, 'currency', 'VND')) FROM account WHERE COALESCE(off, 0) = 0`),
     // Cost or orders no person holds go to one "Chưa nhận diện" line per Team, so totals still add up.
     put(`SELECT 'live:people', json_group_array(json(j)) FROM (
       SELECT j FROM (SELECT json_object('uuid', p.id, 'name', COALESCE(a.name, 'Nhân sự mới'), 'team_uuid', p.team_id, 'ads_code', NULLIF(a.code, ''), 'code', NULLIF(a.code, ''), 'title', p.title, 'rank', 'staff') j
@@ -172,6 +173,20 @@ export async function publishTick(env: Env, full = false) {
       UNION ALL
       SELECT json_object('source', 'pos', 'name', COALESCE((SELECT name FROM alias WHERE kind = 'shop' AND id = s.shop_id), 'Shop'), 'behind', ?1 - CAST(k.value AS INTEGER))
         FROM pos_shop s JOIN state k ON k.key = 'pos:' || s.shop_id WHERE ?1 - CAST(k.value AS INTEGER) > ${POS_LATE})`, Math.floor(Date.now() / 1000)),
+    // Cấu hình kết nối: every enabled Webcake/LadiPage page under its invented host (alias kind 'page'), with today's
+    // orders matched by the order's link (page.key; a host only one page has also matches its other paths).
+    put(`SELECT 'live:pages', json_group_array(json_array(p.platform, COALESCE(a.code, 'page-' || substr(p.page_id, 1, 6)), p.team_id, p.person_id,
+        COALESCE(s.n, 0), COALESCE(s.v, 0), COALESCE(s.last, p.last_received_at), COALESCE(a.name, 'Page'))) FROM page p
+      LEFT JOIN alias a ON a.kind = 'page' AND a.id = p.page_id
+      LEFT JOIN (
+        WITH ph AS (SELECT MIN(page_id) page_id, team_id, key, substr(key, 1, instr(key || '/', '/') - 1) host FROM page WHERE key IS NOT NULL GROUP BY team_id, key),
+          one AS (SELECT team_id, host FROM ph GROUP BY team_id, host HAVING count(*) = 1),
+          o AS (SELECT team_id t, page_key k, substr(page_key, 1, instr(page_key || '/', '/') - 1) h, counted, value_vnd, created_at FROM pos_order WHERE date >= ?1 AND page_key IS NOT NULL),
+          m AS (SELECT ph.page_id, o.counted, o.value_vnd, o.created_at FROM o JOIN ph ON ph.team_id = o.t AND ph.key = o.k
+            UNION ALL SELECT ph.page_id, o.counted, o.value_vnd, o.created_at FROM o JOIN one ON one.team_id = o.t AND one.host = o.h JOIN ph ON ph.team_id = o.t AND ph.host = o.h
+              WHERE NOT EXISTS (SELECT 1 FROM ph x WHERE x.team_id = o.t AND x.key = o.k))
+        SELECT page_id, sum(counted = 1) n, CAST(ROUND(sum(CASE WHEN counted = 1 THEN value_vnd ELSE 0 END) * 0.9) AS INTEGER) v, max(created_at) last FROM m GROUP BY page_id) s ON s.page_id = p.page_id
+      WHERE p.enabled`, ymd(new Date())), // ADR-0075: revenue shows 90%
     setState(c, 'live:at', c.now))
   const res = await db.batch(stmts); c.used++
   return { lane: 'publish', old, matched: res[0].meta.changes, used: c.used }
@@ -183,5 +198,5 @@ export async function liveJson(env: Env): Promise<string> {
   const read = async () => new Map<string, string>((await env.DB.prepare("SELECT key, value FROM state WHERE key LIKE 'live:%'").all<{ key: string; value: string }>()).results.map(r => [r.key.slice(5), r.value]))
   let m = await read()
   if (!m.has('at')) { await publishTick(env, true); m = await read() }
-  return `{"teams":${m.get('teams') ?? '[]'},"people":${m.get('people') ?? '[]'},"accounts":${m.get('accounts') ?? '[]'},"days":${join(m.get('days_old'), m.get('days_new'))},"acc_days":${join(m.get('acc_old'), m.get('acc_new'))},"intake":${m.get('intake') ?? '[]'},"orders":${m.get('orders') ?? '[]'},"sources":${m.get('sources') ?? 'null'},"alerts":${m.get('alerts') ?? '[]'},"synced_at":${JSON.stringify(m.get('at') ?? '')}}`
+  return `{"teams":${m.get('teams') ?? '[]'},"people":${m.get('people') ?? '[]'},"accounts":${m.get('accounts') ?? '[]'},"days":${join(m.get('days_old'), m.get('days_new'))},"acc_days":${join(m.get('acc_old'), m.get('acc_new'))},"intake":${m.get('intake') ?? '[]'},"orders":${m.get('orders') ?? '[]'},"sources":${m.get('sources') ?? 'null'},"alerts":${m.get('alerts') ?? '[]'},"pages":${m.get('pages') ?? '[]'},"synced_at":${JSON.stringify(m.get('at') ?? '')}}`
 }

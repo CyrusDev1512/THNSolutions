@@ -58,6 +58,17 @@ export function orderOwner(order: any, refs: Refs, fields = noteFields(order.not
   return [code, code ? refs.codes.get(code) ?? null : null]
 }
 
+/** The page an order came from: host (no www) + path, lower case, no query or trailing slash, as page.key holds it
+ * (make_backup_seed.py writes page.key the same way). Null when the order names no link. */
+export function pageKey(link: unknown): string | null {
+  const s = String(link ?? '').trim()
+  if (!s) return null
+  try {
+    const u = new URL(/^https?:\/\//i.test(s) ? s : 'https://' + s)
+    return (u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/+$/, '')).toLowerCase() || null
+  } catch { return null }
+}
+
 /** ADR-0133: the campaign id the order's link names (Google gad_campaignid, Facebook campaign_id / utm_id / a numeric
  * utm_campaign). Matched later against the Team's own campaigns read from Facebook and Google. */
 export function campaignRef(order: any, fields = noteFields(order.note)): string | null {
