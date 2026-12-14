@@ -15,7 +15,7 @@ export const MK_KINDS = Object.keys(MK)
 
 // { conn: { 'shopee:<team>': { who, at } | { off: 1 } }, on: { shopee: bool, tiktok: bool } }; no entry = connected.
 const get = () => { try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); s.conn ??= {}; return s } catch { return { conn: {} } } }
-const dayStart = () => { const t = Date.now() + 7 * 3600e3; return t - t % 86400e3 - 7 * 3600e3 }
+export const dayStart = () => { const t = Date.now() + 7 * 3600e3; return t - t % 86400e3 - 7 * 3600e3 }
 const put = s => { try { localStorage.setItem(KEY, JSON.stringify(s)) } catch {} }
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 const nf = n => n.toLocaleString('vi-VN')
@@ -23,7 +23,7 @@ const hm = d => d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digi
 const FIRST_MS = 6000
 
 /** What a connected shop shows for today; samples until the platform app exists. */
-function mkRead(k, at) {
+export function mkRead(k, at) {
   const m = MK[k], now = new Date(), vn = new Date(now.getTime() + 7 * 3600e3)
   const frac = (vn.getUTCHours() * 60 + vn.getUTCMinutes()) / 1440, day = vn.getUTCDate()
   const orders = Math.max(1, Math.round(m.base * frac * (0.92 + ((day * 37 + k.length * 11) % 17) / 100)))

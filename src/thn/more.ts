@@ -8,8 +8,8 @@ import { cubeSvg } from './cube'
 import { LIVE } from './source'
 import { mountMoreLive } from './more-live'
 import { mountErpMore } from './more-erp'
-import { srcMark, srcOff } from './more-logos'
-import { MK_KINDS, mkRow, mkOffLine, mkMount, mkLine } from './market'
+import { mkMount, mkLine } from './market'
+import { mountConn } from './conn'
 
 export const HOST = Object.assign(document.createElement('div'), { className: 'bp-host' })
 const R = HOST.attachShadow({ mode: 'open' })
@@ -375,7 +375,6 @@ renderRequests(); renderNotes()
 /* ADD:B js */
 const rwIc = (d, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
 const RW_STAR = 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.8z'
-const RW_CHEV = 'M6 9l6 6 6-6'
 const adTr = n => (n / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' triệu'
 
 /* ── Đổi thưởng ── */
@@ -464,57 +463,9 @@ function renderAds() {
     </div>`
 }
 
-/* ── Cấu hình kết nối ── */
-const CN_PROD = ['serum-a1', 'collagen-c', 'kem-s50', 'tra-t7', 'dau-goi-h', 'massage-m3']
-// Trouble per Team and source; everything else flows.
-const cnSt = {
-  'Việt Nam': { ladi: { st: 'bad', last: '08:12', why: 'Webhook im từ 08:12 · 0 đơn, mọi hôm 9 đơn' }, fb2: { st: 'warn', why: 'Token hết hạn 14/12 · còn 3 ngày' } },
-  'Thái Lan': { fb1: { st: 'warn', why: 'Token hết hạn 17/12 · còn 6 ngày' } },
-}
-let cnTeam = 'Việt Nam', cnOpen = '', cnBusy = '', cnQ = '', cnMore = false
-function cnSources() {
-  const [pre, people] = AD_TEAMS[cnTeam], acc = AD_ACC[cnTeam], fb = acc.filter(a => a.pf === 'FB'), gg = acc.filter(a => a.pf === 'GG'), cut = Math.ceil(fb.length * .6), s = pre.charCodeAt(0) + pre.charCodeAt(1)
-  const tail = k => Array.from({ length: 4 }, (_, i) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(adR(s + k * 7 + i) * 32)]).join('')
-  const ads = a => ({ n: a.name, id: a.id, who: a.who || 'Chưa có người giữ', note: a.st === 'blind' ? 'không thấy từ 09:00' : 'đọc lúc 10:30', bad: a.st === 'blind' })
-  const pages = (host, n, off) => Array.from({ length: n }, (_, i) => ({ n: `${CN_PROD[(i + off + s) % 6]}-${i + 1}.${host}`, id: '', who: people[(i + off) % people.length][0], note: i === n - 1 && n > 3 ? 'chưa có đơn 2 ngày' : `${3 + Math.floor(adR(s + i + off) * 11)} đơn hôm nay` }))
-  const list = [
-    { k: 'fb1', name: 'Facebook Ads', sub: `Token 1 · •••• ${tail(1)}`, unit: 'tài khoản', every: 'đọc 30 phút một lần', last: '10:30', items: fb.slice(0, cut).map(ads) },
-    { k: 'fb2', name: 'Facebook Ads', sub: `Token 2 · •••• ${tail(2)}`, unit: 'tài khoản', every: 'đọc 30 phút một lần', last: '10:30', items: fb.slice(cut).map(ads) },
-    { k: 'gg', name: 'Google Ads', sub: `MCC ${String(100 + s % 800)}-428-${String(1000 + s * 7 % 9000)}`, unit: 'tài khoản', every: 'đọc 30 phút một lần', last: '10:30', items: gg.map(ads) },
-    { k: 'pos', name: 'POS Pancake', sub: `Khóa 1 · •••• ${tail(3)}`, unit: 'shop', every: 'đọc mỗi phút', last: '10:41', items: [1, 2].map(i => ({ n: `Shop ${cnTeam} ${i}`, id: `shop ${String(4100000 + s * 131 * i).slice(0, 7)}`, who: people[0][0], note: `${9 + Math.floor(adR(s + i) * 14)} đơn hôm nay` })) },
-    { k: 'web', name: 'Webcake', sub: 'Webhook đơn', unit: 'page', every: 'đơn về là nhận ngay', last: '10:38', items: pages('webcake.me', 4, 0) },
-    { k: 'ladi', name: 'LadiPage', sub: 'Webhook đơn', unit: 'page', every: 'đơn về là nhận ngay', last: '10:36', items: pages('ladi.demo', 3, 1) },
-    { k: 'sheet', name: 'Sheet kế toán', sub: 'Chỉ đọc, để đối chiếu', unit: 'Sheet', every: 'đọc 10 phút một lần', last: '10:40', items: [{ n: 'Doanh số tháng 12', id: 'tab T12', who: 'Kế toán', note: 'khớp 296/298 đơn' }, { n: 'Danh sách đen', id: 'tab sdt', who: 'Kế toán', note: '14 số điện thoại' }] },
-  ]
-  for (const x of list) Object.assign(x, { st: 'ok' }, cnSt[cnTeam]?.[x.k])
-  for (const k of MK_KINDS) { const r = mkRow(k, cnTeam, AD_TEAMS[cnTeam][1][0][0]); if (r) list.push(r) }
-  if (cnSt[cnTeam]?.ladi?.st === 'bad') list.find(x => x.k === 'ladi').items.forEach(i => { i.note = '0 đơn từ 08:12'; i.bad = true })
-  return list.sort((a, b) => 'bad warn ok'.split(' ').indexOf(a.st) - 'bad warn ok'.split(' ').indexOf(b.st))
-}
-const CN_KIND = { fb1: 'facebook', fb2: 'facebook', gg: 'google', pos: 'pos', web: 'webcake', ladi: 'ladipage', sheet: 'sheet' }
-function cnMapHtml() {
-  const q = fold(cnQ.trim()), list = cnSources()
-  const hit = (s, i) => !q || fold(`${s.name} ${s.sub} ${i.n} ${i.id} ${i.who}`).includes(q)
-  const rows = list.map(s => { const items = s.items.filter(i => hit(s, i)); if (q && !items.length) return ''
-    const on = q ? true : cnOpen === s.k, busy = cnBusy === s.k || s.busy
-    return `<div class="cn-row cn-line ${s.st} ${busy ? 'busy' : ''}"><button class="cn-src" data-cn-open="${s.k}" aria-expanded="${on}">${srcMark(CN_KIND[s.k] ?? s.kind)}<span><b>${s.name}</b><small>${s.sub} · ${s.items.length} ${s.unit}</small></span>${rwIc(RW_CHEV, 'sm')}</button>
-      <span class="cn-pipe" aria-hidden="true"><i></i>${s.st === 'bad' ? '<u></u>' : ''}</span><span class="cn-read"><b>${s.st === 'bad' ? 'Tắc từ ' : ''}<span class="mono">${s.last}</span></b><small>${s.every}</small></span>
-      <span class="cn-act">${s.act ?? ''}${s.act ? '' : `<button class="btn sm ${s.st === 'bad' ? 'pri' : ''}" data-cn-check="${s.k}" ${busy ? 'disabled' : ''}>${busy ? 'Đang kiểm…' : 'Kiểm tra lại'}</button>`}</span></div>`
-      + (s.why ? `<p class="cn-why ${s.st}">${s.why}</p>` : '')
-      + (on ? `<div class="cn-items">${items.map(i => `<div class="cn-item"><b>${i.n}</b><span class="mono">${i.id}</span><span>${i.who}</span><span class="nt ${i.bad ? 'bad' : ''}">${i.note}</span></div>`).join('')}</div>` : '') }).join('')
-  return rows ? `<div class="ruler cn-map"><div class="cn-row r-head"><span>Nguồn</span><span class="cn-to">chảy về THN</span><span>Lần đọc gần nhất</span><span></span></div>${rows}<div class="cn-end"><span>Báo cáo, Đơn hàng và Copilot</span></div>${q ? '' : mkOffLine('', cnTeam)}</div>`
-    : `<div class="ruler"><p class="cn-none">Không thấy tài khoản, page hay nhân sự nào khớp "${cnQ.replace(/&/g, '&amp;').replace(/</g, '&lt;')}" trong Team ${cnTeam}.</p></div>`
-}
-function renderConnect() {
-  const list = cnSources(), bad = list.filter(s => s.st === 'bad'), warn = list.filter(s => s.st === 'warn'), first = bad[0] ?? warn[0]
-  const count = u => list.filter(s => s.unit === u).reduce((a, s) => a + s.items.length, 0)
-  $('#p-connect').innerHTML = say([[list.length, 'Nguồn'], bad.length ? [bad.length, 'Đang tắc', 'bad'] : null, warn.length ? [warn.length, 'Token sắp hết hạn', 'warn'] : null],
-      `${first ? `<button class="btn pri" data-cn-check="${first.k}" ${cnBusy ? 'disabled' : ''}>Kiểm tra lại ${first.name}${first.k.startsWith('fb') ? ' ' + first.sub.split(' · ')[0].toLowerCase() : ''}</button>` : ''}<button class="more" data-cn-more aria-expanded="${cnMore}">${count('tài khoản')} tài khoản, ${count('page')} page</button>`)
-    + `<div class="extra" ${cnMore ? '' : 'hidden'}><span><b>${count('tài khoản')}</b> tài khoản quảng cáo</span><span><b>${count('shop')}</b> shop POS</span><span><b>${count('page')}</b> page bán hàng</span><span><b>${count('Sheet')}</b> Sheet kế toán</span><span>Chỉ đọc</span></div>`
-    + `<div class="rep-bar"><div class="seg" role="group" aria-label="Team">${Object.keys(AD_TEAMS).map(t => `<button aria-pressed="${t === cnTeam}" data-cn-team="${t}">${t}</button>`).join('')}</div>
-        <label class="find" style="margin-left:auto">${icon('search', 'sm')}<input id="cnFind" value="${cnQ.replace(/"/g, '&quot;')}" placeholder="Tài khoản, ID, page, nhân sự" aria-label="Tìm trong Team đang mở" style="width:220px"></label></div>`
-    + `<div id="cnMap">${cnMapHtml()}</div>`
-}
+/* ── Cấu hình kết nối: conn.ts (Team → CPQC / Doanh số → platform → people and what they hold) ── */
+let CONN = null
+function renderConnect() { (CONN ??= mountConn({ R, $, AD_TEAMS, AD_ACC, adToday, adR, fold, ini, say })).draw() }
 
 R.addEventListener('click', e => {
   const t = e.target.closest('[data-rw-view],[data-rw-who],[data-rw-ok],[data-rw-no],[data-rw-get],[data-rw-more],[data-ad-team],[data-ad-pick],[data-ad-give],[data-ad-read],[data-ad-more],[data-ad-new],[data-ad-add],[data-ad-del],[data-cn-team],[data-cn-open],[data-cn-check],[data-cn-more]')
@@ -541,23 +492,13 @@ R.addEventListener('click', e => {
     else { AD_MAN[adTeam].push([note.replace(/&/g, '&amp;').replace(/</g, '&lt;'), adDraft.who || AD_TEAMS[adTeam][1][0][0], amt]); adManErr = ''; Object.assign(adDraft, { note: '', amt: '' }) }
     return renderAds() }
   if ('adDel' in d) { AD_MAN[adTeam].splice(+d.adDel, 1); return renderAds() }
-  if ('cnTeam' in d) { cnTeam = d.cnTeam; cnOpen = cnQ = ''; return renderConnect() }
-  if ('cnMore' in d) { cnMore = !cnMore; return renderConnect() }
-  if ('cnOpen' in d) { if (cnQ.trim()) return; cnOpen = cnOpen === d.cnOpen ? '' : d.cnOpen; return $('#cnMap').innerHTML = cnMapHtml() }
-  if ('cnCheck' in d) { const k = d.cnCheck, team = cnTeam; cnBusy = k; renderConnect()
-    return setTimeout(() => { const st = cnSt[team] ??= {}, cur = st[k]
-      st[k] = cur?.st === 'bad' ? { st: 'ok', last: '10:42', why: 'Thông lúc 10:42 · 3 đơn kẹt đã về' }
-        : cur?.st === 'warn' ? { ...cur, last: '10:42', why: `${cur.why.split(' · kiểm')[0]} · kiểm 10:42: còn đọc được` }
-        : { st: 'ok', last: '10:42', why: 'Kiểm 10:42 · đang chảy' }
-      cnBusy = ''; renderConnect(); $(`#cnMap [data-cn-check="${k}"]`)?.focus() }, 1100) }
 })
 R.addEventListener('input', e => {
-  if (e.target.id === 'cnFind') { cnQ = e.target.value; $('#cnMap').innerHTML = cnMapHtml() }
-  else if (e.target.dataset.adIn) adDraft[e.target.dataset.adIn] = e.target.value
+  if (e.target.dataset.adIn) adDraft[e.target.dataset.adIn] = e.target.value
 })
 R.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.adIn) $(e.target.dataset.adIn === 'id' ? '[data-ad-new]' : '[data-ad-add]').click() })
-mkMount(R, { team: () => cnTeam, teams: () => Object.keys(AD_TEAMS), people: () => AD_TEAMS[cnTeam][1].map(p => p[0]), redraw: () => renderConnect() })
 renderRewards(); renderAds(); renderConnect()
+mkMount(R, { team: () => CONN.team(), teams: () => CONN.teams(), people: () => CONN.people(), redraw: () => renderConnect() })
 /* END:B js */
 // The five screens drawn after the HR app (Xin nghỉ, Chấm công, Tài liệu, Quản lý Task, Lịch) live in more-erp.ts
 const ERP = mountErpMore({ R, $, $$, icon, ini, fold, TEAMS, show })
@@ -571,7 +512,7 @@ export const MORE = {
   /** A screen of the other product was asked for: the shell switches product (and calls product()). */
   set onNeed(f) { onNeed = f },
   /** The page read /api/live again. */
-  refresh() { LV?.refresh() },
+  refresh() { LV?.refresh(); CONN?.refresh() },
   get launching() { return BP.classList.contains('launching') },
   get tabs() { return open.length },
   set onLauncher(f) { onLauncher = f },
