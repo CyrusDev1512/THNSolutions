@@ -1,1 +1,17 @@
-{"name":"thn-cloud","private":true,"type":"module","scripts":{"dev":"wrangler dev --test-scheduled","deploy":"wrangler deploy"},"devDependencies":{"wrangler":"^4"},"allowScripts":{"workerd@1.20261207.1":true}}
+{
+  "name": "thn-cloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled",
+    "check": "node ../node_modules/typescript/bin/tsc -p .",
+    "test": "esbuild \"test/*.test.ts\" --bundle --platform=node --format=esm --outdir=.test --out-extension:.js=.mjs --log-level=warning && node --test \".test/*.mjs\"",
+    "deploy": "npm run check && npm test && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  },
+  "allowScripts": {
+    "workerd@1.20261207.1": true
+  }
+}

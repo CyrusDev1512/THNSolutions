@@ -7,7 +7,10 @@ import html from './more.html?raw'
 import { cubeSvg } from './cube'
 import { LIVE } from './source'
 import { mountMoreLive } from './more-live'
-import { srcMark, srcOff } from './more-logos'
+import { mountErpMore } from './more-erp'
+import { mkMount, mkLine } from './market'
+import { mountConn } from './conn'
+import { rn, rnDeep, LIVE_TEAMS, COUNT } from './names'
 
 export const HOST = Object.assign(document.createElement('div'), { className: 'bp-host' })
 const R = HOST.attachShadow({ mode: 'open' })
@@ -24,35 +27,47 @@ const ini = n => { const w = n.trim().split(/\s+/); return w.length > 1 ? w[0][0
 // The line at the top of a screen: figures, each with a short label ([value, label, tone]); buttons at the right.
 const say = (items, acts = '') => `<div class="say">${items.filter(Boolean).map(([v, l, tone = '']) => `<div class="k ${tone}"><b class="num">${v}</b><span>${l}</span></div>`).join('')}<div class="acts">${acts}</div></div>`
 
-/* ── Screens of "Mở rộng": [id, name, live line, drawn in this mockup?] ── */
+/* ── Screens of "Mở rộng": [id, name, live line, drawn in this mockup?]; each group belongs to one product (ERP or CRM) ── */
 const APPS = [
   ['Vận hành', 'Việc hằng ngày của công ty', [
     ['feed', 'Bảng tin', '2 tin mới, 1 thông báo đang ghim', 1],
-    ['people', 'Nhân sự', '22 người, 1 thử việc chờ duyệt', 1],
+    ['people', 'Nhân sự', `${COUNT.people} người, 1 thử việc chờ duyệt`, 1],
     ['requests', 'Yêu cầu chi tiết', '4 yêu cầu chờ anh', 1],
+    ['leave', 'Xin nghỉ', '3 đơn chờ duyệt', 1],
+    ['attend', 'Chấm công', '2 lần chấm cần duyệt', 1],
     ['calendar', 'Lịch', 'Hôm nay 4 lịch, gần nhất 10:30', 1],
     ['task', 'Quản lý Task', '18 đang mở, 3 chờ duyệt', 1],
+    ['docs', 'Tài liệu', '13 tài liệu, 5 thư mục', 1],
     ['notes', 'Ghi chú', '12 ghi chú, 2 được chia sẻ', 1],
     ['rewards', 'Đổi thưởng', '510 sao tháng này, 2 lượt đổi chờ duyệt', 1],
-  ]],
+  ], 'erp'],
   ['Bán hàng', 'Đơn, chi phí và kết nối', [
     ['report', 'Báo cáo chi phí', '%CPQC 27,6%, 1 người vượt ngưỡng', 1],
     ['ads', 'Quảng cáo', '48 tài khoản, 2 tài khoản cần xem', 1],
     ['orders', 'Quản lý đơn hàng', '171 đơn tháng này, 5 cần kiểm tra', 1],
     ['connect', 'Cấu hình kết nối', '7 nguồn mỗi Team, 1 nguồn đang tắc', 1],
-  ]],
+    ['recon', 'Đối soát sàn', mkLine(), location.protocol === 'file:' ? 0 : 1],
+  ], 'crm'],
 ]
 const NAME = Object.fromEntries(APPS.flatMap(g => g[2].map(a => [a[0], a[1]])))
-let open = [], active = ''
+const PROD_OF = Object.fromEntries(APPS.flatMap(g => g[2].map(a => [a[0], g[3]])))
+// The product on screen. Each product keeps its own strip of open screens.
+let prod = 'erp', open = [], active = '', onNeed = p => {}
+const STRIP = { erp: { open, active }, crm: { open: [], active: '' } }
+function product(p) {
+  if (p === prod) return
+  STRIP[prod] = { open, active }; prod = p; ({ open, active } = STRIP[p])
+  renderTabs(); if (BP.classList.contains('launching')) renderLauncher()
+}
 
 function renderLauncher() {
   let k = 0
-  $('#lGroups').innerHTML = APPS.map(([h, sub, items]) => `<div class="l-group"><h3>${h}<small>${sub}</small></h3><div class="cells">${items.map(([id, name, line, on]) =>
+  $('#lGroups').innerHTML = APPS.filter(g => g[3] === prod).map(([h, sub, items]) => `<div class="l-group"><h3>${h}<small>${sub}</small></h3><div class="cells">${items.map(([id, name, line, on]) =>
     `<button class="cell ${open.includes(id) ? 'open' : ''}" style="--k:${k++}" data-open="${id}" data-name="${fold(name)}" ${on ? '' : 'aria-disabled="true" tabindex="-1"'}><b>${name}</b><span><i></i>${line}</span>${icon('arrow')}</button>`).join('')}${'<div class="cell fill" aria-hidden="true" data-name=""></div>'.repeat((4 - items.length % 4) % 4)}</div></div>`).join('')
 }
 function launcher(on) {
   BP.classList.toggle('launching', on); onLauncher(on)
-  if (on) { renderLauncher(); $('#lFind').value = ''; filterCells(); setTimeout(() => $('#lFind').focus(), 60) }
+  if (on) { renderLauncher(); $('#lFind').value = ''; $('#lFind').placeholder = `Gõ tên màn, ví dụ: ${prod === 'erp' ? 'nhân sự' : 'quảng cáo'}`; filterCells(); setTimeout(() => $('#lFind').focus(), 60) }
 }
 function filterCells() {
   const q = fold($('#lFind').value.trim()); let hit = 0
@@ -65,17 +80,21 @@ function renderTabs() {
   $$('.page').forEach(p => p.hidden = p.id !== 'p-' + active); $('#empty').hidden = open.length > 0
   $('#card').classList.remove('on')
 }
-function show(id) { if (!open.includes(id)) open.push(id); active = id; renderTabs(); $('#stage').scrollTop = 0; if (LV) LV.shown(id); else if (id === 'report') requestAnimationFrame(() => requestAnimationFrame(drawRuler)) }
+// Đối soát sàn is its own page (/doi-soat/), loaded once into its tab; it asks for Cấu hình kết nối by message.
+function frame(id) { if (id === 'recon' && !$('#p-recon iframe')) $('#p-recon').innerHTML = '<iframe src="/doi-soat/?embed" title="Đối soát sàn"></iframe>' }
+addEventListener('message', e => { if (e.origin === location.origin && e.data?.thn === 'open' && NAME[e.data.id]) show(e.data.id) })
+addEventListener('thn:market', () => { for (const g of APPS) for (const a of g[2]) if (a[0] === 'recon') a[2] = mkLine(); if (BP.classList.contains('launching')) renderLauncher() })
+function show(id) { if (PROD_OF[id] !== prod) onNeed(PROD_OF[id]); if (!open.includes(id)) open.push(id); active = id; frame(id); renderTabs(); $('#stage').scrollTop = 0; if (LV) LV.shown(id); else if (id === 'report') requestAnimationFrame(() => requestAnimationFrame(drawRuler)) }
 function closeTab(id) { const i = open.indexOf(id); open.splice(i, 1); if (active === id) active = open[Math.max(0, i - 1)] ?? ''; renderTabs(); if (!open.length) launcher(true) }
 
 /* ── Bảng tin ── */
-const POSTS = [
+const POSTS = rnDeep([
   { day: 'Đang ghim', sub: 'Thông báo chính thức', official: 1, mine: 1, who: 'Trần Hoàng Nam', role: 'CEO · hôm qua 08:15', tag: ['act', 'pin', 'Chính thức'], title: 'Kế hoạch tháng 12/2026', body: 'Cả nhà mình chốt 3 mục tiêu chung cho tháng này:', goals: ['Doanh số toàn công ty tăng 15% so với tháng trước.', 'Giữ %CPQC dưới 28% ở mọi Team.', 'Mỗi Team ra tối thiểu 2 mã sản phẩm test mới.'], after: 'Leader cập nhật tiến độ vào Quản lý Task trước 17h thứ Sáu hằng tuần.', file: ['Ke-hoach-thang-12.pdf', '471 KB'], likes: 29, replies: [['Phan Hải Yến', 'Team Malaysia triển khai ngay ạ.'], ['Nguyễn Đức Long', 'Việt Nam đã chia mục tiêu cho từng bạn.'], ['Lý Bảo Ngọc', 'Thái Lan gửi kế hoạch test trong hôm nay.']] },
   { day: 'Hôm nay', sub: 'Thứ Sáu 11/12', mine: 1, who: 'Bùi Thanh Tâm', role: 'Team Việt Nam · 09:20', body: 'Mã M2 vừa qua mốc 500 đơn trong tuần. Cảm ơn cả Team đã trực tối ba hôm liền.', likes: 12, replies: [['Đỗ Khánh Vy', 'Tuần sau mình thử thêm 2 mẫu video mới.']] },
   { day: 'Hôm nay', sys: 1, who: 'THN Copilot', role: 'tự đăng · 08:00', body: 'Chào <b>Hoàng Gia Huy</b>, người mới của Team Việt Nam từ 24/11. Hôm nay là sinh nhật <b>Võ Thị Mai</b>.', likes: 18, replies: [] },
   { day: 'Hôm qua', sub: 'Thứ Năm 10/12', who: 'Đỗ Khánh Vy', role: 'Team Việt Nam · 16:40', body: 'Year End Party 27/12 đã có trên Lịch công ty. Mọi người xác nhận tham gia trước thứ Sáu tuần sau.', likes: 21, replies: [['Lê Thu Hà', 'Phòng Nhân sự đủ 5 người.']] },
   { day: 'Hôm qua', official: 1, who: 'Lê Thu Hà', role: 'Nhân sự · 10:05', tag: ['act', '', 'Chính thức'], body: 'Bảng công tuần 49 đã chốt. Ai thấy thiếu ngày thì báo Leader trước 12h thứ Hai.', likes: 9, replies: [] },
-]
+])
 let feedF = 'all', wished = false
 function renderFeed() {
   const list = POSTS.filter(p => feedF === 'all' || (feedF === 'official' ? p.official : p.mine)), days = [...new Set(list.map(p => p.day))]
@@ -86,25 +105,34 @@ function renderFeed() {
     ${p.replies.length ? `<ul class="replies">${p.replies.map(([n, t]) => `<li><b>${n}</b>${t}</li>`).join('')}</ul>` : ''}</article>`
   $('#p-feed').innerHTML = say([[1, 'Bài ghim'], [1, 'Sinh nhật hôm nay'], [1, 'Người mới']],
       `<button class="btn ${wished ? '' : 'pri'}" data-wish ${wished ? 'disabled' : ''}>${wished ? icon('check', 'sm') + 'Đã chúc mừng' : 'Chúc mừng Mai'}</button><div class="seg" role="group" aria-label="Lọc tin">${[['all', 'Tất cả'], ['official', 'Chính thức'], ['mine', 'Team của tôi']].map(([k, l]) => `<button aria-pressed="${feedF === k}" data-feedf="${k}">${l}</button>`).join('')}</div>`)
-    + `<div class="strip"><div><small>Sinh nhật hôm nay</small><b>Võ Thị Mai</b> · Team Việt Nam</div><div><small>15/12</small><b>Cao Minh Đức</b> · Team Thái Lan</div><div><small>23/12</small><b>Lâm Ngọc Trâm</b> · Team Việt Nam</div><div><small>Người mới</small><b>Hoàng Gia Huy</b> · vào 24/11</div></div>`
+    + rn(`<div class="strip"><div><small>Sinh nhật hôm nay</small><b>Võ Thị Mai</b> · Team Việt Nam</div><div><small>15/12</small><b>Cao Minh Đức</b> · Team Thái Lan</div><div><small>23/12</small><b>Lâm Ngọc Trâm</b> · Team Việt Nam</div><div><small>Người mới</small><b>Hoàng Gia Huy</b> · vào 24/11</div></div>`)
     + `<div class="feed">${days.map(d => { const ps = list.filter(p => p.day === d); return `<section class="day"><h3>${d}<small>${ps[0].sub ?? ''}</small></h3><div>${ps.map(post).join('')}</div></section>` }).join('') || '<p style="padding:40px 0">Chưa có tin nào ở mục này.</p>'}</div>`
     + `<form class="post-box" id="postBox" autocomplete="off"><input id="postText" placeholder="Viết cho cả công ty…" aria-label="Viết bài"><span class="to">Toàn công ty</span><button class="btn pri sm">${icon('send', 'xs')}Đăng</button></form>`
 }
 
 /* ── Nhân sự ── */
-const TEAMS = [
+const DEMO_TEAMS = [
   ['Việt Nam', [['Nguyễn Đức Long', 'Leader', 'LONG', 'THN004', '01/06/2022'], ['Võ Thị Mai', 'Ads Facebook', 'MAI01', 'THN005', '13/02/2023'], ['Đặng Quốc Bảo', 'Ads Google', 'BAO02', 'THN006', '04/09/2023'], ['Hoàng Gia Huy', 'Test', 'HUY03', 'THN007', '24/11/2026', 'trial'],
     ['Bùi Thanh Tâm', 'Ads Facebook', 'TAM', 'THN008', '15/08/2022'], ['Đỗ Khánh Vy', 'Ads TikTok', 'VY05', 'THN010', '20/05/2024'], ['Tạ Quỳnh Anh', 'Ads Facebook', 'ANH06', 'THN011', '02/01/2025'],
     ['Lê Thu Hà', 'Nhân sự', '', 'THN002', '12/01/2021'], ['Phạm Văn Hùng', 'Kế toán trưởng', '', 'THN003', '01/03/2021'], ['Lâm Ngọc Trâm', 'Kế toán', '', 'THN009', '19/10/2022'], ['Trần Thị Hoa', 'Thủ quỹ', '', 'THN021', '07/07/2023'], ['Nguyễn Minh Khôi', 'Trợ lý CEO', '', 'THN022', '11/11/2024']]],
   ['Thái Lan', [['Lý Bảo Ngọc', 'Leader', 'NGOC', 'THN012', '10/03/2022'], ['Ngô Phương Linh', 'Ads Facebook', 'LINH07', 'THN013', '18/07/2023'], ['Cao Minh Đức', 'Ads Google', 'DUC08', 'THN014', '05/11/2023'], ['Trịnh Hải Nam', 'Ads Facebook', 'NAM09', 'THN015', '22/04/2024'], ['Vũ Thu Hà', 'Test', 'HA10', 'THN016', '09/09/2025']]],
   ['Malaysia', [['Phan Hải Yến', 'Leader', 'YEN', 'THN017', '03/05/2022'], ['Đinh Quang Huy', 'Ads Facebook', 'QHUY11', 'THN018', '14/08/2023'], ['Mai Thanh Tùng', 'Ads Google', 'TUNG12', 'THN019', '27/02/2024'], ['Dương Mỹ Linh', 'Test', 'MLINH13', 'THN020', '16/06/2025']]],
 ]
+// On the Worker the Teams and people are the live ones (their invented names, as the CRM shows them): each sample row
+// stands for the live person at the same place (names.ts), so staff codes and the sample activity stay with them; extra
+// live people get new codes; office staff stay in Việt Nam; a sample Team the Worker has nobody for keeps its rows.
+const TEAMS = !LIVE_TEAMS.length ? DEMO_TEAMS : (() => { let n = 100; const out = []
+  for (const t of LIVE_TEAMS) { const demo = DEMO_TEAMS.find(([x]) => x === t.name)?.[1] ?? [], ads = demo.filter(r => r[2]), office = demo.filter(r => !r[2])
+    out.push([t.name, [...t.people.map((p, i) => ads[i] ? [p.name, ads[i][1], p.ads_code || ads[i][2], ...ads[i].slice(3)] : [p.name, 'Ads', p.ads_code || '', `THN${++n}`, '—']), ...ads.slice(t.people.length), ...office]]) }
+  for (const d of DEMO_TEAMS) if (!out.some(([x]) => x === d[0])) out.push(d)
+  return out })()
+const STAFF_N = TEAMS.reduce((a, [, ps]) => a + ps.length, 0) + 1
 let trialDone = false, peopleMore = false, picked = ''
 function renderPeople() {
   const row = (p, t, i) => `<button class="who ${i ? '' : 'lead'}" aria-pressed="${picked === p[3]}" data-who="${p[3]}" data-name="${fold(p[0])}"><span class="face">${ini(p[0])}</span><span><b>${p[0]}</b><small>${p[1]}${p[2] ? `<span class="mono">${p[2]}</span>` : ''}</small></span>${p[5] && !trialDone ? '<span class="tag warn">Thử việc</span>' : ''}</button>`
-  $('#p-people').innerHTML = say([[trialDone ? 22 : 21, 'Chính thức'], [16, 'Có mã Ads'], [trialDone ? 0 : 1, 'Thử việc chờ duyệt', trialDone ? '' : 'warn']],
-      `${trialDone ? '' : '<button class="btn pri" data-trial>Duyệt Hoàng Gia Huy</button>'}<label class="find">${icon('search', 'sm')}<input id="whoFind" placeholder="Tìm người" aria-label="Tìm người"></label><button class="more" data-pmore aria-expanded="${peopleMore}">22 người</button>`)
-    + `<div class="extra" ${peopleMore ? '' : 'hidden'}><span><b>${trialDone ? 22 : 21}</b> chính thức</span><span><b>${trialDone ? 0 : 1}</b> thử việc</span><span><b>3</b> Team</span><span><b>22</b> người đều có tài khoản</span><span><b>1</b> người vào trong 30 ngày</span></div>`
+  $('#p-people').innerHTML = say([[trialDone ? COUNT.people : COUNT.people - 1, 'Chính thức'], [COUNT.ads, 'Có mã Ads'], [trialDone ? 0 : 1, 'Thử việc chờ duyệt', trialDone ? '' : 'warn']],
+      `${trialDone ? '' : '<button class="btn pri" data-trial>Duyệt ' + rn('Hoàng Gia Huy') + '</button>'}<label class="find">${icon('search', 'sm')}<input id="whoFind" placeholder="Tìm người" aria-label="Tìm người"></label><button class="more" data-pmore aria-expanded="${peopleMore}">${COUNT.people} người</button>`)
+    + `<div class="extra" ${peopleMore ? '' : 'hidden'}><span><b>${trialDone ? COUNT.people : COUNT.people - 1}</b> chính thức</span><span><b>${trialDone ? 0 : 1}</b> thử việc</span><span><b>${COUNT.teams}</b> Team</span><span><b>${COUNT.people}</b> người đều có tài khoản</span><span><b>1</b> người vào trong 30 ngày</span></div>`
     + `<div class="org"><button class="ceo" data-who="THN001"><span class="face">TN</span><span><b>Trần Hoàng Nam</b><small>CEO</small></span></button><div class="stem"></div>
       <div class="teams">${TEAMS.map(([t, ps]) => `<section class="team"><h3>${t}<small>${ps.length} người</small></h3>${ps.map((p, i) => row(p, t, i)).join('')}</section>`).join('')}</div></div>`
 }
@@ -118,35 +146,12 @@ function showCard(code) {
   $('#card').classList.add('on'); $$('.who').forEach(w => w.setAttribute('aria-pressed', w.dataset.who === code))
 }
 
-/* ── Quản lý Task ── */
-const WAIT = [['Báo cáo hiệu quả mã M2 tuần 2', 'Nguyễn Đức Long', 'Hôm nay', 1], ['Test 3 mẫu landing page cho nồi chiên không dầu', 'Hoàng Gia Huy', 'Hôm nay', 1], ['Dịch landing page sang tiếng Thái', 'Lý Bảo Ngọc', 'Còn 1 ngày', 0]]
-const COLS = [['Hôm nay', 'Thứ Sáu 11/12'], ['Tuần này', 'tới Chủ nhật 13/12'], ['Tuần sau', '14/12 tới 20/12'], ['Sau đó', 'từ 21/12']]
-// [title, who, date, column, state (todo | doing | review), urgent]
-const GROUPS = [
-  ['Việc cá nhân', '2 việc', [['Duyệt ngân sách quảng cáo tháng 1/2027', 'Trần Hoàng Nam', '13/12', 1, 'todo', 1], ['Gặp đối tác kho vận Malaysia', 'Trần Hoàng Nam', '19/12', 2, 'todo']]],
-  ['Marketing Việt Nam', '9 việc · 8 người', [['Báo cáo hiệu quả mã M2 tuần 2', 'Nguyễn Đức Long', 'hôm nay', 0, 'review', 1], ['Test 3 mẫu landing page cho nồi chiên không dầu', 'Hoàng Gia Huy', 'hôm nay', 0, 'review'], ['Nhân ngân sách camp mã M2 thêm 30%', 'Võ Thị Mai', '12/12', 1, 'doing'], ['A/B test bảng so sánh giá trên landing', 'Tạ Quỳnh Anh', '15/12', 2, 'doing'], ['Làm lại thumbnail video máy massage', 'Võ Thị Mai', '16/12', 2, 'todo'], ['Nghiên cứu 10 sản phẩm tiềm năng mùa Tết', 'Hoàng Gia Huy', '17/12', 2, 'todo']]],
-  ['Thị trường quốc tế', '6 việc · 7 người', [['Đối soát COD Malaysia tháng 11', 'Phan Hải Yến', 'hôm nay', 0, 'doing'], ['Dịch landing page sang tiếng Thái', 'Lý Bảo Ngọc', '12/12', 1, 'review'], ['Chốt kế hoạch kinh doanh Q1/2027', 'Trần Hoàng Nam', '16/12', 2, 'doing', 1]]],
-  ['Văn phòng & Nhân sự', '5 việc · 5 người', [['Đăng tin tuyển 2 nhân sự Ads Facebook', 'Lê Thu Hà', '13/12', 1, 'doing'], ['Mua sắm quà Tết cho nhân sự', 'Trần Thị Hoa', '20/12', 2, 'todo'], ['Gia hạn hợp đồng thuê văn phòng 2027', 'Nguyễn Minh Khôi', '22/12', 3, 'doing', 1], ['Chuẩn bị Year End Party 27/12', 'Đỗ Khánh Vy', '25/12', 3, 'todo']]],
-]
-const okd = new Set(); let taskMore = false
-function renderTask() {
-  const left = WAIT.length - okd.size
-  const job = j => `<div class="job"><span class="st ${j[4]}" title="${{ todo: 'Cần làm', doing: 'Đang làm', review: 'Chờ duyệt' }[j[4]]}"></span><b>${j[0]}</b><small><span class="face" style="width:20px;height:20px;font-size:8.5px">${ini(j[1])}</span>${j[1].split(' ').slice(-2).join(' ')} · <span class="num ${j[5] ? 'hot' : ''}">${j[5] ? 'gấp · ' : ''}${j[2]}</span></small></div>`
-  $('#p-task').innerHTML = say([[4, 'Tới hạn hôm nay'], [left, 'Chờ duyệt', left ? 'warn' : '']],
-      `<button class="btn pri">${icon('plus', 'sm')}Tạo task</button><button class="more" data-tmore aria-expanded="${taskMore}">22 task</button>`)
-    + `<div class="extra" ${taskMore ? '' : 'hidden'}><span><b>5</b> cần làm</span><span><b>8</b> đang làm</span><span><b>${left}</b> chờ duyệt</span><span><b>${4 + okd.size}</b> hoàn thành</span><span><b>1</b> tạm ngừng</span><span><b>1</b> đã hủy</span></div>`
-    + `<section class="wait"><h3>Chờ anh duyệt</h3><ul>${WAIT.map(([t, who, due, now], i) => `<li class="${okd.has(i) ? 'done' : ''}"><b>${t}</b><span class="by"><span class="face">${ini(who)}</span>${who}</span><span class="due ${now && !okd.has(i) ? 'now' : ''}">${okd.has(i) ? 'Đã duyệt' : due}</span>${okd.has(i) ? `<span class="tag ok">${icon('check', 'xs')}Xong</span>` : `<button class="btn sm" data-ok="${i}">Duyệt</button>`}</li>`).join('')}</ul></section>`
-    + `<div class="plan"><div class="h c0"></div>${COLS.map(([h, s], i) => `<div class="h ${i ? '' : 'today'}"><b>${h}</b><small>${s}</small></div>`).join('')}
-      ${GROUPS.map(([g, sub, jobs]) => `<div class="c0"><b>${g}</b><small>${sub}</small></div>${COLS.map((_, c) => `<div class="${c ? '' : 'today'}">${jobs.filter(j => j[3] === c).map(job).join('')}</div>`).join('')}`).join('')}</div>`
-    + `<div class="legend"><span><i class="st"></i>Cần làm</span><span><i class="st doing"></i>Đang làm</span><span><i class="st review"></i>Chờ duyệt</span><span>Chỉ hiện việc đang mở. Việc đã xong nằm trong "22 task".</span></div>`
-}
-
 /* ── Báo cáo chi phí ── */
-const REPORT = {
+const REPORT = rnDeep({
   'Việt Nam': [['Hoàng Gia Huy', 'THN007 · Test', 73972984, 23462275, 146], ['Đặng Quốc Bảo', 'THN006 · Ads Google', 74299871, 20952746, 146], ['Võ Thị Mai', 'THN005 · Ads Facebook', 64334297, 17389097, 136], ['Chưa nhận diện', 'Chờ gắn mã Ads', 2730000, 721205, 6], ['Nguyễn Đức Long', 'THN004 · Leader', 40003737, 8006074, 82], ['Tạ Quỳnh Anh', 'THN011 · Ads Facebook', 51240000, 15884400, 104], ['Đỗ Khánh Vy', 'THN010 · Ads TikTok', 68915000, 18193560, 139], ['Bùi Thanh Tâm', 'THN008 · Ads Facebook', 37420000, 8419500, 71]],
   'Thái Lan': [['Trịnh Hải Nam', 'THN015 · Ads Facebook', 58310000, 16910000, 118], ['Ngô Phương Linh', 'THN013 · Ads Facebook', 79440000, 21687000, 162], ['Cao Minh Đức', 'THN014 · Ads Google', 66125000, 16531000, 127], ['Lý Bảo Ngọc', 'THN012 · Leader', 30980000, 6506000, 59]],
   'Malaysia': [['Đinh Quang Huy', 'THN018 · Ads Facebook', 47260000, 13232800, 88], ['Mai Thanh Tùng', 'THN019 · Ads Google', 52870000, 13746200, 97], ['Phan Hải Yến', 'THN017 · Leader', 28110000, 6184200, 51]],
-}
+})
 let repTeam = 'Việt Nam', repOpen = '', LIMIT = 30, MAXP = 45
 function renderReport() {
   const rows = REPORT[repTeam], S = rows.reduce((a, r) => a + r[2], 0), C = rows.reduce((a, r) => a + r[3], 0), O = rows.reduce((a, r) => a + r[4], 0)
@@ -165,7 +170,7 @@ function drawRuler() { $$('#p-report .track').forEach(t => { t.querySelector('i'
 
 /* ── Quản lý đơn hàng ── */
 // [id, day, time, buyer, phone, address, package, price, runner, code, source, reason to check]
-const ORDERS = [
+const ORDERS = rnDeep([
   [12846, 'Hôm nay · 11/12', '09:39', 'Hoàng Hữu Bình', '0900000020', 'đường số 22, TP. Thái Nguyên', 'Gói 1 hộp · Serum Sáng Da A1', 890000, 'Võ Thị Mai', 'MAI01', 'LadiPage', 'Địa chỉ thiếu số nhà'],
   [12845, 'Hôm nay · 11/12', '09:26', 'Trần Thu Phúc', '0900000069', '58 đường số 7, TP. Vinh, Nghệ An', 'Gói 1 hộp · Dầu Gội Thảo Mộc H', 320000, 'Hoàng Gia Huy', 'HUY03', 'Webcake', ''],
   [12844, 'Hôm nay · 11/12', '09:07', 'Vũ Thanh Hạnh', '0900000938', '38 đường số 16, Q. Ninh Kiều, Cần Thơ', 'Gói 1 hộp · Viên Uống Collagen C+', 690000, 'Đặng Quốc Bảo', 'BAO02', 'LadiPage', 'Số này đã đặt 1 đơn trong 7 ngày'],
@@ -175,7 +180,7 @@ const ORDERS = [
   [12840, 'Hôm qua · 10/12', '21:30', 'Đỗ Văn Trang', '0900000730', '4 đường số 26, TP. Thái Nguyên', 'Gói 1 hộp · Kem Chống Nắng S50', 390000, 'Hoàng Gia Huy', 'HUY03', 'LadiPage', ''],
   [12839, 'Hôm qua · 10/12', '20:40', 'Phạm Hữu Giang', '0900000129', '41 đường số 27, TP. Vinh, Nghệ An', 'Gói 1 hộp · Trà Thảo Mộc T7', 450000, '', '', 'Webcake', 'Link không mang mã Ads nào'],
   [12838, 'Hôm qua · 10/12', '19:47', 'Huỳnh Văn Dung', '0900000557', '5 đường số 29, Q. Bình Thạnh, TP. Hồ Chí Minh', 'Combo 3 hộp · Viên Uống Collagen C+', 1790000, 'Đặng Quốc Bảo', 'BAO02', 'LadiPage', 'Đơn lớn hơn 1,5 triệu, cần gọi xác nhận'],
-]
+])
 let ordF = 'check', ordPick = 12846; const ordDone = new Map()
 function renderOrders() {
   const need = ORDERS.filter(o => o[11] && !ordDone.has(o[0])), list = ordF === 'check' ? need : ordF === 'seen' ? ORDERS.filter(o => ordDone.has(o[0])) : ORDERS
@@ -214,8 +219,6 @@ R.addEventListener('click', e => {
   if ('pmore' in d) { peopleMore = !peopleMore; return renderPeople() }
   if ('who' in d) return showCard(d.who)
   if ('cardX' in d) { picked = ''; $('#card').classList.remove('on'); return $$('.who').forEach(w => w.setAttribute('aria-pressed', false)) }
-  if ('ok' in d) { okd.add(+d.ok); return renderTask() }
-  if ('tmore' in d) { taskMore = !taskMore; return renderTask() }
   if ('repteam' in d) { repTeam = d.repteam; repOpen = ''; renderReport(); return requestAnimationFrame(() => requestAnimationFrame(drawRuler)) }
   if ('rep' in d) { repOpen = repOpen === d.rep ? '' : d.rep; $$('#p-report .r-line[data-rep]').forEach(b => { const on = b.dataset.rep === repOpen; b.setAttribute('aria-expanded', on); b.nextElementSibling.classList.toggle('on', on) }); if (repOpen) $(`#p-report .r-line[data-rep="${repOpen}"]`).scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return }
   if ('ordf' in d) { ordF = d.ordf; return renderOrders() }
@@ -257,8 +260,8 @@ const RQ_PATH = {
   sign: ['Nhân sự kiểm tra', 'CEO ký', 'Lưu trữ'],
 }
 const RQ_KIND = { pay: 'Đề nghị thanh toán', buy: 'Duyệt chủ trương', sign: 'Trình ký' }
-const RQ_HOLD = { 'Trưởng bộ phận mua': 'Lê Thu Hà', 'KT thanh toán': 'Lâm Ngọc Trâm', 'KT tổng hợp': 'Lâm Ngọc Trâm', 'Kế toán trưởng': 'Phạm Văn Hùng', 'Trợ lý': 'Nguyễn Minh Khôi', 'Thủ quỹ chi': 'Trần Thị Hoa', 'KT trưởng khoá': 'Phạm Văn Hùng', 'Nhân sự kiểm tra': 'Lê Thu Hà', 'Lưu trữ': 'Lê Thu Hà' }
-const RQ = [
+const RQ_HOLD = rnDeep({ 'Trưởng bộ phận mua': 'Lê Thu Hà', 'KT thanh toán': 'Lâm Ngọc Trâm', 'KT tổng hợp': 'Lâm Ngọc Trâm', 'Kế toán trưởng': 'Phạm Văn Hùng', 'Trợ lý': 'Nguyễn Minh Khôi', 'Thủ quỹ chi': 'Trần Thị Hoa', 'KT trưởng khoá': 'Phạm Văn Hùng', 'Nhân sự kiểm tra': 'Lê Thu Hà', 'Lưu trữ': 'Lê Thu Hà' })
+const RQ = rnDeep([
   { id: 'YC-0205', k: 'pay', t: 'Chi phí quảng cáo Facebook tuần 2', by: 'Nguyễn Đức Long', team: 'Team Việt Nam', amt: 185000000, due: 'Hạn ngày mai', hot: 1, at: 6, chk: 'khớp chủ trương YC-0198, đủ hoá đơn Meta, còn trong ngân sách tháng 12.' },
   { id: 'YC-0211', k: 'pay', t: 'Thuê KOC review sản phẩm', by: 'Phan Hải Yến', team: 'Team Malaysia', amt: 24000000, due: 'Còn 2 ngày', at: 6, chk: 'khớp hợp đồng KOC đã ký. Trợ lý đã xem ngày 10/12.' },
   { id: 'YC-0212', k: 'sign', t: 'Hợp đồng thuê văn phòng năm 2027', by: 'Lê Thu Hà', team: 'Team Việt Nam', amt: 0, due: 'Còn 3 ngày', at: 1, chk: 'giá thuê giữ như năm 2026. Nhân sự đã kiểm điều khoản.' },
@@ -268,7 +271,7 @@ const RQ = [
   { id: 'YC-0207', k: 'pay', t: 'Thuê văn phòng tháng 12', by: 'Lê Thu Hà', team: 'Team Việt Nam', amt: 38000000, at: 7, wait: 'chờ 3 giờ' },
   { id: 'YC-0213', k: 'buy', t: 'Mua 5 ghế công thái học', by: 'Dương Mỹ Linh', team: 'Team Malaysia', amt: 9500000, at: 0, hold: 'Phan Hải Yến', wait: 'chờ 5 giờ' },
   { id: 'YC-0210', k: 'sign', t: 'Phụ lục hợp đồng KOC', by: 'Phan Hải Yến', team: 'Team Malaysia', amt: 0, at: 0, wait: 'chờ 1 ngày' },
-]
+])
 let rqMore = false, rqNew = false, rqKind = 'buy', rqSeq = 215
 const rqMine = r => !r.fin && !r.just && /^CEO/.test(RQ_PATH[r.k][r.at])
 const rqHolder = r => r.hold ?? RQ_HOLD[RQ_PATH[r.k][r.at]] ?? r.by
@@ -293,67 +296,16 @@ function renderRequests() {
     + `<section class="rq-sec"><h3>Đang ở người khác</h3><ul class="rq-rest">${rest.map(row).join('')}</ul></section>`
 }
 
-/* ── Lịch ── */
-const CAL_NOW = 605, CAL_TODAY = 4, CAL_FROM = 480, CAL_TO = 1080 // 10:05 on Friday; the day line runs 08:00 to 18:00
-const CAL_DAYS = [['Thứ Hai', 'T2', '7/12'], ['Thứ Ba', 'T3', '8/12'], ['Thứ Tư', 'T4', '9/12'], ['Thứ Năm', 'T5', '10/12'], ['Thứ Sáu', 'T6', '11/12'], ['Thứ Bảy', 'T7', '12/12'], ['Chủ nhật', 'CN', '13/12']]
-const CAL_LEADS = ['Nguyễn Đức Long', 'Lý Bảo Ngọc', 'Phan Hải Yến']
-// d: day of the week (0 = Monday), s/e: minutes from midnight, ask: an invitation waiting for an answer
-const CAL = [
-  { id: 1, d: 0, s: 540, e: 600, t: 'Giao ban đầu tuần', at: 'Phòng họp lớn', who: CAL_LEADS, note: 'Đã chép biên bản và gửi 3 Leader.' },
-  { id: 2, d: 0, s: 1110, e: 1170, t: 'Tập gym', at: 'Lịch cá nhân, chỉ anh thấy', who: [] },
-  { id: 3, d: 1, s: 900, e: 1020, t: 'Đào tạo: tối ưu camp Facebook', at: 'Phòng đào tạo', who: ['Võ Thị Mai', 'Tạ Quỳnh Anh', 'Ngô Phương Linh'], note: 'Đã gửi tài liệu cho 9 người dự.' },
-  { id: 4, d: 2, s: 600, e: 690, t: 'Gặp đối tác kho vận Malaysia', at: 'Họp online', online: 1, who: ['Phan Hải Yến'], note: 'Đã gửi biên bản cho Team Malaysia.' },
-  { id: 5, d: 2, s: 1110, e: 1170, t: 'Tập gym', at: 'Lịch cá nhân, chỉ anh thấy', who: [] },
-  { id: 6, d: 3, s: 570, e: 630, t: 'Phỏng vấn ứng viên Ads', at: 'Phòng họp nhỏ', who: ['Lê Thu Hà'], note: 'Đã đính CV và bài test vào lịch.' },
-  { id: 7, d: 3, s: 840, e: 930, t: 'Review camp Team Việt Nam', at: 'Phòng họp lớn', who: ['Nguyễn Đức Long', 'Võ Thị Mai', 'Đặng Quốc Bảo', 'Hoàng Gia Huy'], note: 'Đã đính Báo cáo chi phí tính tới 10/12.' },
-  { id: 8, d: 4, s: 540, e: 585, t: 'Giao ban sáng', at: 'Phòng họp lớn', who: CAL_LEADS, note: 'Đã chép biên bản vào Ghi chú và gửi 3 Leader.', goto: ['notes', 'Mở Ghi chú'] },
-  { id: 9, d: 4, s: 630, e: 690, t: 'Gặp đối tác GiaoNhanh', at: 'Họp online', online: 1, who: ['Phan Hải Yến', 'Nguyễn Minh Khôi'], note: 'Đã gửi link họp và bảng phí vận chuyển tháng 11 cho 2 người dự.' },
-  { id: 10, d: 4, s: 840, e: 900, t: 'Duyệt mẫu quảng cáo tháng 1', at: 'Phòng họp lớn', by: 'Lý Bảo Ngọc', ask: 1, who: ['Lý Bảo Ngọc', 'Ngô Phương Linh', 'Cao Minh Đức'], note: 'Đã đính 6 mẫu quảng cáo.' },
-  { id: 11, d: 4, s: 990, e: 1020, t: 'Chốt bảng công tuần', at: 'Phòng Nhân sự', who: ['Lê Thu Hà'], note: 'Bảng công tuần 50 đã đủ dữ liệu chấm công.' },
-  { id: 12, d: 5, s: 540, e: 660, t: 'Đào tạo người mới', at: 'Phòng đào tạo', who: ['Hoàng Gia Huy', 'Lê Thu Hà'], note: 'Nhắc Huy lúc 08:45.' },
-]
-let calPick = 9, calMore = false, calNew = false, calSlot = 930, calSeq = 13
-const calT = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
-const calIn = m => m < 60 ? `${m} phút` : `${Math.floor(m / 60)} giờ${m % 60 ? ` ${m % 60} phút` : ''}`
-function renderCalendar() {
-  const today = CAL.filter(c => c.d === CAL_TODAY).sort((a, b) => a.s - b.s), live = today.filter(c => c.ans !== 'no')
-  const next = live.find(c => c.s > CAL_NOW), ask = CAL.find(c => c.ask && !c.ans), ev = CAL.find(c => c.id === calPick) ?? next ?? today[0]
-  const pos = m => (m - CAL_FROM) / (CAL_TO - CAL_FROM) * 100
-  const kind = c => c.ans === 'no' ? 'no' : c.e <= CAL_NOW ? 'past' : c.ask && !c.ans ? 'ask' : c === next ? 'next' : ''
-  const line = today.map((c, i) => { const gap = (today[i + 1]?.s ?? CAL_TO) - c.s
-    return `<button class="cal-ev ${kind(c)}" style="left:${pos(c.s)}%;width:${gap / (CAL_TO - CAL_FROM) * 100}%" aria-pressed="${c.id === ev.id}" data-cal-pick="${c.id}" title="${c.t}"><i style="width:calc((100% + 12px) * ${Math.min(1, (c.e - c.s) / gap).toFixed(3)})"></i><b>${c.t}</b><small class="num">${calT(c.s)} tới ${calT(c.e)}${c.ask && !c.ans ? ' · chờ anh trả lời' : ''}</small></button>` }).join('')
-  const hours = Array.from({ length: 11 }, (_, i) => `<span class="cal-h ${i === 10 ? 'end' : ''}" style="left:${i * 10}%"><span>${String(8 + i).padStart(2, '0')}:00</span></span>`).join('')
-  const when = c => c.d < CAL_TODAY ? ['', `${CAL_DAYS[c.d][0]} ${CAL_DAYS[c.d][2]} · đã qua`] : c.d > CAL_TODAY ? ['', `${CAL_DAYS[c.d][0]} ${CAL_DAYS[c.d][2]}`] : c.e <= CAL_NOW ? ['', 'Hôm nay · đã xong'] : c.s <= CAL_NOW ? ['act', 'Đang diễn ra'] : ['act', `Còn ${calIn(c.s - CAL_NOW)}`]
-  const [tone, rel] = when(ev), ahead = ev.d > CAL_TODAY || (ev.d === CAL_TODAY && ev.s > CAL_NOW)
-  const acts = (ev.ask && !ev.ans ? `<button class="btn pri" data-cal-yes="${ev.id}">Nhận lời</button><button class="btn" data-cal-no="${ev.id}">Từ chối</button>` : '')
-    + (ev.ans === 'yes' ? `<span class="tag ok">${icon('check', 'xs')}Đã nhận lời</span>` : ev.ans === 'no' ? `<span class="tag">Đã từ chối</span>` : '')
-    + (ahead && ev.who.length && ev.ans !== 'no' && !(ev.ask && !ev.ans) ? (ev.pinged ? `<span class="tag ok">${icon('check', 'xs')}Đã nhắc ${ev.who.length} người</span>` : `<button class="btn" data-cal-ping="${ev.id}">${rqIco('bell', 'sm')}Nhắc người dự ngay</button>`) : '')
-    + (ev.goto ? `<button class="btn" data-cal-goto="${ev.goto[0]}">${ev.goto[1]}</button>` : '')
-  const col = (d, i) => { const list = CAL.filter(c => c.d === i).sort((a, b) => a.s - b.s)
-    return `<div class="cal-col ${i === CAL_TODAY ? 'today' : i < CAL_TODAY ? 'gone' : ''}"><h4>${d[1]}<small class="num">${d[2]}</small></h4>${i === CAL_TODAY ? '<span class="cal-allday">Sinh nhật Võ Thị Mai</span>' : ''}${list.map(c => `<button class="cal-it ${c.ans === 'no' ? 'no' : ''}" aria-pressed="${c.id === ev.id}" data-cal-pick="${c.id}"><time>${calT(c.s)}</time><b>${c.t}</b></button>`).join('') || '<p class="cal-free">Trống</p>'}</div>` }
-  $('#p-calendar').innerHTML = say([[live.length, 'Lịch hôm nay'], [ask ? 1 : 0, 'Lời mời chờ trả lời', ask ? 'warn' : ''], next ? [calT(next.s), next.t] : null],
-      `${ask ? `<button class="btn pri" data-cal-yes="${ask.id}">Nhận lời lúc ${calT(ask.s)}</button>` : ''}<button class="btn" data-cal-new aria-expanded="${calNew}">${icon('plus', 'sm')}Tạo lịch</button><button class="more" data-cal-more aria-expanded="${calMore}">${CAL.length + 1} lịch tuần này</button>`)
-    + `<div class="extra" ${calMore ? '' : 'hidden'}><span><b>${live.length}</b> hôm nay</span><span><b>${ask ? 1 : 0}</b> lời mời chờ anh</span><span><b>2</b> buổi gặp đối tác</span><span><b>2</b> buổi đào tạo</span><span><b>1</b> sinh nhật</span><span><b>2</b> lịch cá nhân chỉ anh thấy</span></div>`
-    + (calNew ? `<div class="cal-new"><input id="calTitle" placeholder="Lịch gì? Ví dụ: gọi nhà cung cấp hộp quà" aria-label="Tên lịch"><div class="seg" role="group" aria-label="Giờ còn trống hôm nay">${[930, 1035].map(m => `<button aria-pressed="${calSlot === m}" data-cal-slot="${m}">${calT(m)}</button>`).join('')}</div><button class="btn pri" data-cal-add>Thêm vào hôm nay</button><span>Em chỉ gợi ý giờ anh đang trống.</span></div>` : '')
-    + `<section class="cal-day"><div class="cal-dayh"><h3>Hôm nay</h3><small>Thứ Sáu 11/12</small><span class="tag act">Cả ngày: sinh nhật Võ Thị Mai</span></div>
-        <div class="cal-line">${hours}${line}<span class="cal-now" style="left:${pos(CAL_NOW)}%"><span>Bây giờ ${calT(CAL_NOW)}</span></span></div></section>`
-    + `<div class="cal-below"><div class="cal-view"><p class="cal-when"><span class="num">${calT(ev.s)} tới ${calT(ev.e)}</span><span class="tag ${tone}" ${tone ? '' : 'style="background:var(--t-sunk);color:var(--t-ink-2)"'}>${rel}</span></p><h3>${ev.t}</h3>
-        <p class="cal-where">${rqIco(ev.online ? 'video' : 'place', 'sm')}${ev.at}${ev.by ? ` · ${ev.by} mời anh` : ''}</p>
-        ${ev.who.length ? `<ul class="cal-who">${ev.who.map(n => `<li><span class="face">${ini(n)}</span>${n}</li>`).join('')}</ul>` : ''}
-        ${ev.note ? `<p class="cal-auto"><span class="mark">${cubeSvg(20)}</span><span>${ev.note}</span></p>` : ''}<div class="cal-acts">${acts}</div></div>
-      <div class="cal-wk"><h3>Tuần này, 7/12 tới 13/12</h3><div class="cal-week">${CAL_DAYS.map(col).join('')}</div></div></div>`
-}
-
 /* ── Ghi chú ── */
 // from: someone shared it with the CEO [who, right]; to: the CEO shares it [with whom, right]; todo: open jobs Copilot found in it
-const NT = [
+const NT = rnDeep([
   { id: 'n1', t: 'Giao ban sáng 11/12', f: 'Họp & giao ban', w: 'hôm nay 09:50', pin: 1, auto: 1, to: ['3 Leader', 'Xem'], todo: 2,
     body: '<p><b>Việt Nam:</b> mã M2 tăng tốt, xin nhân ngân sách thêm 30%. Video UGC đạt CTR 3,8%.</p><p><b>Thái Lan:</b> landing có bảng so sánh giá chốt đơn tốt hơn bản cũ.</p><p><b>Malaysia:</b> cán mốc 1.000 đơn trong tháng.</p><h5>Việc chưa ai nhận</h5><ul><li>Chốt ngân sách quảng cáo tháng 1/2027</li><li>Gửi kế hoạch test sản phẩm mùa Tết</li></ul>' },
   { id: 'n2', t: 'Mục tiêu Q1/2027', f: 'Kế hoạch kinh doanh', w: '20 giờ trước', pin: 1,
     body: '<p>Ba việc phải xong trước Tết:</p><ul><li>Doanh số quý tăng 20% so với Q4</li><li>Mở thêm một Team ở thị trường Philippines</li><li>%CPQC toàn công ty dưới 27%</li></ul><p>Hỏi Kế toán trưởng về dòng tiền tháng 2 trước khi chốt.</p>' },
   { id: 'n3', t: 'Checklist Year End Party', f: 'Họp & giao ban', w: '12 giờ trước', to: ['Đỗ Khánh Vy', 'Sửa'],
-    body: '<ul><li>Chốt địa điểm trước 15/12</li><li>Quà cho 22 người, ngân sách đang chờ duyệt ở YC-0214</li><li>Tiết mục của từng Team</li><li>Xe đưa đón cho Team ở xa</li></ul>' },
-  { id: 'n4', t: 'Ngân sách quảng cáo tháng 1', f: 'Kế hoạch kinh doanh', w: '1 ngày trước', from: ['Phạm Văn Hùng', 'Xem'],
+    body: `<ul><li>Chốt địa điểm trước 15/12</li><li>Quà cho ${COUNT.people} người, ngân sách đang chờ duyệt ở YC-0214</li><li>Tiết mục của từng Team</li><li>Xe đưa đón cho Team ở xa</li></ul>' },
+  { id: 'n4`, t: 'Ngân sách quảng cáo tháng 1', f: 'Kế hoạch kinh doanh', w: '1 ngày trước', from: ['Phạm Văn Hùng', 'Xem'],
     body: '<p>Kế toán tổng hợp đề xuất của 3 Team:</p><ul><li>Việt Nam: 1.160 triệu</li><li>Thái Lan: 710 triệu</li><li>Malaysia: 480 triệu</li></ul><p>Tổng 2,35 tỷ, tăng 12% so với tháng 12.</p>' },
   { id: 'n5', t: 'Danh sách sản phẩm test Tết', f: 'Ý tưởng sản phẩm', w: '2 ngày trước', from: ['Lý Bảo Ngọc', 'Sửa'],
     body: '<ul><li>Hộp quà trà thảo mộc T7</li><li>Combo serum A1 và kem chống nắng S50</li><li>Máy massage cổ vai gáy bản mini</li></ul><p>Mỗi mã test 5 ngày, ngân sách 3 triệu một ngày.</p>' },
@@ -364,7 +316,7 @@ const NT = [
   { id: 'n10', t: 'Quy tắc đặt tên campaign', f: 'Kế hoạch kinh doanh', w: '1 tuần trước', body: '<p>Mã Ads đứng đầu tên campaign, sau đó là mã sản phẩm và ngày chạy.</p>' },
   { id: 'n11', t: 'Bài học tháng 11', f: 'Kế hoạch kinh doanh', w: '1 tuần trước', body: '<p>Tăng ngân sách quá 30% một lần làm %CPQC vọt lên trong 3 ngày.</p>' },
   { id: 'n12', t: 'Việc muốn hỏi Kế toán', f: 'Cá nhân', w: '2 tuần trước', body: '<ul><li>Lịch chi lương tháng 13</li><li>Hạn mức thẻ chạy quảng cáo</li></ul>' },
-]
+])
 let ntPick = 'n1', ntF = 'all', ntAll = false, ntMore = false, ntTasks = false, ntSeq = 13
 function renderNotes() {
   const list = NT.filter(n => ntF === 'all' || (ntF === 'pin' ? n.pin : n.from)), shown = ntAll ? list : list.slice(0, 5), n = NT.find(x => x.id === ntPick) ?? NT[0]
@@ -389,9 +341,9 @@ function renderNotes() {
 }
 
 R.addEventListener('click', e => {
-  const t = e.target.closest('[data-rq-ok],[data-rq-back],[data-rq-ping],[data-rq-more],[data-rq-new],[data-rq-kind],[data-rq-send],[data-cal-pick],[data-cal-yes],[data-cal-no],[data-cal-ping],[data-cal-goto],[data-cal-more],[data-cal-new],[data-cal-slot],[data-cal-add],[data-nt-open],[data-nt-f],[data-nt-all],[data-nt-more],[data-nt-new],[data-nt-task],[data-nt-goto],[data-nt-mode],[data-nt-unshare],[data-nt-share],[data-nt-pin],[data-nt-del]')
+  const t = e.target.closest('[data-rq-ok],[data-rq-back],[data-rq-ping],[data-rq-more],[data-rq-new],[data-rq-kind],[data-rq-send],[data-nt-open],[data-nt-f],[data-nt-all],[data-nt-more],[data-nt-new],[data-nt-task],[data-nt-goto],[data-nt-mode],[data-nt-unshare],[data-nt-share],[data-nt-pin],[data-nt-del]')
   if (!t) return
-  const d = t.dataset, rq = id => RQ.find(r => r.id === id), cal = id => CAL.find(c => c.id === +id), nt = () => NT.find(n => n.id === ntPick)
+  const d = t.dataset, rq = id => RQ.find(r => r.id === id), nt = () => NT.find(n => n.id === ntPick)
   // Yêu cầu
   if ('rqOk' in d) { const r = rq(d.rqOk); r.at++; r.just = 'ok'; r.hold = undefined; if (r.at >= RQ_PATH[r.k].length || RQ_PATH[r.k][r.at] === 'Lưu trữ') r.fin = 1; return renderRequests() }
   if ('rqBack' in d) { const r = rq(d.rqBack); r.at = 0; r.just = 'back'; r.hold = r.by; return renderRequests() }
@@ -401,17 +353,6 @@ R.addEventListener('click', e => {
   if ('rqKind' in d) { const v = $('#rqTitle').value; rqKind = d.rqKind; renderRequests(); $('#rqTitle').value = v; return $('#rqTitle').focus() }
   if ('rqSend' in d) { const v = $('#rqTitle').value.trim(); if (!v) return $('#rqTitle').focus()
     RQ.push({ id: 'YC-0' + rqSeq++, k: rqKind, t: rqEsc(v.charAt(0).toUpperCase() + v.slice(1)), by: 'Trần Hoàng Nam', team: 'CEO', amt: 0, at: rqKind === 'sign' ? 0 : 1, just: 'new' }); rqNew = false; return renderRequests() }
-  // Lịch
-  if ('calPick' in d) { calPick = +d.calPick; return renderCalendar() }
-  if ('calYes' in d) { cal(d.calYes).ans = 'yes'; calPick = +d.calYes; return renderCalendar() }
-  if ('calNo' in d) { cal(d.calNo).ans = 'no'; return renderCalendar() }
-  if ('calPing' in d) { cal(d.calPing).pinged = 1; return renderCalendar() }
-  if ('calGoto' in d) return show(d.calGoto)
-  if ('calMore' in d) { calMore = !calMore; return renderCalendar() }
-  if ('calNew' in d) { calNew = !calNew; renderCalendar(); if (calNew) $('#calTitle').focus(); return }
-  if ('calSlot' in d) { const v = $('#calTitle').value; calSlot = +d.calSlot; renderCalendar(); $('#calTitle').value = v; return $('#calTitle').focus() }
-  if ('calAdd' in d) { const v = $('#calTitle').value.trim(); if (!v) return $('#calTitle').focus()
-    CAL.push({ id: calSeq, d: CAL_TODAY, s: calSlot, e: calSlot + 30, t: rqEsc(v.charAt(0).toUpperCase() + v.slice(1)), at: 'Lịch cá nhân, chỉ anh thấy', who: [], note: 'Nhắc trước 15 phút.' }); calPick = calSeq++; calNew = false; return renderCalendar() }
   // Ghi chú
   if ('ntOpen' in d) { ntPick = d.ntOpen; return renderNotes() }
   if ('ntF' in d) { ntF = d.ntF; ntAll = false; return renderNotes() }
@@ -438,22 +379,20 @@ R.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return
   if (e.target.matches?.('[data-nt-title]')) { e.preventDefault(); $('#p-notes [data-nt-body]').focus() }
   if (e.target.id === 'rqTitle') $('#p-requests [data-rq-send]').click()
-  if (e.target.id === 'calTitle') $('#p-calendar [data-cal-add]').click()
 })
-renderRequests(); renderCalendar(); renderNotes()
+renderRequests(); renderNotes()
 /* END:A js */
 /* ADD:B js */
 const rwIc = (d, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
 const RW_STAR = 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.8z'
-const RW_CHEV = 'M6 9l6 6 6-6'
 const adTr = n => (n / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' triệu'
 
 /* ── Đổi thưởng ── */
 // [name, team, stars earned in December]
-const RW_PEOPLE = [['Ngô Phương Linh', 'Thái Lan', 86], ['Đỗ Khánh Vy', 'Việt Nam', 74], ['Đặng Quốc Bảo', 'Việt Nam', 68], ['Võ Thị Mai', 'Việt Nam', 61], ['Cao Minh Đức', 'Thái Lan', 52],
-  ['Mai Thanh Tùng', 'Malaysia', 47], ['Hoàng Gia Huy', 'Việt Nam', 40], ['Tạ Quỳnh Anh', 'Việt Nam', 33], ['Đinh Quang Huy', 'Malaysia', 28], ['Trịnh Hải Nam', 'Thái Lan', 21]]
+const RW_PEOPLE = rnDeep([['Ngô Phương Linh', 'Thái Lan', 86], ['Đỗ Khánh Vy', 'Việt Nam', 74], ['Đặng Quốc Bảo', 'Việt Nam', 68], ['Võ Thị Mai', 'Việt Nam', 61], ['Cao Minh Đức', 'Thái Lan', 52],
+  ['Mai Thanh Tùng', 'Malaysia', 47], ['Hoàng Gia Huy', 'Việt Nam', 40], ['Tạ Quỳnh Anh', 'Việt Nam', 33], ['Đinh Quang Huy', 'Malaysia', 28], ['Trịnh Hải Nam', 'Thái Lan', 21]])
 // [team, leader, stars the Leader has given, the Leader's monthly allowance]
-const RW_TEAMS = [['Việt Nam', 'Nguyễn Đức Long', 36, 60], ['Thái Lan', 'Lý Bảo Ngọc', 42, 60], ['Malaysia', 'Phan Hải Yến', 18, 60]]
+const RW_TEAMS = rnDeep([['Việt Nam', 'Nguyễn Đức Long', 36, 60], ['Thái Lan', 'Lý Bảo Ngọc', 42, 60], ['Malaysia', 'Phan Hải Yến', 18, 60]])
 // [gift, stars, left in stock, icon]
 const RW_GIFTS = [
   ['Đồ uống tự chọn', 10, 50, 'M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V8zM16 9h2a2 2 0 0 1 0 5h-2M6 21h9'],
@@ -463,7 +402,7 @@ const RW_GIFTS = [
   ['Tai nghe không dây', 150, 5, 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1v-5zM20 14h-3v6h2a1 1 0 0 0 1-1v-5z'],
   ['Thẻ quà 500.000', 200, 8, 'M3 8h18v11H3zM3 12h18M12 8v11M12 8c-1.5-4-6-3-4 0M12 8c1.5-4 6-3 4 0'],
 ]
-const RW_WAIT = [['Võ Thị Mai', 'Vé xem phim', 25], ['Đỗ Khánh Vy', 'Voucher đồ ăn', 40]]
+const RW_WAIT = rnDeep([['Võ Thị Mai', 'Vé xem phim', 25], ['Đỗ Khánh Vy', 'Voucher đồ ăn', 40]])
 let rwView = 'people', rwOpen = '', rwMine = 170, rwMore = false
 const rwSent = new Set(), rwDone = new Map()
 function renderRewards() {
@@ -534,56 +473,9 @@ function renderAds() {
     </div>`
 }
 
-/* ── Cấu hình kết nối ── */
-const CN_PROD = ['serum-a1', 'collagen-c', 'kem-s50', 'tra-t7', 'dau-goi-h', 'massage-m3']
-// Trouble per Team and source; everything else flows.
-const cnSt = {
-  'Việt Nam': { ladi: { st: 'bad', last: '08:12', why: 'Webhook im từ 08:12 · 0 đơn, mọi hôm 9 đơn' }, fb2: { st: 'warn', why: 'Token hết hạn 14/12 · còn 3 ngày' } },
-  'Thái Lan': { fb1: { st: 'warn', why: 'Token hết hạn 17/12 · còn 6 ngày' } },
-}
-let cnTeam = 'Việt Nam', cnOpen = '', cnBusy = '', cnQ = '', cnMore = false
-function cnSources() {
-  const [pre, people] = AD_TEAMS[cnTeam], acc = AD_ACC[cnTeam], fb = acc.filter(a => a.pf === 'FB'), gg = acc.filter(a => a.pf === 'GG'), cut = Math.ceil(fb.length * .6), s = pre.charCodeAt(0) + pre.charCodeAt(1)
-  const tail = k => Array.from({ length: 4 }, (_, i) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(adR(s + k * 7 + i) * 32)]).join('')
-  const ads = a => ({ n: a.name, id: a.id, who: a.who || 'Chưa có người giữ', note: a.st === 'blind' ? 'không thấy từ 09:00' : 'đọc lúc 10:30', bad: a.st === 'blind' })
-  const pages = (host, n, off) => Array.from({ length: n }, (_, i) => ({ n: `${CN_PROD[(i + off + s) % 6]}-${i + 1}.${host}`, id: '', who: people[(i + off) % people.length][0], note: i === n - 1 && n > 3 ? 'chưa có đơn 2 ngày' : `${3 + Math.floor(adR(s + i + off) * 11)} đơn hôm nay` }))
-  const list = [
-    { k: 'fb1', name: 'Facebook Ads', sub: `Token 1 · •••• ${tail(1)}`, unit: 'tài khoản', every: 'đọc 30 phút một lần', last: '10:30', items: fb.slice(0, cut).map(ads) },
-    { k: 'fb2', name: 'Facebook Ads', sub: `Token 2 · •••• ${tail(2)}`, unit: 'tài khoản', every: 'đọc 30 phút một lần', last: '10:30', items: fb.slice(cut).map(ads) },
-    { k: 'gg', name: 'Google Ads', sub: `MCC ${String(100 + s % 800)}-428-${String(1000 + s * 7 % 9000)}`, unit: 'tài khoản', every: 'đọc 30 phút một lần', last: '10:30', items: gg.map(ads) },
-    { k: 'pos', name: 'POS Pancake', sub: `Khóa 1 · •••• ${tail(3)}`, unit: 'shop', every: 'đọc mỗi phút', last: '10:41', items: [1, 2].map(i => ({ n: `Shop ${cnTeam} ${i}`, id: `shop ${String(4100000 + s * 131 * i).slice(0, 7)}`, who: people[0][0], note: `${9 + Math.floor(adR(s + i) * 14)} đơn hôm nay` })) },
-    { k: 'web', name: 'Webcake', sub: 'Webhook đơn', unit: 'page', every: 'đơn về là nhận ngay', last: '10:38', items: pages('webcake.me', 4, 0) },
-    { k: 'ladi', name: 'LadiPage', sub: 'Webhook đơn', unit: 'page', every: 'đơn về là nhận ngay', last: '10:36', items: pages('ladi.demo', 3, 1) },
-    { k: 'sheet', name: 'Sheet kế toán', sub: 'Chỉ đọc, để đối chiếu', unit: 'Sheet', every: 'đọc 10 phút một lần', last: '10:40', items: [{ n: 'Doanh số tháng 12', id: 'tab T12', who: 'Kế toán', note: 'khớp 296/298 đơn' }, { n: 'Danh sách đen', id: 'tab sdt', who: 'Kế toán', note: '14 số điện thoại' }] },
-  ]
-  for (const x of list) Object.assign(x, { st: 'ok' }, cnSt[cnTeam]?.[x.k])
-  if (cnSt[cnTeam]?.ladi?.st === 'bad') list.find(x => x.k === 'ladi').items.forEach(i => { i.note = '0 đơn từ 08:12'; i.bad = true })
-  return list.sort((a, b) => 'bad warn ok'.split(' ').indexOf(a.st) - 'bad warn ok'.split(' ').indexOf(b.st))
-}
-const CN_KIND = { fb1: 'facebook', fb2: 'facebook', gg: 'google', pos: 'pos', web: 'webcake', ladi: 'ladipage', sheet: 'sheet' }
-function cnMapHtml() {
-  const q = fold(cnQ.trim()), list = cnSources()
-  const hit = (s, i) => !q || fold(`${s.name} ${s.sub} ${i.n} ${i.id} ${i.who}`).includes(q)
-  const rows = list.map(s => { const items = s.items.filter(i => hit(s, i)); if (q && !items.length) return ''
-    const on = q ? true : cnOpen === s.k, busy = cnBusy === s.k
-    return `<div class="cn-row cn-line ${s.st} ${busy ? 'busy' : ''}"><button class="cn-src" data-cn-open="${s.k}" aria-expanded="${on}">${srcMark(CN_KIND[s.k])}<span><b>${s.name}</b><small>${s.sub} · ${s.items.length} ${s.unit}</small></span>${rwIc(RW_CHEV, 'sm')}</button>
-      <span class="cn-pipe" aria-hidden="true"><i></i>${s.st === 'bad' ? '<u></u>' : ''}</span><span class="cn-read"><b>${s.st === 'bad' ? 'Tắc từ ' : ''}<span class="mono">${s.last}</span></b><small>${s.every}</small></span>
-      <span class="cn-act"><button class="btn sm ${s.st === 'bad' ? 'pri' : ''}" data-cn-check="${s.k}" ${busy ? 'disabled' : ''}>${busy ? 'Đang kiểm…' : 'Kiểm tra lại'}</button></span></div>`
-      + (s.why ? `<p class="cn-why ${s.st}">${s.why}</p>` : '')
-      + (on ? `<div class="cn-items">${items.map(i => `<div class="cn-item"><b>${i.n}</b><span class="mono">${i.id}</span><span>${i.who}</span><span class="nt ${i.bad ? 'bad' : ''}">${i.note}</span></div>`).join('')}</div>` : '') }).join('')
-  return rows ? `<div class="ruler cn-map"><div class="cn-row r-head"><span>Nguồn</span><span class="cn-to">chảy về THN</span><span>Lần đọc gần nhất</span><span></span></div>${rows}<div class="cn-end"><span>Báo cáo, Đơn hàng và Copilot</span></div>${q ? '' : srcOff(['shopee', 'tiktok'], 'Chưa nối ở Team này')}</div>`
-    : `<div class="ruler"><p class="cn-none">Không thấy tài khoản, page hay nhân sự nào khớp "${cnQ.replace(/&/g, '&amp;').replace(/</g, '&lt;')}" trong Team ${cnTeam}.</p></div>`
-}
-function renderConnect() {
-  const list = cnSources(), bad = list.filter(s => s.st === 'bad'), warn = list.filter(s => s.st === 'warn'), first = bad[0] ?? warn[0]
-  const count = u => list.filter(s => s.unit === u).reduce((a, s) => a + s.items.length, 0)
-  $('#p-connect').innerHTML = say([[list.length, 'Nguồn'], bad.length ? [bad.length, 'Đang tắc', 'bad'] : null, warn.length ? [warn.length, 'Token sắp hết hạn', 'warn'] : null],
-      `${first ? `<button class="btn pri" data-cn-check="${first.k}" ${cnBusy ? 'disabled' : ''}>Kiểm tra lại ${first.name}${first.k.startsWith('fb') ? ' ' + first.sub.split(' · ')[0].toLowerCase() : ''}</button>` : ''}<button class="more" data-cn-more aria-expanded="${cnMore}">${count('tài khoản')} tài khoản, ${count('page')} page</button>`)
-    + `<div class="extra" ${cnMore ? '' : 'hidden'}><span><b>${count('tài khoản')}</b> tài khoản quảng cáo</span><span><b>${count('shop')}</b> shop POS</span><span><b>${count('page')}</b> page bán hàng</span><span><b>${count('Sheet')}</b> Sheet kế toán</span><span>Chỉ đọc</span></div>`
-    + `<div class="rep-bar"><div class="seg" role="group" aria-label="Team">${Object.keys(AD_TEAMS).map(t => `<button aria-pressed="${t === cnTeam}" data-cn-team="${t}">${t}</button>`).join('')}</div>
-        <label class="find" style="margin-left:auto">${icon('search', 'sm')}<input id="cnFind" value="${cnQ.replace(/"/g, '&quot;')}" placeholder="Tài khoản, ID, page, nhân sự" aria-label="Tìm trong Team đang mở" style="width:220px"></label></div>`
-    + `<div id="cnMap">${cnMapHtml()}</div>`
-}
+/* ── Cấu hình kết nối: conn.ts (Team → CPQC / Doanh số → platform → people and what they hold) ── */
+let CONN = null
+function renderConnect() { (CONN ??= mountConn({ R, $, AD_TEAMS, AD_ACC, adToday, adR, fold, ini, say })).draw() }
 
 R.addEventListener('click', e => {
   const t = e.target.closest('[data-rw-view],[data-rw-who],[data-rw-ok],[data-rw-no],[data-rw-get],[data-rw-more],[data-ad-team],[data-ad-pick],[data-ad-give],[data-ad-read],[data-ad-more],[data-ad-new],[data-ad-add],[data-ad-del],[data-cn-team],[data-cn-open],[data-cn-check],[data-cn-more]')
@@ -610,32 +502,27 @@ R.addEventListener('click', e => {
     else { AD_MAN[adTeam].push([note.replace(/&/g, '&amp;').replace(/</g, '&lt;'), adDraft.who || AD_TEAMS[adTeam][1][0][0], amt]); adManErr = ''; Object.assign(adDraft, { note: '', amt: '' }) }
     return renderAds() }
   if ('adDel' in d) { AD_MAN[adTeam].splice(+d.adDel, 1); return renderAds() }
-  if ('cnTeam' in d) { cnTeam = d.cnTeam; cnOpen = cnQ = ''; return renderConnect() }
-  if ('cnMore' in d) { cnMore = !cnMore; return renderConnect() }
-  if ('cnOpen' in d) { if (cnQ.trim()) return; cnOpen = cnOpen === d.cnOpen ? '' : d.cnOpen; return $('#cnMap').innerHTML = cnMapHtml() }
-  if ('cnCheck' in d) { const k = d.cnCheck, team = cnTeam; cnBusy = k; renderConnect()
-    return setTimeout(() => { const st = cnSt[team] ??= {}, cur = st[k]
-      st[k] = cur?.st === 'bad' ? { st: 'ok', last: '10:42', why: 'Thông lúc 10:42 · 3 đơn kẹt đã về' }
-        : cur?.st === 'warn' ? { ...cur, last: '10:42', why: `${cur.why.split(' · kiểm')[0]} · kiểm 10:42: còn đọc được` }
-        : { st: 'ok', last: '10:42', why: 'Kiểm 10:42 · đang chảy' }
-      cnBusy = ''; renderConnect(); $(`#cnMap [data-cn-check="${k}"]`)?.focus() }, 1100) }
 })
 R.addEventListener('input', e => {
-  if (e.target.id === 'cnFind') { cnQ = e.target.value; $('#cnMap').innerHTML = cnMapHtml() }
-  else if (e.target.dataset.adIn) adDraft[e.target.dataset.adIn] = e.target.value
+  if (e.target.dataset.adIn) adDraft[e.target.dataset.adIn] = e.target.value
 })
 R.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.adIn) $(e.target.dataset.adIn === 'id' ? '[data-ad-new]' : '[data-ad-add]').click() })
 renderRewards(); renderAds(); renderConnect()
+mkMount(R, { team: () => CONN.team(), teams: () => CONN.teams(), people: () => CONN.people(), redraw: () => renderConnect() })
 /* END:B js */
-renderLauncher(); renderFeed(); renderPeople(); renderTask(); renderReport(); renderOrders(); renderTabs()
+// The five screens drawn after the HR app (Xin nghỉ, Chấm công, Tài liệu, Quản lý Task, Lịch) live in more-erp.ts
+const ERP = mountErpMore({ R, $, $$, icon, ini, fold, TEAMS, show })
+renderLauncher(); renderFeed(); renderPeople(); renderReport(); renderOrders(); renderTabs()
 /* merge: the selected tab stays in view when the strip scrolls */
 new MutationObserver(() => $('#tabs .tab[aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })).observe($('#tabs'), { childList: true })
 
 const LV = LIVE ? mountMoreLive({ R, $, $$, say, icon, fmt, pct, ini, fold, APPS, drawRuler, isOpen: id => active === id }) : null
 export const MORE = {
-  launcher, show,
+  launcher, show, product,
+  /** A screen of the other product was asked for: the shell switches product (and calls product()). */
+  set onNeed(f) { onNeed = f },
   /** The page read /api/live again. */
-  refresh() { LV?.refresh() },
+  refresh() { LV?.refresh(); CONN?.refresh() },
   get launching() { return BP.classList.contains('launching') },
   get tabs() { return open.length },
   set onLauncher(f) { onLauncher = f },

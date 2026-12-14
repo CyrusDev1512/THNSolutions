@@ -6,6 +6,9 @@ import { TEAMS as FAKE_TEAMS } from '../demo/org'
 import { dayCell as fakeCell, reportPeople as fakePeople, jobTitle as fakeTitle, ACCOUNTS as FAKE_ACCOUNTS } from '../demo/crm-data'
 
 async function load() {
+  // A mockup build (VITE_LIVE_MOCK) carries invented live figures in the page, so it opens as a plain file.
+  const mock = import.meta.env?.VITE_LIVE_MOCK ? globalThis.__LIVE_MOCK__ : null
+  if (mock) { const cells = new Map(); for (const [pid, date, count, value, cost] of mock.days) cells.set(`${pid}/${date}`, { count, value, ad_cost: cost, native_value: value }); return { ...mock, cells } }
   if (location.protocol === 'file:') return null
   try {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000)

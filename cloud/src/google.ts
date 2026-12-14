@@ -6,6 +6,13 @@ import { get, sleep, type Ctx } from './util'
 const API = 'https://googleads.googleapis.com/v26'
 const b64url = (b: ArrayBuffer | string) => btoa(typeof b === 'string' ? b : String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 
+/** One Team's Google settings from GOOGLE_CREDS. `key` may name another Team (its id) instead of repeating that Team's
+ * key, so Teams sharing a service account stay under the 5 KB a Worker secret may hold. */
+export function credOf(creds: Record<string, { mcc: string; key: any; developer?: string }>, team: string) {
+  const cr = creds[team]
+  return cr && typeof cr.key === 'string' && creds[cr.key] ? { ...cr, key: creds[cr.key].key } : cr
+}
+
 export async function accessToken(c: Ctx, key: any): Promise<string> {
   const now = Math.floor(Date.now() / 1000)
   const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid: key.private_key_id }))

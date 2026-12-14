@@ -650,3 +650,43 @@ kbd { font: 500 11px var(--t-mono); color: var(--t-ink-3); border: 1px solid var
 }
 /* On the page that reads real figures, the screens without a real source say so. */
 .bp.live .page.sample::before { content: 'Mẫu'; display: block; width: max-content; margin: -10px 0 18px 48px; padding: 3px 11px; border-radius: 999px; background: var(--t-warn-wash); color: #7A4700; font-size: 12px; font-weight: 600; }
+
+/* ── Nối Shopee / TikTok Shop (market.ts) ── */
+.mk-add { border: 1px dashed var(--t-rule-2); background: var(--t-sheet); cursor: pointer; font: inherit; color: var(--t-ink-2); }
+.mk-add b { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--t-cobalt-ink); }
+.mk-add:hover { border-color: var(--t-cobalt); color: var(--t-ink); }
+.btn.bad { border-color: var(--t-bad); color: var(--t-bad); }
+.mk-scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(13, 19, 33, .38); animation: mk-in .18s ease; }
+.mk-dlg { width: min(460px, calc(100vw - 32px)); border-radius: 14px; background: var(--t-sheet); box-shadow: 0 24px 60px rgba(13, 19, 33, .28); overflow: hidden; }
+.mk-dlg header { display: flex; align-items: center; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--t-rule); }
+.mk-dlg header b { display: block; font-size: 15.5px; color: var(--t-ink); }
+.mk-dlg header small { display: block; font-size: 12.5px; color: var(--t-ink-3); }
+.mk-tag { margin-left: auto; padding: 3px 8px; border-radius: 6px; background: var(--t-warn-wash); color: #7A4700; font-size: 11.5px; font-weight: 600; }
+.mk-x { width: 28px; height: 28px; border: 0; border-radius: 7px; background: none; color: var(--t-ink-3); font-size: 20px; line-height: 1; cursor: pointer; }
+.mk-x:hover { background: var(--t-sunk); color: var(--t-ink); }
+.mk-body { display: grid; gap: 8px; padding: 14px 20px 18px; }
+.mk-body h4 { margin: 6px 0 0; font-size: 12px; font-weight: 600; color: var(--t-ink-3); }
+.mk-shop { display: block; }
+.mk-shop input { position: absolute; opacity: 0; }
+.mk-shop > span { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1.5px solid var(--t-cobalt); border-radius: 10px; background: #F5F7FF; }
+.mk-shop b { color: var(--t-ink); font-size: 14px; }
+.mk-shop small { margin-left: auto; color: var(--t-ink-3); }
+.mk-scopes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--t-ink-2); }
+.mk-scopes li { display: flex; align-items: center; gap: 7px; }
+.mk-scopes svg { width: 15px; height: 15px; fill: none; stroke: var(--t-ok); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.mk-who { height: 36px; padding: 0 10px; border: 1px solid var(--t-rule-2); border-radius: var(--t-r-ctl); background: var(--t-sheet); color: var(--t-ink); font: inherit; }
+.mk-dlg footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--t-rule); background: #FAFBFD; }
+.mk-run { display: grid; gap: 2px; margin: 4px 0; padding: 0; list-style: none; }
+.mk-run li { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: center; padding: 9px 2px; font-size: 13.5px; color: var(--t-ink-3); }
+.mk-run li + li { border-top: 1px solid var(--t-rule); }
+.mk-run li i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--t-rule-2); }
+.mk-run li.run { color: var(--t-ink); }
+.mk-run li.run i { border-color: var(--t-cobalt); border-right-color: transparent; animation: mk-spin .7s linear infinite; }
+.mk-run li.done { color: var(--t-ink); }
+.mk-run li.done i { border-color: var(--t-ok); background: var(--t-ok); box-shadow: inset 0 0 0 2px #fff; animation: none; }
+.mk-run li b { font-family: var(--t-mono); font-size: 12.5px; font-weight: 600; color: var(--t-ink); }
+@keyframes mk-spin { to { transform: rotate(360deg) } }
+@keyframes mk-in { from { opacity: 0 } }
+.mk-add svg { filter: none; opacity: 1; }
+.page.page-frame { max-width: none; padding: 0; height: 100%; }
+.page-frame iframe { display: block; width: 100%; height: 100%; border: 0; }

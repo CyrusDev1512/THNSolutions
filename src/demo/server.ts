@@ -47,6 +47,9 @@ const json = (status: number, body: unknown) =>
 const latency = () => new Promise(r => setTimeout(r, 120 + Math.random() * 180))
 
 let installed = false
+/** Applied to every answer before it is sent (the THN page swaps sample names for the live ones, names.ts). */
+let outMap = (v: unknown) => v
+export function setOutMap(f: (v: unknown) => unknown) { outMap = f }
 export function install() {
   if (installed) return
   installed = true
@@ -56,8 +59,8 @@ export function install() {
     // file:// pages resolve '/api' to '/C:/api'; read the raw path on a fake origin.
     const url = new URL(raw.replace(/^file:\/\/\/[A-Za-z]:/, ''), 'http://demo.local')
     const path = url.pathname.replace(/^\/[A-Za-z]:/, '')
-    // /api/live is the THN Worker's real figures (Cloudflare demo), never faked.
-    if (!path.startsWith('/api/') || path === '/api/live') return realFetch(input, init)
+    // /api/live (real figures), /api/ask (Copilot on Workers AI) and /api/conn (connection edits) are the THN Worker's, never faked.
+    if (!path.startsWith('/api/') || path === '/api/live' || path === '/api/ask' || path === '/api/conn') return realFetch(input, init)
     const method = (init.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
     let body: any = undefined
     if (typeof init.body === 'string') { try { body = JSON.parse(init.body) } catch { body = init.body } }
@@ -71,7 +74,7 @@ export function install() {
       try {
         const out = await r.handler({ method, path, query: url.searchParams, params, body })
         if (out instanceof Response) return out
-        return json(out === undefined ? 204 : method === 'POST' ? 201 : 200, out)
+        return json(out === undefined ? 204 : method === 'POST' ? 201 : 200, outMap(out))
       } catch (e) {
         if (e instanceof HttpError) return json(e.status, { detail: e.detail })
         console.error('[demo]', method, path, e)

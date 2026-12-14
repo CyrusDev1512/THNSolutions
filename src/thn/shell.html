@@ -21,15 +21,25 @@
 
 <div class="app">
   <header class="top">
-    <div class="brand">
-      <span class="brand-mark" data-cube="40"></span>
-      <b>THN Solutions Ecosystem</b>
+    <div class="brand ps" id="ps">
+      <button class="ps-trigger" id="psBtn" aria-expanded="false" aria-controls="psMenu" aria-label="THN ERP. Chuyển sản phẩm">
+        <span class="brand-mark" data-cube="40"></span>
+        <b>THN Solutions Ecosystem</b>
+        <small class="ps-now" id="psNow">ERP</small>
+        <svg class="i xs"><use href="#i-chev"/></svg>
+      </button>
+      <nav class="ps-menu" id="psMenu" aria-label="Sản phẩm THN" hidden>
+        <p aria-hidden="true">Sản phẩm THN</p>
+        <a class="ps-item" data-prod="erp" href="/"><span class="ps-ico" data-cube="24"></span><span class="ps-t"><b>THN ERP</b><small>Nhân sự, yêu cầu, lịch</small></span><svg class="ck" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></a>
+        <a class="ps-item" data-prod="crm" href="/"><span class="ps-ico crm" data-cube="24"></span><span class="ps-t"><b>THN CRM</b><small>Đơn hàng, chi phí QC</small></span><svg class="ck" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></a>
+        <a class="ps-item" id="psKho" href="/kho/" target="_blank" rel="noopener" aria-label="THN Kho (mở tab mới)"><span class="ps-ico"><img src="/kho/logo.png" alt=""></span><span class="ps-t"><b>THN Kho</b><small>Tồn kho, đơn, đối soát</small></span><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+      </nav>
     </div>
     <nav class="nav" aria-label="Khu vực">
       <button data-view="home" aria-current="page">Tổng quan</button>
-      <button data-view="orders">Đơn hàng</button>
-      <button data-view="cost">Chi phí</button>
-      <button data-view="approve">Yêu cầu</button>
+      <button data-view="orders" data-for="crm">Đơn hàng</button>
+      <button data-view="cost" data-for="crm">Chi phí</button>
+      <button data-view="approve" data-for="erp">Yêu cầu</button>
       <button data-view="auto">Tự động</button>
       <button data-view="guide">Hướng dẫn</button>
       <button id="moreBtn" aria-expanded="false">Mở rộng <svg class="i xs"><use href="#i-chev"/></svg></button>
@@ -81,7 +91,7 @@
 
       <!-- Chi phí -->
       <section class="view" id="v-cost">
-        <div class="head"><h1>Chi phí quảng cáo</h1><div class="side"><span class="ago" data-ago></span><button class="btn primary sm" id="syncBtn"><svg class="i sm"><use href="#i-sync"/></svg>Đồng bộ</button></div></div>
+        <div class="head"><h1>Chi phí quảng cáo</h1><div class="side"><span class="ago" data-ago></span><a class="btn sm kiem-btn" id="kiemBtn" href="/kiem.cmd" download="kiem.cmd" title="Tải kiem.cmd, mở tệp để đối chiếu số trên màn này với Facebook, Google, POS"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6a.6.6 0 0 0 .92.5l7.2-4.8a.6.6 0 0 0 0-1L5.92 2.7A.6.6 0 0 0 5 3.2z"/></svg><span>ĐỐI CHIẾU NGUỒN</span></a><button class="btn primary sm" id="syncBtn"><svg class="i sm"><use href="#i-sync"/></svg>Đồng bộ</button></div></div>
         <div id="costView"></div>
       </section>
 

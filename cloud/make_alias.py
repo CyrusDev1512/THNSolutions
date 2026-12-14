@@ -5,7 +5,7 @@
 #   python make_alias.py [--local <persist dir>]      reads D1 (remote by default), writes seed/alias.sql
 #   npx wrangler d1 execute thn-demo --remote --file seed/alias.sql
 #
-# Run it again after adding people or accounts. Names already given are kept (read back from the alias table).
+# Run it again after adding people, accounts or pages. Names already given are kept (read back from the alias table).
 # Prints counts only.
 import hashlib, json, pathlib, subprocess, sys, unicodedata
 
@@ -34,6 +34,11 @@ POOL = ['Trần Minh Khoa', 'Lê Hoàng Anh', 'Phạm Thuỳ Dung', 'Nguyễn Gi
         'Lương Thế Vinh', 'Ninh Thị Hoà', 'Phí Đình Khang', 'Tiêu Mỹ Lệ', 'Ung Văn Sang', 'Yên Thị Nhàn', 'Kha Tuấn Tài', 'Lò Thị Xuân']
 
 
+SURNAME = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Vũ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương']
+MIDDLE = ['Văn', 'Thị', 'Minh', 'Thanh', 'Quốc', 'Ngọc', 'Hữu', 'Thu']
+GIVEN = ['An', 'Bình', 'Cường', 'Dũng', 'Giang', 'Hải', 'Hiếu', 'Hưng', 'Khánh', 'Lâm', 'Loan', 'Nga', 'Nhung', 'Oanh', 'Quang', 'Sơn', 'Thảo', 'Tuấn', 'Uyên', 'Yến']
+
+
 def q(sql, must=True):
     out = subprocess.run(['npx', 'wrangler', 'd1', 'execute', 'thn-demo', *WHERE, '--json', '--command', ' '.join(sql.split())], cwd=HERE, capture_output=True, text=True, encoding='utf-8', shell=sys.platform == 'win32')
     try:
@@ -54,9 +59,10 @@ def digits(real, n):
 def main():
     teams, people, accounts, shops = q('''SELECT id, code FROM team ORDER BY code;
         SELECT p.id, p.team_id, p.name, COALESCE(p.ads_code, '') code,
-          (SELECT COALESCE(SUM(value_vnd), 0) FROM pos_order o WHERE o.person_id = p.id AND o.counted = 1) + (SELECT COALESCE(SUM(spend_vnd), 0) FROM cost_day c WHERE c.person_id = p.id) busy FROM person p;
+          COALESCE(o.v, 0) + COALESCE(c.v, 0) busy FROM person p LEFT JOIN (SELECT person_id, SUM(value_vnd) v FROM pos_order WHERE counted = 1 GROUP BY 1) o ON o.person_id = p.id LEFT JOIN (SELECT person_id, SUM(spend_vnd) v FROM cost_day GROUP BY 1) c ON c.person_id = p.id;
         SELECT platform, account_id, team_id FROM account ORDER BY platform, account_id;
         SELECT shop_id, team_id FROM pos_shop ORDER BY shop_id''')
+    pages = (q("SELECT page_id, team_id, platform FROM page ORDER BY team_id, platform, page_id", must=False) or [[]])[0]
     old = q('SELECT kind, id, name, code, extra FROM alias', must=False)  # None on the first run: the table is not there yet
     kept = {(r['kind'], r['id']): r for r in old[0]} if old else {}
     rows, spare = [], list(SPARE_TEAMS)
@@ -68,7 +74,9 @@ def main():
 
     real_names = {plain(p['name']).lower() for p in people}
     used = {r[2] for r in rows} | {k['name'] for k in kept.values()}
-    pool = [n for n in POOL if plain(n).lower() not in real_names]
+    # The hand-picked names first, then made-up ones (surname + middle + given) once a Team has more people than that.
+    made = [f'{a} {b} {c}' for c in GIVEN for a in SURNAME for b in MIDDLE]
+    pool = [n for n in POOL + made if plain(n).lower() not in real_names]
     number = 14
     for tid in team_code:
         known, office = list(KNOWN.get(team_code[tid], [])), list(OFFICE.get(team_code[tid], []))
@@ -92,15 +100,24 @@ def main():
         n = count[(tc, fb)] = count.get((tc, fb), 0) + 1
         d = digits(a['platform'] + a['account_id'], 10)
         put('account', f"{a['platform']}:{a['account_id']}", f"{tc}-{'FB' if fb else 'GG'}-{n:02d}", f'act_10200{d[:8]}' if fb else f'{d[:3]}-{d[3:6]}-{d[6:]}')
-    for i, s in enumerate(shops):
-        put('shop', s['shop_id'], f'Shop {i + 1}', str(i + 1))
+    taken = {k['code'] for (kind, _), k in kept.items() if kind == 'shop'}
+    for s in shops:  # a new shop takes the first number no kept shop has
+        if ('shop', s['shop_id']) not in kept:
+            i = next(i for i in range(1, 999) if str(i) not in taken); taken.add(str(i))
+        put('shop', s['shop_id'], f'Shop {i}' if ('shop', s['shop_id']) not in kept else '', str(i) if ('shop', s['shop_id']) not in kept else '')
+    # Webcake/LadiPage pages: an invented name and host; the real link (page.location) never leaves the Worker.
+    for pg in pages:
+        tc, lp = team_code.get(pg['team_id'], 'X'), pg['platform'] == 'ladipage'
+        k = count[(tc, 'LP' if lp else 'WC')] = count.get((tc, 'LP' if lp else 'WC'), 0) + 1
+        put('page', pg['page_id'], f"{tc}-{'LP' if lp else 'WC'}-{k:03d}", f"{tc.lower()}-{'lp' if lp else 'wc'}{k:03d}.thn-shop.vn", 'ladipage' if lp else 'webcake')
 
     esc = lambda v: "'" + str(v).replace("'", "''") + "'"
     sql = ['CREATE TABLE IF NOT EXISTS alias (kind TEXT, id TEXT, name TEXT, code TEXT, extra TEXT, PRIMARY KEY (kind, id));', 'DELETE FROM alias;']
     for i in range(0, len(rows), 40):
         sql.append('INSERT INTO alias VALUES ' + ', '.join('(' + ', '.join(esc(v) for v in r) + ')' for r in rows[i:i + 40]) + ';')
     (HERE / 'seed').mkdir(exist_ok=True)
-    (HERE / 'seed/alias.sql').write_text('\n'.join(sql) + '\n', encoding='utf-8')
+    tmp = HERE / 'seed/alias.sql.new'  # write then swap: Windows refuses to open a hidden file for writing
+    tmp.write_text('\n'.join(sql) + '\n', encoding='utf-8'); tmp.replace(HERE / 'seed/alias.sql')
     kinds = {}
     for r in rows: kinds[r[0]] = kinds.get(r[0], 0) + 1
     clash = sum(1 for r in rows if r[0] == 'person' and plain(r[2]).lower() in real_names)
