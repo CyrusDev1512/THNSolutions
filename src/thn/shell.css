@@ -105,6 +105,11 @@ svg.i.xs { width: 13px; height: 13px; }
 .btn:active { transform: translateY(1px); }
 .btn.primary { background: var(--t-cobalt); border-color: var(--t-cobalt); color: #fff; }
 .btn.primary:hover { background: var(--t-cobalt-ink); }
+/* ĐỐI CHIẾU NGUỒN (Chi phí): downloads kiem.cmd, which runs the source check in PowerShell. */
+.btn.kiem-btn { background: #0D1321; border-color: #0D1321; color: #fff; font-weight: 600; font-size: 12px; letter-spacing: .04em; padding-left: 9px; text-decoration: none; }
+.btn.kiem-btn:hover { background: #1f2a40; }
+.btn.kiem-btn svg { width: 13px; height: 13px; fill: #fff; flex: none; }
+.btn.kiem-btn.busy { opacity: .85; pointer-events: none; }
 .btn.quiet { border-color: transparent; background: none; color: var(--t-cobalt-ink); padding: 0 8px; }
 .btn.quiet:hover { background: var(--t-cobalt-wash); }
 .btn.sm { height: 28px; padding: 0 10px; font-size: 12.5px; }

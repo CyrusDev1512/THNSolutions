@@ -162,7 +162,7 @@ function buildOrders(): DemoOrder[] {
   for (let i = 0; i < 6; i++) {
     const team = TEAMS[i % 2], date = iso(daysAgo(i % 3))
     const o = makeOrder(++seq, team, null, date, i % 3, r, [PRODUCTS[i % PRODUCTS.length]])
-    o.ads_code = ['H1', '4DTU01', '187'][i % 3]; o.state = 'review'; o.review_reason = `Mã Ads "${o.ads_code}" chưa gắn nhân sự ERP`
+    o.ads_code = ['K7', 'ZX02', '509'][i % 3]; o.state = 'review'; o.review_reason = `Mã Ads "${o.ads_code}" chưa gắn nhân sự ERP`
     out.push(o)
   }
   out.sort((a, b) => b.placed_at.localeCompare(a.placed_at))
@@ -188,7 +188,7 @@ function makeOrder(seq: number, team: DemoTeam, p: DemoPerson | null, date: stri
     code: `${team.code}${date.slice(2, 4)}${date.slice(5, 7)}${date.slice(8)}-${String(seq).padStart(4, '0')}`,
     version: 1, team_uuid: team.uuid, employee_uuid: p?.uuid ?? null, ads_code: p?.ads_code ?? null,
     placed_at: placed.toISOString(), date, source,
-    landing: `https://${team.code.toLowerCase()}.thn-demo.vn/${SLUG[product]}?utm_source=${p && jobTitle(p) === 'Ads Google' ? 'google' : 'facebook'}&ads=${p?.ads_code ?? 'H1'}`,
+    landing: `https://${team.code.toLowerCase()}.thn-demo.vn/${SLUG[product]}?utm_source=${p && jobTitle(p) === 'Ads Google' ? 'google' : 'facebook'}&ads=${p?.ads_code ?? 'K7'}`,
     campaign: `${p?.ads_code ?? 'NEW'}_${SLUG[product]}_${date.slice(5).replace('-', '')}`,
     customer_name: c.name, customer_phone: c.phone, customer_address: c.address,
     product, quantity, unit_price: unit, currency: cur, value_vnd: unit * quantity * FX[cur],

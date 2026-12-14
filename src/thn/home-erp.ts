@@ -3,6 +3,8 @@
 // Requests, today's calendar and the reminder counts are the shell's own (the Yêu cầu tab and Tự động show the same);
 // the people and task figures are the sample ones of the Nhân sự and Quản lý Task screens in "Mở rộng".
 
+import { COUNT } from './names'
+
 /** Boxes ([key, label, value, question]), answers and ask chips of the ERP map. `c.erp`: { reqs, mine, flat, agenda }. */
 export function erpHome(c) {
   const { fmt } = c, E = c.erp
@@ -13,7 +15,7 @@ export function erpHome(c) {
   return {
     chips: ['Tóm tắt hôm nay', 'Việc cần tôi', 'Lịch hôm nay', 'Đã tự làm gì?'],
     IN: [
-      ['people', 'Nhân sự', () => '22 người', 'Nhân sự có gì cần xem?'],
+      ['people', 'Nhân sự', () => `${COUNT.people} người`, 'Nhân sự có gì cần xem?'],
       ['req', 'Yêu cầu', () => `${open().length} đang chạy`, 'Yêu cầu đang ở bước nào?'],
       ['cal', 'Lịch', () => `${E.agenda.length} lịch`, 'Lịch hôm nay'],
       ['task', 'Task', () => '18 đang mở', 'Task ra sao?'],
@@ -24,7 +26,7 @@ export function erpHome(c) {
       ['brief', 'Tóm tắt sáng', () => '08:00', 'Tóm tắt sáng gửi ai?'],
     ],
     OWN: {
-      people: () => ({ html: '<ul><li><b>22</b> người · 3 Team</li><li><b>1</b> thử việc chờ duyệt</li></ul>', acts: [['Mở Nhân sự', 'more:people']] }),
+      people: () => ({ html: `<ul><li><b>${COUNT.people}</b> người · ${COUNT.teams} Team</li>`+'<li><b>1</b> thử việc chờ duyệt</li></ul>', acts: [['Mở Nhân sự', 'more:people']] }),
       req: () => ({ html: `<b>${wait().length}</b> chờ anh · <b>${open().length - wait().length}</b> chờ người khác`, table: reqTable(), acts: [['Mở Yêu cầu', 'goto:approve']] }),
       cal: () => ({ html: `Hôm nay <b>${E.agenda.length} lịch</b>`, table: calTable(), acts: [['Mở Lịch', 'more:calendar']] }),
       task: () => ({ html: '<ul><li><b>18</b> task đang mở</li><li><b>3</b> chờ duyệt</li></ul>', acts: [['Mở Task', 'more:task']] }),

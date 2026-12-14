@@ -59,7 +59,7 @@ export function mountConn(ctx) {
   const CODE = t => esc(LIVE ? (LIVE.teams.find(x => x.uuid === t)?.code || NAME(t)).slice(0, 2).toUpperCase() : AD_TEAMS[t][0])
   const NAME = t => LIVE ? esc(LIVE.teams.find(x => x.uuid === t)?.name ?? 'Team') : t
   R.append(Object.assign(document.createElement('style'), { textContent: css }))
-  const S = { team: TEAMS[0], side: 'rev', plat: { cpqc: 'fb', rev: 'web' }, q: '', need: false, panel: '', busy: '', edit: '', sure: '', err: '', hist: null, flash: '', cOpen: '' }
+  const S = { team: TEAMS[0], side: 'rev', plat: { cpqc: 'fb', rev: 'web' }, q: '', need: false, panel: '', busy: '', edit: '', sure: '', err: '', msg: '', hist: null, flash: '', cOpen: '' }
   const M = {} // Team → { people, plats: { k: { on, st, why, last, keys, items } } }
   let seq = 0
   const id = () => 'i' + (++seq)
@@ -107,7 +107,11 @@ export function mountConn(ctx) {
     return { people: P0, plats }
   }
   /* ── The real sources on the Worker: Facebook and Google accounts with today's and this month's cost, POS shops with how far
-     they are read. Read-only (ro): no keys, no add, no hand over, no remove. ── */
+     they are read. Read-only (ro) unless the Worker says the screen may write (live.edit); then the keys come from
+     live.keys as [team, platform, name, last digits, accounts or pages it sees, expiry dd/mm/yyyy or null, shown whole]
+     and a change is sent to the Worker, never to the platform itself. ── */
+  const EDIT = !!LIVE?.edit
+  const keysOf = (team, pf) => (LIVE.keys ?? []).filter(r => r[0] === team && r[1] === pf).map(([, , n, mask, sees, exp, plain]) => ({ n, mask, sees: sees ?? 0, exp: exp ?? '', plain: !!plain, warn: !!exp && Date.parse(exp.split('/').reverse().join('-')) - Date.now() < 3 * 864e5 }))
   const utc = v => new Date(/Z$|[+-]\d\d:\d\d$/.test(v) ? v : String(v).slice(0, 19) + 'Z')
   const hm = v => v ? new Date(utc(v).getTime() + 7 * 3600e3).toISOString().slice(11, 16) : '—'
   const ymd = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
@@ -119,10 +123,10 @@ export function mountConn(ctx) {
     const acc = pf => { const src = pf === 'facebook' ? 'facebook' : 'google', ok = logOf(src, true), bad = logOf(src, false), fail = bad && (!ok || bad[2] > ok[2]), at = hm((fail ? bad : ok)?.[2])
       const items = LIVE.accounts.filter(a => a.team_uuid === team && a.platform === pf).map(a => { const c = cost.get(`${pf}:${a.account_id}`) ?? { t: 0, m: 0 }, off = pf === 'google' && gOff.has(String(a.account_id).replace(/-/g, ''))
         return { id: id(), n: a.name || a.account_id, sub: a.account_id, who: who(a.employee_uuid), whoText: a.employee_uuid ? '' : 'Theo campaign', v1: c.t ? tr(c.t) : '—', v2: c.m ? tr(c.m) : '—', last: at, st: off ? 'warn' : 'ok', note: off ? 'Đang tắt' : '' } })
-      return { ro: true, on: items.length > 0, keys: [], items, last: at, ...(fail ? { st: 'bad', why: `Lỗi lúc ${at}` } : {}) } }
+      return { ro: !EDIT, live: true, on: items.length > 0, keys: keysOf(team, pf), items, last: at, ...(fail ? { st: 'bad', why: `Lỗi lúc ${at}` } : {}) } }
     const shops = (LIVE.sources?.pos ?? []).filter(s => s[1] === team), mins = shops.map(s => +s[2] || 0).filter(Boolean)
     const today = LIVE.days.filter(r => r[1] === day && LIVE.people.find(p => p.uuid === r[0])?.team_uuid === team), n = today.reduce((a, r) => a + r[2], 0), v = today.reduce((a, r) => a + r[3], 0)
-    const pos = { ro: true, on: shops.length > 0, keys: [], last: mins.length ? hm(new Date(Math.min(...mins) * 1000).toISOString()) : '—', items: shops.map(s => { const at = +s[2] || 0, lag = at ? Math.round((Date.now() / 1000 - at) / 60) : 0
+    const pos = { ro: !EDIT, live: true, noRow: true, on: shops.length > 0, keys: keysOf(team, 'pos'), last: mins.length ? hm(new Date(Math.min(...mins) * 1000).toISOString()) : '—', items: shops.map(s => { const at = +s[2] || 0, lag = at ? Math.round((Date.now() / 1000 - at) / 60) : 0
       return { id: id(), n: s[0], sub: '—', who: '', whoText: '—', v1: shops.length === 1 ? nf(n) : '—', v2: shops.length === 1 && v ? trm(v) : '—', last: at ? hm(new Date(at * 1000).toISOString()) : '—', st: !at || lag > 20 ? 'warn' : 'ok', note: !at ? 'Chưa đọc lần nào' : lag > 20 ? `Chậm ${lag} phút` : '' } }) }
     // Webcake and LadiPage pages, once the Worker sends them (live.pages): [platform, invented host, team, person, orders
     // today, sales today (VND, 90%), last order (ISO or null), invented name]. Read-only like the rest.
@@ -130,11 +134,27 @@ export function mountConn(ctx) {
     if (Array.isArray(LIVE.pages)) for (const [k, pf] of [['web', 'webcake'], ['ladi', 'ladipage']]) {
       const items = LIVE.pages.filter(r => r[0] === pf && r[2] === team).map(([, host, , pid, n, v, at, name]) => { const w = who(pid), d = at ? new Date(utc(at).getTime() + 7 * 3600e3).toISOString() : ''
         return { id: id(), n: name || host, sub: host, who: w, v1: nf(n || 0), v2: v ? trm(v) : '—', last: !d ? '—' : d.slice(0, 10) === day ? d.slice(11, 16) : `${d.slice(8, 10)}/${d.slice(5, 7)}`, st: w ? 'ok' : 'warn', note: w ? '' : 'Chưa có người giữ' } })
-      out[k] = { ro: true, on: items.length > 0, keys: [], items, last: items.map(i => i.last).filter(x => /:/.test(x)).sort().pop() ?? '—' }
+      out[k] = { ro: !EDIT, live: true, on: items.length > 0, keys: keysOf(team, pf), items, last: items.map(i => i.last).filter(x => /:/.test(x)).sort().pop() ?? '—' }
     }
     return out
   }
   const T = team => (M[team] ??= build(team))
+  /* ── Writes for the real sources go to the Worker (POST /api/conn), which keeps them in THN's own store; nothing is
+     written to the platforms. Sample lines change only in the page. ── */
+  const PF = { fb: 'facebook', gg: 'google', pos: 'pos', web: 'webcake', ladi: 'ladipage' }
+  const pidOf = (team, name) => name ? LIVE?.people.find(p => p.team_uuid === team && p.name === name)?.uuid ?? null : null
+  async function api(team, k, op, more = {}) {
+    if (import.meta.env?.VITE_LIVE_MOCK) { await new Promise(r => setTimeout(r, 500))
+      return op === 'key.add' ? { ok: true, key: [team, PF[k], `${PLAT[k].key} ${T(team).plats[k].keys.length + 1}`, k === 'gg' ? more.value : more.value.slice(-4), null, null, k === 'gg' ? 1 : 0] }
+        : op === 'item.add' ? { ok: true, item: { ref: more.ref, name: `${CODE(team)}-${k.toUpperCase()}-${String(Date.now()).slice(-3)}` } } : op === 'check' ? { ok: true, st: 'ok' } : { ok: true } }
+    try {
+      const r = await fetch('/api/conn', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op, team, platform: PF[k], ...more }) })
+      if (r.status === 401) return { ok: false, err: 'Hết phiên đăng nhập' }
+      const j = await r.json().catch(() => null)
+      return j && typeof j.ok === 'boolean' ? j : { ok: false, err: `Chưa lưu được (${r.status})` }
+    } catch { return { ok: false, err: 'Mất kết nối' } }
+  }
+  const keyRow = ([, , n, mask, sees, exp, plain]) => ({ n, mask, sees: sees ?? 0, exp: exp ?? '', plain: !!plain, fresh: sees == null })
   const where = iid => { for (const [k, x] of Object.entries(T(S.team).plats)) { const i = x.items.find(y => y.id === iid); if (i) return { k, x, i } } return {} }
   // The market connection can change from its own dialog: re-read those platforms when that happens.
   addEventListener('thn:market', () => { for (const t of TEAMS) if (M[t]) { const fresh = build(t); for (const k of ['spa', 'tta', 'sp', 'tt']) M[t].plats[k] = fresh.plats[k] } draw() })
@@ -152,12 +172,12 @@ export function mountConn(ctx) {
       ${x.keys.map((k, i) => `<div class="kc-key"><span class="kc-kn">${ic('key', 'sm')}<b>${k.n}</b></span><span class="mono">${k.plain ? esc(k.mask) : '•••• ' + esc(k.mask)}</span>
         <span>${k.fresh ? 'Đang kiểm' : `Thấy <b class="num">${k.sees}</b> ${p.unit}`}</span><span class="${k.warn ? 't-warn' : ''}">${k.exp ? `Hết hạn ${k.exp}` : ''}</span>
         <span class="kc-ka">${k.warn ? `<button class="btn sm pri" data-kc-renew="${i}">Đổi ${p.key.toLowerCase()}</button>` : ''}${x.keys.length > 1 || p.k === 'ladi' ? `<button class="btn sm ${S.sure === 'key' + i ? 'bad' : ''}" data-kc-keyoff="${i}">${S.sure === 'key' + i ? 'Xóa thật?' : 'Xóa'}</button>` : ''}</span></div>`).join('')}
-      <form class="kc-form" data-kc-form="key"><label class="kc-lbl">${p.key} mới<input class="kc-in mono" name="v" type="password" autocomplete="off" placeholder="${p.k === 'gg' ? '123-456-7890' : p.k === 'sheet' ? 'Link Google Sheet' : 'Dán ' + p.key.toLowerCase()}"></label><button class="btn pri">${ic('plus', 'sm')}Thêm</button>${S.err && S.panel === 'keys' ? `<span class="kc-err" role="alert">${S.err}</span>` : ''}</form></div>`
+      <form class="kc-form" data-kc-form="key"><label class="kc-lbl">${p.key} mới<input class="kc-in mono" name="v" type="password" autocomplete="off" placeholder="${p.k === 'gg' ? '123-456-7890' : p.k === 'sheet' ? 'Link Google Sheet' : 'Dán ' + p.key.toLowerCase()}"></label><button class="btn pri" ${S.busy === 'key' || S.busy === 'add' ? 'disabled' : ''}>${S.busy === 'key' || S.busy === 'add' ? 'Đang lưu…' : `${ic('plus', 'sm')}Thêm`}</button>${S.err && S.panel === 'keys' ? `<span class="kc-err" role="alert">${S.err}</span>` : ''}</form></div>`
   }
   function addBox(team, p) {
     return `<div class="kc-sub"><form class="kc-form" data-kc-form="add"><label class="kc-lbl">${p.add === 'page' ? 'Link page' : 'ID tài khoản'}<input class="kc-in mono" name="v" autocomplete="off" placeholder="${p.k === 'fb' ? 'act_102004…' : p.k === 'gg' ? '123-456-7890' : 'shop-vn.thn.vn/san-pham'}"></label>
       <label class="kc-lbl">Người giữ<select class="kc-in" name="who">${T(team).people.map(x => `<option>${esc(x.n)}</option>`).join('')}<option value="">Chưa có người giữ</option></select></label>
-      <button class="btn pri">${ic('plus', 'sm')}Thêm</button>${S.err && S.panel === 'add' ? `<span class="kc-err" role="alert">${S.err}</span>` : ''}</form></div>`
+      <button class="btn pri" ${S.busy === 'key' || S.busy === 'add' ? 'disabled' : ''}>${S.busy === 'key' || S.busy === 'add' ? 'Đang lưu…' : `${ic('plus', 'sm')}Thêm`}</button>${S.err && S.panel === 'add' ? `<span class="kc-err" role="alert">${S.err}</span>` : ''}</form></div>`
   }
   function histBox(team, x) {
     const h = S.hist
@@ -184,11 +204,11 @@ export function mountConn(ctx) {
         ${flat ? `<span class="kt-w ${i.who || i.whoText ? '' : 'none'}" title="${esc(i.who || i.whoText || 'Chưa có người giữ')}">${i.who ? `<span class="face kt-face" aria-hidden="true">${ini(i.who)}</span>` : ''}${esc(i.who || i.whoText || 'Chưa có người giữ')}${pp && PLAT[p.k].side === 'cpqc' ? `<small>${pp.code}</small>` : ''}</span>` : ''}
         <span class="num r kt-v1">${i.v1}</span><span class="num r kt-v2">${i.v2}</span><span class="mono kt-t">${i.checked ?? i.last}</span>
         ${ed ? '' : `<span class="kt-s ${i.st}" title="${esc(i.st === 'ok' ? okTxt : i.note)}"><i class="kc-dot ${i.st}"></i>${i.st === 'ok' ? (i.checked ? 'Đã kiểm' : okTxt) : esc(i.note)}</span>`}
-        ${x.ro ? '' : `<span class="kd-ac">${ed ? `<select class="kc-in sm" data-kc-give="${i.id}" aria-label="Người giữ mới">${people.map(y => `<option ${y.n === i.who ? 'selected' : ''}>${esc(y.n)}</option>`).join('')}<option value="" ${i.who ? '' : 'selected'}>Chưa có người giữ</option></select><button class="kc-ib" data-kc-edit="" aria-label="Thôi">${ic('x', 'sm')}</button>`
+        ${x.ro || x.noRow ? '' : `<span class="kd-ac">${ed ? `<select class="kc-in sm" data-kc-give="${i.id}" aria-label="Người giữ mới">${people.map(y => `<option ${y.n === i.who ? 'selected' : ''}>${esc(y.n)}</option>`).join('')}<option value="" ${i.who ? '' : 'selected'}>Chưa có người giữ</option></select><button class="kc-ib" data-kc-edit="" aria-label="Thôi">${ic('x', 'sm')}</button>`
           : `<button class="kc-ib" data-kc-check="${i.id}" ${busy ? 'disabled' : ''} title="Kiểm tra" aria-label="Kiểm tra ${esc(i.n)}">${ic('sync', 'sm' + (busy ? ' kd-spin' : ''))}</button>${p.k === 'sheet' ? '' : `<button class="kc-ib" data-kc-edit="${i.id}" title="Đổi người giữ" aria-label="Đổi người giữ ${esc(i.n)}">${ic('pen', 'sm')}</button>`}${i.market ? '' : `<button class="kc-ib ${S.sure === i.id ? 'sure' : ''}" data-kc-off="${i.id}" title="${S.sure === i.id ? 'Bấm lần nữa để gỡ' : 'Gỡ'}" aria-label="Gỡ ${esc(i.n)}">${S.sure === i.id ? 'Gỡ?' : ic('x', 'sm')}</button>`}`}</span>`}</div>` }
     const body = [...items].sort((a, b) => (a.st === 'ok') - (b.st === 'ok') || numOf(b.v2) - numOf(a.v2)).map(row).join('')
     const bar = S.q ? '' : `<div class="kd-bar ke-bar"><span class="kd-f"><button class="${S.need ? '' : 'on'}" data-kc-need="0">Tất cả <span class="num">${x.items.length}</span></button><button class="${S.need ? 'on' : ''}" data-kc-need="1">Cần xem <span class="num">${needOf(x)}</span></button></span>
-      <span class="kd-tools">${x.ro ? '' : [p.key ? `<button data-kc-panel="keys" aria-expanded="${S.panel === 'keys'}">${p.key} (${x.keys.length})</button>` : '', p.add ? `<button data-kc-panel="add" aria-expanded="${S.panel === 'add'}">Thêm ${p.add}</button>` : '', p.hist ? `<button data-kc-panel="hist" aria-expanded="${S.panel === 'hist'}">Lấy đơn cũ</button>` : ''].join('')}</span></div>`
+      ${S.msg ? `<span class="kc-err" role="alert">${esc(S.msg)}</span>` : ''}<span class="kd-tools">${x.ro ? '' : [p.key ? `<button data-kc-panel="keys" aria-expanded="${S.panel === 'keys'}">${p.key} (${x.keys.length})</button>` : '', p.add ? `<button data-kc-panel="add" aria-expanded="${S.panel === 'add'}">Thêm ${p.add}</button>` : '', p.hist && !x.live ? `<button data-kc-panel="hist" aria-expanded="${S.panel === 'hist'}">Lấy đơn cũ</button>` : ''].join('')}</span></div>`
     const tray = S.q ? '' : S.panel === 'keys' && p.key ? keysBox(p, x) : S.panel === 'add' && p.add ? addBox(team, p) : S.panel === 'hist' && p.hist ? histBox(team, x) : ''
     return `${bar}${tray ? `<div class="ke-tray">${tray}</div>` : ''}${body ? `<div class="kt ${flat ? 'flat' : ''}"><div class="kt-h">${flat ? '' : '<span class="kt-hw">Nhân sự</span>'}<span>${p.cols[0]}</span><span>${idCol}</span>${flat ? '<span class="kt-w">Nhân sự</span>' : ''}<span class="r kt-v1">${p.cols[1]}</span><span class="r kt-v2">${p.cols[2]}</span><span class="kt-t">${p.cols[3].replace('Đơn gần nhất', 'Gần nhất')}</span><span class="kt-s">Trạng thái</span></div>${body}</div>`
       : `<p class="kd-none ke-empty">${S.need ? `Không có ${p.unit} nào cần xem` : `Chưa có ${p.unit} nào`}</p>`}`
@@ -222,7 +242,8 @@ export function mountConn(ctx) {
     const body = sec('rev') + sec('cpqc'), k = S.cOpen && PLAT[S.cOpen] ? S.cOpen : ''
     const sum = ['ok', 'warn', 'bad'].map(st => { const n = Object.values(m.plats).filter(x => pstOf(x) === st).length; return n ? pill(st, `<span class="num">${n}</span> ${ST[st].toLowerCase()}`) : '' }).join('')
     const drawer = !k ? '' : (() => { const p = PLAT[k], x = m.plats[k], st = pstOf(x)
-      return `<div class="ha-scrim" data-kc-close></div><aside class="ha-drawer" role="dialog" aria-modal="true" aria-label="${p.name}, Team ${NAME(team)}">
+      const fresh = S.drawn !== k; S.drawn = k
+      return `<div class="ha-scrim ${fresh ? 'in' : ''}" data-kc-close></div><aside class="ha-drawer ${fresh ? 'in' : ''}" role="dialog" aria-modal="true" aria-label="${p.name}, Team ${NAME(team)}">
         <header class="ha-dh">${srcLogo(p.logo, 38)}<span class="ha-dt"><b>${p.name}</b><span>${pill(st)}${x.why ? `<em class="${st}">${esc(x.why)}</em>` : ''}<small>Team ${NAME(team)}</small></span></span>
         <span class="ha-da">${headActs(k, x)}<button class="kc-ib ha-x" data-kc-close aria-label="Đóng">${ic('x')}</button></span></header>
         ${x.on ? `<div class="ha-kpi">${[[x.items.length, p.unit[0].toUpperCase() + p.unit.slice(1)], [holders(x), 'Người giữ'], [kpiSum(x, 'v1', p), p.cols[1]], [kpiSum(x, 'v2', p), p.cols[2]]].map(([v, l]) => `<span><b class="num">${v}</b><small>${l}</small></span>`).join('')}</div>` : ''}
@@ -231,7 +252,7 @@ export function mountConn(ctx) {
       <span class="ha-sum">${sum}</span>${findBox(team)}</header>${body || `<p class="cn-none">Không có gì khớp "${esc(S.q)}"</p>`}</div>${drawer}`
   }
 
-  function draw() { if ($('#p-connect')) drawHub() }
+  function draw() { if (!$('#p-connect')) return; if (!S.cOpen) S.drawn = ''; drawHub() }
   const redrawPanel = draw
   const focusSoon = sel => requestAnimationFrame(() => $(sel)?.focus())
 
@@ -240,6 +261,7 @@ export function mountConn(ctx) {
     const b = e.target.closest('[data-kc-team],[data-kc-go],[data-kc-side],[data-kc-plat],[data-kc-panel],[data-kc-need],[data-kc-check],[data-kc-edit],[data-kc-off],[data-kc-keyoff],[data-kc-renew],[data-kc-connect],[data-kc-close]'); if (!b) return
     const d = b.dataset
     if (!('kcOff' in d) && !('kcKeyoff' in d)) S.sure = ''
+    S.msg = ''
     if ('kcClose' in d) { const was = S.cOpen; S.cOpen = S.panel = S.edit = S.err = ''; S.hist = null; draw(); return focusSoon(`[data-kc-plat="${was}"]`) }
     if ('kcTeam' in d) { S.team = d.kcTeam; S.panel = S.err = S.edit = ''; S.hist = null; S.need = false; return draw() }
     if ('kcGo' in d) { const [t, side, k] = d.kcGo.split('|'); Object.assign(S, { team: t, side, panel: '', err: '', edit: '', need: false, cOpen: k }); S.plat[side] = k; S.hist = null; draw(); return focusSoon(`[data-kc-plat="${k}"]`) }
@@ -247,9 +269,14 @@ export function mountConn(ctx) {
     if ('kcPlat' in d) { S.side = PLAT[d.kcPlat].side; S.cOpen = S.plat[S.side] = d.kcPlat; S.panel = S.err = S.edit = ''; S.hist = null; S.need = false; draw(); return focusSoon('.ha-x') }
     if ('kcPanel' in d) { S.panel = S.panel === d.kcPanel ? '' : d.kcPanel; S.err = ''; S.hist = null; redrawPanel(); return S.panel && focusSoon('.kc-sub input') }
     if ('kcNeed' in d) { S.need = d.kcNeed === '1'; return redrawPanel() }
-    const team = S.team
+    const team = curTeam()
     if ('kcCheck' in d) {
       const target = d.kcCheck, k = target in PLAT ? target : where(target).k, x = T(team).plats[k], item = i => x.items.find(y => y.id === i); S.busy = target; redrawPanel()
+      if (x.live) return api(team, k, 'check', target === k ? {} : { ref: item(target)?.sub }).then(r => { S.busy = ''
+        if (!r.ok) S.msg = r.err
+        else if (target === k) { x.checked = NOW; if (r.st) Object.assign(x, { st: r.st === 'ok' ? '' : r.st, why: r.note ?? '' }) }
+        else { const i = item(target); if (i) { i.checked = NOW; if (r.st) Object.assign(i, { st: r.st, note: r.note ?? '' }); S.flash = i.id } }
+        draw(); setTimeout(() => { S.flash = '' }, 900); focusSoon(`[data-kc-check="${target}"]`) })
       return setTimeout(() => {
         S.busy = ''
         if (target === k) { // the whole platform
@@ -263,18 +290,25 @@ export function mountConn(ctx) {
     if ('kcEdit' in d) { S.edit = d.kcEdit; redrawPanel(); return S.edit && focusSoon(`[data-kc-give="${S.edit}"]`) }
     if ('kcOff' in d) { const i = d.kcOff
       if (S.sure !== i) { S.sure = i; redrawPanel(); return focusSoon(`[data-kc-off="${i}"]`) }
-      const w = where(i); if (w.x) w.x.items = w.x.items.filter(y => y.id !== i); S.sure = ''; return draw() }
+      const w = where(i); S.sure = ''
+      if (w.x?.live) return api(team, w.k, 'item.del', { ref: w.i.sub }).then(r => { if (r.ok) w.x.items = w.x.items.filter(y => y.id !== i); else S.msg = r.err; draw() })
+      if (w.x) w.x.items = w.x.items.filter(y => y.id !== i); return draw() }
     const k = S.plat[S.side], x = T(team).plats[k]
     if ('kcKeyoff' in d) { const n = +d.kcKeyoff
       if (S.sure !== 'key' + n) { S.sure = 'key' + n; return redrawPanel() }
-      x.keys.splice(n, 1); S.sure = ''; return redrawPanel() }
+      S.sure = ''
+      if (x.live) return api(team, k, 'key.del', { name: x.keys[n].n }).then(r => { if (r.ok) x.keys.splice(n, 1); else S.err = r.err; redrawPanel() })
+      x.keys.splice(n, 1); return redrawPanel() }
     if ('kcRenew' in d) { S.err = ''; redrawPanel(); return focusSoon('#kcPanel [data-kc-form="key"] input') }
     if ('kcConnect' in d) { x.on = true; x.keys = [{ n: PLAT[k].key, mask: 'mới', sees: 0, plain: true, fresh: true }]; S.panel = 'keys'; return draw() }
   })
   R.addEventListener('change', e => {
     if (e.target.id === 'kcTeamSel') { S.team = e.target.value; S.cOpen = S.panel = S.err = S.edit = ''; S.hist = null; S.need = false; draw(); return focusSoon('#kcTeamSel') }
     const g = e.target.closest('[data-kc-give]'); if (!g) return
-    const { i } = where(g.dataset.kcGive); if (!i) return
+    const { i, x: gx, k: gk } = where(g.dataset.kcGive); if (!i) return
+    if (gx.live) { const team = curTeam(), was = i.who; S.edit = ''; S.msg = ''
+      return api(team, gk, 'item.give', { ref: i.sub, person: pidOf(team, g.value) }).then(r => { if (!r.ok) { S.msg = r.err; i.who = was } else { i.who = g.value; Object.assign(i, i.who ? (i.note === 'Chưa có người giữ' ? { st: 'ok', note: '' } : {}) : { st: 'warn', note: 'Chưa có người giữ' }); S.flash = i.id }
+        draw(); setTimeout(() => { S.flash = '' }, 900) }) }
     i.who = g.value; if (i.note === 'Chưa có người giữ') Object.assign(i, { st: i.who ? 'ok' : 'warn', note: i.who ? '' : 'Chưa có người giữ' })
     if (!i.who) Object.assign(i, { st: 'warn', note: 'Chưa có người giữ' })
     S.edit = ''; S.flash = i.id; draw(); setTimeout(() => { S.flash = '' }, 900)
@@ -297,10 +331,12 @@ export function mountConn(ctx) {
   R.addEventListener('submit', e => {
     const f = e.target.closest('[data-kc-form]'); if (!f) return
     e.preventDefault()
-    const team = S.team, k = S.plat[S.side], p = PLAT[k], x = T(team).plats[k], v = (f.elements.v?.value ?? '').trim()
+    const team = curTeam(), k = S.plat[S.side], p = PLAT[k], x = T(team).plats[k], v = (f.elements.v?.value ?? '').trim()
     if (f.dataset.kcForm === 'key') {
       if (v.length < (k === 'gg' ? 12 : 8)) { S.err = `${p.key} chưa đúng`; return redrawPanel() }
       if (k === 'gg' && !/^\d{3}-\d{3}-\d{4}$/.test(v)) { S.err = 'MCC dạng 123-456-7890'; return redrawPanel() }
+      if (x.live) { S.err = ''; S.busy = 'key'; redrawPanel()
+        return api(team, k, 'key.add', { value: v }).then(r => { S.busy = ''; if (!r.ok) S.err = r.err; else { x.keys.push(keyRow(r.key)); f.reset() } redrawPanel() }) }
       const fresh = { n: x.keys.some(y => /\d$/.test(y.n)) ? `${p.key} ${x.keys.length + 1}` : p.key, mask: k === 'gg' ? v : v.slice(-4), plain: k === 'gg', sees: 0, fresh: true }
       x.keys.push(fresh); const w = x.keys.find(y => y.warn); if (w) { x.keys.splice(x.keys.indexOf(w), 1); x.why = ''; x.st = 'ok' }
       S.err = ''; redrawPanel()
@@ -312,7 +348,12 @@ export function mountConn(ctx) {
       if (!ok) { S.err = k === 'fb' ? 'ID dạng act_ và 8 số trở lên' : k === 'gg' ? 'ID dạng 123-456-7890' : 'Link page chưa đúng'; return redrawPanel() }
       const sub = k === 'fb' ? (v.startsWith('act_') ? v : 'act_' + v) : v.replace(/^https?:\/\//, '')
       if (x.items.some(i => i.sub === sub)) { S.err = 'Đã có trong danh sách'; return redrawPanel() }
-      const i = { id: id(), n: p.add === 'page' ? sub.split('/').pop() || sub : `${AD_TEAMS[team][0]}-${k.toUpperCase()}-MỚI`, sub, who, v1: '0', v2: '—', last: NOW, st: 'warn', note: 'Đang đọc lần đầu' }
+      if (x.live) { S.err = ''; S.busy = 'add'; redrawPanel()
+        return api(team, k, 'item.add', { ref: sub, person: pidOf(team, who) }).then(r => { S.busy = ''
+          if (!r.ok) { S.err = r.err; return redrawPanel() }
+          const i = { id: id(), n: r.item?.name || sub, sub: r.item?.ref || sub, who, v1: '0', v2: '—', last: '—', st: who ? 'warn' : 'warn', note: who ? 'Đang đọc lần đầu' : 'Chưa có người giữ' }
+          x.items.unshift(i); S.flash = i.id; draw(); setTimeout(() => { S.flash = '' }, 900) }) }
+      const i = { id: id(), n: p.add === 'page' ? sub.split('/').pop() || sub : `${CODE(team)}-${k.toUpperCase()}-MỚI`, sub, who, v1: '0', v2: '—', last: NOW, st: 'warn', note: 'Đang đọc lần đầu' }
       x.items.unshift(i); S.err = ''; S.flash = i.id; draw()
       return setTimeout(() => { Object.assign(i, { st: who ? 'ok' : 'warn', note: who ? '' : 'Chưa có người giữ' }); S.flash = ''; draw() }, 1500)
     }
@@ -325,7 +366,7 @@ export function mountConn(ctx) {
     }
   })
 
-  return { draw, teams: () => TEAMS, team: () => (S.team === 'all' ? TEAMS[0] : S.team), people: () => T(S.team === 'all' ? TEAMS[0] : S.team).people.map(p => p.n),
+  return { draw, teams: () => TEAMS, team: () => curTeam(), people: () => T(curTeam()).people.map(p => p.n),
     /** /api/live was read again: the real sources and people of every Team drawn so far follow it; sample lines keep their edits. */
     refresh() { if (!LIVE) return; for (const t of Object.keys(M)) { const f = build(t); M[t].people = f.people; for (const k of ['fb', 'gg', 'pos']) M[t].plats[k] = f.plats[k] } draw() } }
 }

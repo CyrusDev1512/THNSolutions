@@ -4,6 +4,7 @@
 // page as a computer sees it; "Duyệt chấm công" is the review of flagged punches and devices. Sample month: 12/2026.
 import css from './erp-attend.css?inline'
 import { TODAY, esc, ico, I, money, fd } from './erp-kit'
+import { rnDeep } from './names'
 
 const TD = 11, WORK = [1, 2, 3, 4, 7, 8, 9, 10, 11]
 const mins = t => +t.slice(0, 2) * 60 + +t.slice(3, 5), hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
@@ -152,7 +153,7 @@ export function mountAttend(k) {
   ]
   const DEV = [{ id: 1, who: 'THN011', from: 'iPhone Safari', to: 'Android Chrome', at: '2026-12-11 08:02', key: 1, why: 'Đổi điện thoại mới' }]
   const MODE = Object.fromEntries(STAFF.map(p => [p.code, p.code === 'THN020' ? 'remote' : 'office']))
-  const LOG = [['namth', 'review_approve', 'Vũ Thu Hà', '2026-12-09', '2026-12-09 09:14', ''], ['thuha', 'manual_update', 'Mai Thanh Tùng', '2026-12-07', '2026-12-08 08:40', 'Quên chấm ra, có xác nhận của Leader'], ['thuha', 'device_approved', 'Dương Mỹ Linh', '2026-12-05', '2026-12-05 10:22', '']]
+  const LOG = rnDeep([['namth', 'review_approve', 'Vũ Thu Hà', '2026-12-09', '2026-12-09 09:14', ''], ['thuha', 'manual_update', 'Mai Thanh Tùng', '2026-12-07', '2026-12-08 08:40', 'Quên chấm ra, có xác nhận của Leader'], ['thuha', 'device_approved', 'Dương Mỹ Linh', '2026-12-05', '2026-12-05 10:22', '']])
   let rtab = 'queue', rf = '2026-12-05', rt = TODAY, ips = '203.0.113.24', chain = ''
   const evRow = e => { const p = who(e.who)
     return `<div class="rv-ev"><div class="id"><b>${p.name}</b> · ${p.code}<small>${fd(e.date)} · ${e.type === 'in' ? 'Vào' : 'Ra'} <b>${e.t}</b> · ${e.mode === 'remote' ? 'Remote' : 'Văn phòng'}</small></div>

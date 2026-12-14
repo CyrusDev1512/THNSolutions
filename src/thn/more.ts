@@ -10,6 +10,7 @@ import { mountMoreLive } from './more-live'
 import { mountErpMore } from './more-erp'
 import { mkMount, mkLine } from './market'
 import { mountConn } from './conn'
+import { rn, rnDeep, LIVE_TEAMS, COUNT } from './names'
 
 export const HOST = Object.assign(document.createElement('div'), { className: 'bp-host' })
 const R = HOST.attachShadow({ mode: 'open' })
@@ -30,7 +31,7 @@ const say = (items, acts = '') => `<div class="say">${items.filter(Boolean).map(
 const APPS = [
   ['Vận hành', 'Việc hằng ngày của công ty', [
     ['feed', 'Bảng tin', '2 tin mới, 1 thông báo đang ghim', 1],
-    ['people', 'Nhân sự', '22 người, 1 thử việc chờ duyệt', 1],
+    ['people', 'Nhân sự', `${COUNT.people} người, 1 thử việc chờ duyệt`, 1],
     ['requests', 'Yêu cầu chi tiết', '4 yêu cầu chờ anh', 1],
     ['leave', 'Xin nghỉ', '3 đơn chờ duyệt', 1],
     ['attend', 'Chấm công', '2 lần chấm cần duyệt', 1],
@@ -87,13 +88,13 @@ function show(id) { if (PROD_OF[id] !== prod) onNeed(PROD_OF[id]); if (!open.inc
 function closeTab(id) { const i = open.indexOf(id); open.splice(i, 1); if (active === id) active = open[Math.max(0, i - 1)] ?? ''; renderTabs(); if (!open.length) launcher(true) }
 
 /* ── Bảng tin ── */
-const POSTS = [
+const POSTS = rnDeep([
   { day: 'Đang ghim', sub: 'Thông báo chính thức', official: 1, mine: 1, who: 'Trần Hoàng Nam', role: 'CEO · hôm qua 08:15', tag: ['act', 'pin', 'Chính thức'], title: 'Kế hoạch tháng 12/2026', body: 'Cả nhà mình chốt 3 mục tiêu chung cho tháng này:', goals: ['Doanh số toàn công ty tăng 15% so với tháng trước.', 'Giữ %CPQC dưới 28% ở mọi Team.', 'Mỗi Team ra tối thiểu 2 mã sản phẩm test mới.'], after: 'Leader cập nhật tiến độ vào Quản lý Task trước 17h thứ Sáu hằng tuần.', file: ['Ke-hoach-thang-12.pdf', '471 KB'], likes: 29, replies: [['Phan Hải Yến', 'Team Malaysia triển khai ngay ạ.'], ['Nguyễn Đức Long', 'Việt Nam đã chia mục tiêu cho từng bạn.'], ['Lý Bảo Ngọc', 'Thái Lan gửi kế hoạch test trong hôm nay.']] },
   { day: 'Hôm nay', sub: 'Thứ Sáu 11/12', mine: 1, who: 'Bùi Thanh Tâm', role: 'Team Việt Nam · 09:20', body: 'Mã M2 vừa qua mốc 500 đơn trong tuần. Cảm ơn cả Team đã trực tối ba hôm liền.', likes: 12, replies: [['Đỗ Khánh Vy', 'Tuần sau mình thử thêm 2 mẫu video mới.']] },
   { day: 'Hôm nay', sys: 1, who: 'THN Copilot', role: 'tự đăng · 08:00', body: 'Chào <b>Hoàng Gia Huy</b>, người mới của Team Việt Nam từ 24/11. Hôm nay là sinh nhật <b>Võ Thị Mai</b>.', likes: 18, replies: [] },
   { day: 'Hôm qua', sub: 'Thứ Năm 10/12', who: 'Đỗ Khánh Vy', role: 'Team Việt Nam · 16:40', body: 'Year End Party 27/12 đã có trên Lịch công ty. Mọi người xác nhận tham gia trước thứ Sáu tuần sau.', likes: 21, replies: [['Lê Thu Hà', 'Phòng Nhân sự đủ 5 người.']] },
   { day: 'Hôm qua', official: 1, who: 'Lê Thu Hà', role: 'Nhân sự · 10:05', tag: ['act', '', 'Chính thức'], body: 'Bảng công tuần 49 đã chốt. Ai thấy thiếu ngày thì báo Leader trước 12h thứ Hai.', likes: 9, replies: [] },
-]
+])
 let feedF = 'all', wished = false
 function renderFeed() {
   const list = POSTS.filter(p => feedF === 'all' || (feedF === 'official' ? p.official : p.mine)), days = [...new Set(list.map(p => p.day))]
@@ -104,25 +105,34 @@ function renderFeed() {
     ${p.replies.length ? `<ul class="replies">${p.replies.map(([n, t]) => `<li><b>${n}</b>${t}</li>`).join('')}</ul>` : ''}</article>`
   $('#p-feed').innerHTML = say([[1, 'Bài ghim'], [1, 'Sinh nhật hôm nay'], [1, 'Người mới']],
       `<button class="btn ${wished ? '' : 'pri'}" data-wish ${wished ? 'disabled' : ''}>${wished ? icon('check', 'sm') + 'Đã chúc mừng' : 'Chúc mừng Mai'}</button><div class="seg" role="group" aria-label="Lọc tin">${[['all', 'Tất cả'], ['official', 'Chính thức'], ['mine', 'Team của tôi']].map(([k, l]) => `<button aria-pressed="${feedF === k}" data-feedf="${k}">${l}</button>`).join('')}</div>`)
-    + `<div class="strip"><div><small>Sinh nhật hôm nay</small><b>Võ Thị Mai</b> · Team Việt Nam</div><div><small>15/12</small><b>Cao Minh Đức</b> · Team Thái Lan</div><div><small>23/12</small><b>Lâm Ngọc Trâm</b> · Team Việt Nam</div><div><small>Người mới</small><b>Hoàng Gia Huy</b> · vào 24/11</div></div>`
+    + rn(`<div class="strip"><div><small>Sinh nhật hôm nay</small><b>Võ Thị Mai</b> · Team Việt Nam</div><div><small>15/12</small><b>Cao Minh Đức</b> · Team Thái Lan</div><div><small>23/12</small><b>Lâm Ngọc Trâm</b> · Team Việt Nam</div><div><small>Người mới</small><b>Hoàng Gia Huy</b> · vào 24/11</div></div>`)
     + `<div class="feed">${days.map(d => { const ps = list.filter(p => p.day === d); return `<section class="day"><h3>${d}<small>${ps[0].sub ?? ''}</small></h3><div>${ps.map(post).join('')}</div></section>` }).join('') || '<p style="padding:40px 0">Chưa có tin nào ở mục này.</p>'}</div>`
     + `<form class="post-box" id="postBox" autocomplete="off"><input id="postText" placeholder="Viết cho cả công ty…" aria-label="Viết bài"><span class="to">Toàn công ty</span><button class="btn pri sm">${icon('send', 'xs')}Đăng</button></form>`
 }
 
 /* ── Nhân sự ── */
-const TEAMS = [
+const DEMO_TEAMS = [
   ['Việt Nam', [['Nguyễn Đức Long', 'Leader', 'LONG', 'THN004', '01/06/2022'], ['Võ Thị Mai', 'Ads Facebook', 'MAI01', 'THN005', '13/02/2023'], ['Đặng Quốc Bảo', 'Ads Google', 'BAO02', 'THN006', '04/09/2023'], ['Hoàng Gia Huy', 'Test', 'HUY03', 'THN007', '24/11/2026', 'trial'],
     ['Bùi Thanh Tâm', 'Ads Facebook', 'TAM', 'THN008', '15/08/2022'], ['Đỗ Khánh Vy', 'Ads TikTok', 'VY05', 'THN010', '20/05/2024'], ['Tạ Quỳnh Anh', 'Ads Facebook', 'ANH06', 'THN011', '02/01/2025'],
     ['Lê Thu Hà', 'Nhân sự', '', 'THN002', '12/01/2021'], ['Phạm Văn Hùng', 'Kế toán trưởng', '', 'THN003', '01/03/2021'], ['Lâm Ngọc Trâm', 'Kế toán', '', 'THN009', '19/10/2022'], ['Trần Thị Hoa', 'Thủ quỹ', '', 'THN021', '07/07/2023'], ['Nguyễn Minh Khôi', 'Trợ lý CEO', '', 'THN022', '11/11/2024']]],
   ['Thái Lan', [['Lý Bảo Ngọc', 'Leader', 'NGOC', 'THN012', '10/03/2022'], ['Ngô Phương Linh', 'Ads Facebook', 'LINH07', 'THN013', '18/07/2023'], ['Cao Minh Đức', 'Ads Google', 'DUC08', 'THN014', '05/11/2023'], ['Trịnh Hải Nam', 'Ads Facebook', 'NAM09', 'THN015', '22/04/2024'], ['Vũ Thu Hà', 'Test', 'HA10', 'THN016', '09/09/2025']]],
   ['Malaysia', [['Phan Hải Yến', 'Leader', 'YEN', 'THN017', '03/05/2022'], ['Đinh Quang Huy', 'Ads Facebook', 'QHUY11', 'THN018', '14/08/2023'], ['Mai Thanh Tùng', 'Ads Google', 'TUNG12', 'THN019', '27/02/2024'], ['Dương Mỹ Linh', 'Test', 'MLINH13', 'THN020', '16/06/2025']]],
 ]
+// On the Worker the Teams and people are the live ones (their invented names, as the CRM shows them): each sample row
+// stands for the live person at the same place (names.ts), so staff codes and the sample activity stay with them; extra
+// live people get new codes; office staff stay in Việt Nam; a sample Team the Worker has nobody for keeps its rows.
+const TEAMS = !LIVE_TEAMS.length ? DEMO_TEAMS : (() => { let n = 100; const out = []
+  for (const t of LIVE_TEAMS) { const demo = DEMO_TEAMS.find(([x]) => x === t.name)?.[1] ?? [], ads = demo.filter(r => r[2]), office = demo.filter(r => !r[2])
+    out.push([t.name, [...t.people.map((p, i) => ads[i] ? [p.name, ads[i][1], p.ads_code || ads[i][2], ...ads[i].slice(3)] : [p.name, 'Ads', p.ads_code || '', `THN${++n}`, '—']), ...ads.slice(t.people.length), ...office]]) }
+  for (const d of DEMO_TEAMS) if (!out.some(([x]) => x === d[0])) out.push(d)
+  return out })()
+const STAFF_N = TEAMS.reduce((a, [, ps]) => a + ps.length, 0) + 1
 let trialDone = false, peopleMore = false, picked = ''
 function renderPeople() {
   const row = (p, t, i) => `<button class="who ${i ? '' : 'lead'}" aria-pressed="${picked === p[3]}" data-who="${p[3]}" data-name="${fold(p[0])}"><span class="face">${ini(p[0])}</span><span><b>${p[0]}</b><small>${p[1]}${p[2] ? `<span class="mono">${p[2]}</span>` : ''}</small></span>${p[5] && !trialDone ? '<span class="tag warn">Thử việc</span>' : ''}</button>`
-  $('#p-people').innerHTML = say([[trialDone ? 22 : 21, 'Chính thức'], [16, 'Có mã Ads'], [trialDone ? 0 : 1, 'Thử việc chờ duyệt', trialDone ? '' : 'warn']],
-      `${trialDone ? '' : '<button class="btn pri" data-trial>Duyệt Hoàng Gia Huy</button>'}<label class="find">${icon('search', 'sm')}<input id="whoFind" placeholder="Tìm người" aria-label="Tìm người"></label><button class="more" data-pmore aria-expanded="${peopleMore}">22 người</button>`)
-    + `<div class="extra" ${peopleMore ? '' : 'hidden'}><span><b>${trialDone ? 22 : 21}</b> chính thức</span><span><b>${trialDone ? 0 : 1}</b> thử việc</span><span><b>3</b> Team</span><span><b>22</b> người đều có tài khoản</span><span><b>1</b> người vào trong 30 ngày</span></div>`
+  $('#p-people').innerHTML = say([[trialDone ? COUNT.people : COUNT.people - 1, 'Chính thức'], [COUNT.ads, 'Có mã Ads'], [trialDone ? 0 : 1, 'Thử việc chờ duyệt', trialDone ? '' : 'warn']],
+      `${trialDone ? '' : '<button class="btn pri" data-trial>Duyệt ' + rn('Hoàng Gia Huy') + '</button>'}<label class="find">${icon('search', 'sm')}<input id="whoFind" placeholder="Tìm người" aria-label="Tìm người"></label><button class="more" data-pmore aria-expanded="${peopleMore}">${COUNT.people} người</button>`)
+    + `<div class="extra" ${peopleMore ? '' : 'hidden'}><span><b>${trialDone ? COUNT.people : COUNT.people - 1}</b> chính thức</span><span><b>${trialDone ? 0 : 1}</b> thử việc</span><span><b>${COUNT.teams}</b> Team</span><span><b>${COUNT.people}</b> người đều có tài khoản</span><span><b>1</b> người vào trong 30 ngày</span></div>`
     + `<div class="org"><button class="ceo" data-who="THN001"><span class="face">TN</span><span><b>Trần Hoàng Nam</b><small>CEO</small></span></button><div class="stem"></div>
       <div class="teams">${TEAMS.map(([t, ps]) => `<section class="team"><h3>${t}<small>${ps.length} người</small></h3>${ps.map((p, i) => row(p, t, i)).join('')}</section>`).join('')}</div></div>`
 }
@@ -137,11 +147,11 @@ function showCard(code) {
 }
 
 /* ── Báo cáo chi phí ── */
-const REPORT = {
+const REPORT = rnDeep({
   'Việt Nam': [['Hoàng Gia Huy', 'THN007 · Test', 73972984, 23462275, 146], ['Đặng Quốc Bảo', 'THN006 · Ads Google', 74299871, 20952746, 146], ['Võ Thị Mai', 'THN005 · Ads Facebook', 64334297, 17389097, 136], ['Chưa nhận diện', 'Chờ gắn mã Ads', 2730000, 721205, 6], ['Nguyễn Đức Long', 'THN004 · Leader', 40003737, 8006074, 82], ['Tạ Quỳnh Anh', 'THN011 · Ads Facebook', 51240000, 15884400, 104], ['Đỗ Khánh Vy', 'THN010 · Ads TikTok', 68915000, 18193560, 139], ['Bùi Thanh Tâm', 'THN008 · Ads Facebook', 37420000, 8419500, 71]],
   'Thái Lan': [['Trịnh Hải Nam', 'THN015 · Ads Facebook', 58310000, 16910000, 118], ['Ngô Phương Linh', 'THN013 · Ads Facebook', 79440000, 21687000, 162], ['Cao Minh Đức', 'THN014 · Ads Google', 66125000, 16531000, 127], ['Lý Bảo Ngọc', 'THN012 · Leader', 30980000, 6506000, 59]],
   'Malaysia': [['Đinh Quang Huy', 'THN018 · Ads Facebook', 47260000, 13232800, 88], ['Mai Thanh Tùng', 'THN019 · Ads Google', 52870000, 13746200, 97], ['Phan Hải Yến', 'THN017 · Leader', 28110000, 6184200, 51]],
-}
+})
 let repTeam = 'Việt Nam', repOpen = '', LIMIT = 30, MAXP = 45
 function renderReport() {
   const rows = REPORT[repTeam], S = rows.reduce((a, r) => a + r[2], 0), C = rows.reduce((a, r) => a + r[3], 0), O = rows.reduce((a, r) => a + r[4], 0)
@@ -160,7 +170,7 @@ function drawRuler() { $$('#p-report .track').forEach(t => { t.querySelector('i'
 
 /* ── Quản lý đơn hàng ── */
 // [id, day, time, buyer, phone, address, package, price, runner, code, source, reason to check]
-const ORDERS = [
+const ORDERS = rnDeep([
   [12846, 'Hôm nay · 11/12', '09:39', 'Hoàng Hữu Bình', '0900000020', 'đường số 22, TP. Thái Nguyên', 'Gói 1 hộp · Serum Sáng Da A1', 890000, 'Võ Thị Mai', 'MAI01', 'LadiPage', 'Địa chỉ thiếu số nhà'],
   [12845, 'Hôm nay · 11/12', '09:26', 'Trần Thu Phúc', '0900000069', '58 đường số 7, TP. Vinh, Nghệ An', 'Gói 1 hộp · Dầu Gội Thảo Mộc H', 320000, 'Hoàng Gia Huy', 'HUY03', 'Webcake', ''],
   [12844, 'Hôm nay · 11/12', '09:07', 'Vũ Thanh Hạnh', '0900000938', '38 đường số 16, Q. Ninh Kiều, Cần Thơ', 'Gói 1 hộp · Viên Uống Collagen C+', 690000, 'Đặng Quốc Bảo', 'BAO02', 'LadiPage', 'Số này đã đặt 1 đơn trong 7 ngày'],
@@ -170,7 +180,7 @@ const ORDERS = [
   [12840, 'Hôm qua · 10/12', '21:30', 'Đỗ Văn Trang', '0900000730', '4 đường số 26, TP. Thái Nguyên', 'Gói 1 hộp · Kem Chống Nắng S50', 390000, 'Hoàng Gia Huy', 'HUY03', 'LadiPage', ''],
   [12839, 'Hôm qua · 10/12', '20:40', 'Phạm Hữu Giang', '0900000129', '41 đường số 27, TP. Vinh, Nghệ An', 'Gói 1 hộp · Trà Thảo Mộc T7', 450000, '', '', 'Webcake', 'Link không mang mã Ads nào'],
   [12838, 'Hôm qua · 10/12', '19:47', 'Huỳnh Văn Dung', '0900000557', '5 đường số 29, Q. Bình Thạnh, TP. Hồ Chí Minh', 'Combo 3 hộp · Viên Uống Collagen C+', 1790000, 'Đặng Quốc Bảo', 'BAO02', 'LadiPage', 'Đơn lớn hơn 1,5 triệu, cần gọi xác nhận'],
-]
+])
 let ordF = 'check', ordPick = 12846; const ordDone = new Map()
 function renderOrders() {
   const need = ORDERS.filter(o => o[11] && !ordDone.has(o[0])), list = ordF === 'check' ? need : ordF === 'seen' ? ORDERS.filter(o => ordDone.has(o[0])) : ORDERS
@@ -250,8 +260,8 @@ const RQ_PATH = {
   sign: ['Nhân sự kiểm tra', 'CEO ký', 'Lưu trữ'],
 }
 const RQ_KIND = { pay: 'Đề nghị thanh toán', buy: 'Duyệt chủ trương', sign: 'Trình ký' }
-const RQ_HOLD = { 'Trưởng bộ phận mua': 'Lê Thu Hà', 'KT thanh toán': 'Lâm Ngọc Trâm', 'KT tổng hợp': 'Lâm Ngọc Trâm', 'Kế toán trưởng': 'Phạm Văn Hùng', 'Trợ lý': 'Nguyễn Minh Khôi', 'Thủ quỹ chi': 'Trần Thị Hoa', 'KT trưởng khoá': 'Phạm Văn Hùng', 'Nhân sự kiểm tra': 'Lê Thu Hà', 'Lưu trữ': 'Lê Thu Hà' }
-const RQ = [
+const RQ_HOLD = rnDeep({ 'Trưởng bộ phận mua': 'Lê Thu Hà', 'KT thanh toán': 'Lâm Ngọc Trâm', 'KT tổng hợp': 'Lâm Ngọc Trâm', 'Kế toán trưởng': 'Phạm Văn Hùng', 'Trợ lý': 'Nguyễn Minh Khôi', 'Thủ quỹ chi': 'Trần Thị Hoa', 'KT trưởng khoá': 'Phạm Văn Hùng', 'Nhân sự kiểm tra': 'Lê Thu Hà', 'Lưu trữ': 'Lê Thu Hà' })
+const RQ = rnDeep([
   { id: 'YC-0205', k: 'pay', t: 'Chi phí quảng cáo Facebook tuần 2', by: 'Nguyễn Đức Long', team: 'Team Việt Nam', amt: 185000000, due: 'Hạn ngày mai', hot: 1, at: 6, chk: 'khớp chủ trương YC-0198, đủ hoá đơn Meta, còn trong ngân sách tháng 12.' },
   { id: 'YC-0211', k: 'pay', t: 'Thuê KOC review sản phẩm', by: 'Phan Hải Yến', team: 'Team Malaysia', amt: 24000000, due: 'Còn 2 ngày', at: 6, chk: 'khớp hợp đồng KOC đã ký. Trợ lý đã xem ngày 10/12.' },
   { id: 'YC-0212', k: 'sign', t: 'Hợp đồng thuê văn phòng năm 2027', by: 'Lê Thu Hà', team: 'Team Việt Nam', amt: 0, due: 'Còn 3 ngày', at: 1, chk: 'giá thuê giữ như năm 2026. Nhân sự đã kiểm điều khoản.' },
@@ -261,7 +271,7 @@ const RQ = [
   { id: 'YC-0207', k: 'pay', t: 'Thuê văn phòng tháng 12', by: 'Lê Thu Hà', team: 'Team Việt Nam', amt: 38000000, at: 7, wait: 'chờ 3 giờ' },
   { id: 'YC-0213', k: 'buy', t: 'Mua 5 ghế công thái học', by: 'Dương Mỹ Linh', team: 'Team Malaysia', amt: 9500000, at: 0, hold: 'Phan Hải Yến', wait: 'chờ 5 giờ' },
   { id: 'YC-0210', k: 'sign', t: 'Phụ lục hợp đồng KOC', by: 'Phan Hải Yến', team: 'Team Malaysia', amt: 0, at: 0, wait: 'chờ 1 ngày' },
-]
+])
 let rqMore = false, rqNew = false, rqKind = 'buy', rqSeq = 215
 const rqMine = r => !r.fin && !r.just && /^CEO/.test(RQ_PATH[r.k][r.at])
 const rqHolder = r => r.hold ?? RQ_HOLD[RQ_PATH[r.k][r.at]] ?? r.by
@@ -288,14 +298,14 @@ function renderRequests() {
 
 /* ── Ghi chú ── */
 // from: someone shared it with the CEO [who, right]; to: the CEO shares it [with whom, right]; todo: open jobs Copilot found in it
-const NT = [
+const NT = rnDeep([
   { id: 'n1', t: 'Giao ban sáng 11/12', f: 'Họp & giao ban', w: 'hôm nay 09:50', pin: 1, auto: 1, to: ['3 Leader', 'Xem'], todo: 2,
     body: '<p><b>Việt Nam:</b> mã M2 tăng tốt, xin nhân ngân sách thêm 30%. Video UGC đạt CTR 3,8%.</p><p><b>Thái Lan:</b> landing có bảng so sánh giá chốt đơn tốt hơn bản cũ.</p><p><b>Malaysia:</b> cán mốc 1.000 đơn trong tháng.</p><h5>Việc chưa ai nhận</h5><ul><li>Chốt ngân sách quảng cáo tháng 1/2027</li><li>Gửi kế hoạch test sản phẩm mùa Tết</li></ul>' },
   { id: 'n2', t: 'Mục tiêu Q1/2027', f: 'Kế hoạch kinh doanh', w: '20 giờ trước', pin: 1,
     body: '<p>Ba việc phải xong trước Tết:</p><ul><li>Doanh số quý tăng 20% so với Q4</li><li>Mở thêm một Team ở thị trường Philippines</li><li>%CPQC toàn công ty dưới 27%</li></ul><p>Hỏi Kế toán trưởng về dòng tiền tháng 2 trước khi chốt.</p>' },
   { id: 'n3', t: 'Checklist Year End Party', f: 'Họp & giao ban', w: '12 giờ trước', to: ['Đỗ Khánh Vy', 'Sửa'],
-    body: '<ul><li>Chốt địa điểm trước 15/12</li><li>Quà cho 22 người, ngân sách đang chờ duyệt ở YC-0214</li><li>Tiết mục của từng Team</li><li>Xe đưa đón cho Team ở xa</li></ul>' },
-  { id: 'n4', t: 'Ngân sách quảng cáo tháng 1', f: 'Kế hoạch kinh doanh', w: '1 ngày trước', from: ['Phạm Văn Hùng', 'Xem'],
+    body: `<ul><li>Chốt địa điểm trước 15/12</li><li>Quà cho ${COUNT.people} người, ngân sách đang chờ duyệt ở YC-0214</li><li>Tiết mục của từng Team</li><li>Xe đưa đón cho Team ở xa</li></ul>' },
+  { id: 'n4`, t: 'Ngân sách quảng cáo tháng 1', f: 'Kế hoạch kinh doanh', w: '1 ngày trước', from: ['Phạm Văn Hùng', 'Xem'],
     body: '<p>Kế toán tổng hợp đề xuất của 3 Team:</p><ul><li>Việt Nam: 1.160 triệu</li><li>Thái Lan: 710 triệu</li><li>Malaysia: 480 triệu</li></ul><p>Tổng 2,35 tỷ, tăng 12% so với tháng 12.</p>' },
   { id: 'n5', t: 'Danh sách sản phẩm test Tết', f: 'Ý tưởng sản phẩm', w: '2 ngày trước', from: ['Lý Bảo Ngọc', 'Sửa'],
     body: '<ul><li>Hộp quà trà thảo mộc T7</li><li>Combo serum A1 và kem chống nắng S50</li><li>Máy massage cổ vai gáy bản mini</li></ul><p>Mỗi mã test 5 ngày, ngân sách 3 triệu một ngày.</p>' },
@@ -306,7 +316,7 @@ const NT = [
   { id: 'n10', t: 'Quy tắc đặt tên campaign', f: 'Kế hoạch kinh doanh', w: '1 tuần trước', body: '<p>Mã Ads đứng đầu tên campaign, sau đó là mã sản phẩm và ngày chạy.</p>' },
   { id: 'n11', t: 'Bài học tháng 11', f: 'Kế hoạch kinh doanh', w: '1 tuần trước', body: '<p>Tăng ngân sách quá 30% một lần làm %CPQC vọt lên trong 3 ngày.</p>' },
   { id: 'n12', t: 'Việc muốn hỏi Kế toán', f: 'Cá nhân', w: '2 tuần trước', body: '<ul><li>Lịch chi lương tháng 13</li><li>Hạn mức thẻ chạy quảng cáo</li></ul>' },
-]
+])
 let ntPick = 'n1', ntF = 'all', ntAll = false, ntMore = false, ntTasks = false, ntSeq = 13
 function renderNotes() {
   const list = NT.filter(n => ntF === 'all' || (ntF === 'pin' ? n.pin : n.from)), shown = ntAll ? list : list.slice(0, 5), n = NT.find(x => x.id === ntPick) ?? NT[0]
@@ -379,10 +389,10 @@ const adTr = n => (n / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 }
 
 /* ── Đổi thưởng ── */
 // [name, team, stars earned in December]
-const RW_PEOPLE = [['Ngô Phương Linh', 'Thái Lan', 86], ['Đỗ Khánh Vy', 'Việt Nam', 74], ['Đặng Quốc Bảo', 'Việt Nam', 68], ['Võ Thị Mai', 'Việt Nam', 61], ['Cao Minh Đức', 'Thái Lan', 52],
-  ['Mai Thanh Tùng', 'Malaysia', 47], ['Hoàng Gia Huy', 'Việt Nam', 40], ['Tạ Quỳnh Anh', 'Việt Nam', 33], ['Đinh Quang Huy', 'Malaysia', 28], ['Trịnh Hải Nam', 'Thái Lan', 21]]
+const RW_PEOPLE = rnDeep([['Ngô Phương Linh', 'Thái Lan', 86], ['Đỗ Khánh Vy', 'Việt Nam', 74], ['Đặng Quốc Bảo', 'Việt Nam', 68], ['Võ Thị Mai', 'Việt Nam', 61], ['Cao Minh Đức', 'Thái Lan', 52],
+  ['Mai Thanh Tùng', 'Malaysia', 47], ['Hoàng Gia Huy', 'Việt Nam', 40], ['Tạ Quỳnh Anh', 'Việt Nam', 33], ['Đinh Quang Huy', 'Malaysia', 28], ['Trịnh Hải Nam', 'Thái Lan', 21]])
 // [team, leader, stars the Leader has given, the Leader's monthly allowance]
-const RW_TEAMS = [['Việt Nam', 'Nguyễn Đức Long', 36, 60], ['Thái Lan', 'Lý Bảo Ngọc', 42, 60], ['Malaysia', 'Phan Hải Yến', 18, 60]]
+const RW_TEAMS = rnDeep([['Việt Nam', 'Nguyễn Đức Long', 36, 60], ['Thái Lan', 'Lý Bảo Ngọc', 42, 60], ['Malaysia', 'Phan Hải Yến', 18, 60]])
 // [gift, stars, left in stock, icon]
 const RW_GIFTS = [
   ['Đồ uống tự chọn', 10, 50, 'M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V8zM16 9h2a2 2 0 0 1 0 5h-2M6 21h9'],
@@ -392,7 +402,7 @@ const RW_GIFTS = [
   ['Tai nghe không dây', 150, 5, 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1v-5zM20 14h-3v6h2a1 1 0 0 0 1-1v-5z'],
   ['Thẻ quà 500.000', 200, 8, 'M3 8h18v11H3zM3 12h18M12 8v11M12 8c-1.5-4-6-3-4 0M12 8c1.5-4 6-3 4 0'],
 ]
-const RW_WAIT = [['Võ Thị Mai', 'Vé xem phim', 25], ['Đỗ Khánh Vy', 'Voucher đồ ăn', 40]]
+const RW_WAIT = rnDeep([['Võ Thị Mai', 'Vé xem phim', 25], ['Đỗ Khánh Vy', 'Voucher đồ ăn', 40]])
 let rwView = 'people', rwOpen = '', rwMine = 170, rwMore = false
 const rwSent = new Set(), rwDone = new Map()
 function renderRewards() {

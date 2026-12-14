@@ -14,6 +14,7 @@ import { liveTodo, liveAnswer } from './home-live'
 import { mountGon } from './gon'
 import { HOST as MORE_HOST, MORE } from './more'
 import { aiAsk, aiHtml } from './ai'
+import { rn, rnDeep, COUNT } from './names'
 
 const HOST = document.getElementById('thn-shell')
 const ROOT = HOST.attachShadow({ mode: 'open' })
@@ -65,25 +66,25 @@ const TEAMS = ORG_TEAMS.map(t => { const id = t.code.toLowerCase(), m = PEOPLE.f
 // The person most over the %CPQC threshold (the invented data names Hoàng Gia Huy; real data picks whoever is highest).
 const HOT = (LIVE ? null : PEOPLE.find(p => p.name === 'Hoàng Gia Huy')) ?? [...PEOPLE].filter(p => p.sales > 0 && !p.name.startsWith('Chưa')).sort((a, b) => rt(b.cost, b.sales) - rt(a.cost, a.sales))[0] ?? { name: '—', cost: 0, sales: 1 }, HOTP = pct(rt(HOT.cost, HOT.sales))
 const TODAY_ORDERS = ORG.reduce((a, p) => a + (dayCell(p, iso(TODAY))?.count ?? 0), 0)
-const AGENDA = [
+const AGENDA = rnDeep([
   { t: '09:00', title: 'Giao ban đầu tuần', who: 'Phòng họp lớn · 6 người', past: true },
   { t: '10:30', title: 'Gặp đối tác GiaoNhanh', who: 'Online', now: true },
   { t: '14:00', title: 'Duyệt mẫu quảng cáo tháng 1', who: 'Team Thái Lan' },
   { t: '16:30', title: 'Chốt bảng công tuần', who: 'Lê Thu Hà' },
-]
+])
 const PAY = [['Đề xuất', ['Leader Team', 'Trưởng bộ phận mua']], ['Kế toán', ['KT thanh toán', 'KT tổng hợp', 'Kế toán trưởng']], ['CEO', ['Trợ lý CEO', 'CEO duyệt']], ['Chi tiền', ['Thủ quỹ chi', 'Kế toán trưởng khoá']]]
-const REQS = [
+const REQS = rnDeep([
   { id: 'YC-0205', title: 'Quảng cáo Facebook tuần 2 · Team Việt Nam', by: 'Nguyễn Đức Long', amount: 185000000, due: 'Hạn ngày mai', step: 6, phases: PAY },
   { id: 'YC-0211', title: 'Thuê KOC review sản phẩm · Team Malaysia', by: 'Phan Hải Yến', amount: 24000000, due: 'Còn 2 ngày', step: 6, phases: PAY },
   { id: 'YC-0212', title: 'Hợp đồng thuê văn phòng 2027', by: 'Lê Thu Hà', amount: 0, due: 'Còn 3 ngày', step: 1, phases: [['Soạn', ['Nhân sự kiểm tra']], ['CEO', ['CEO ký']], ['Lưu', ['Lưu trữ']]] },
   { id: 'YC-0202', title: '3 màn hình 27 inch · Team Thái Lan', by: 'Lý Bảo Ngọc', amount: 12600000, due: 'Còn 4 ngày', step: 2, phases: [['Đề xuất', ['Leader Team', 'Báo giá']], ['Mua hàng', ['Trưởng bộ phận mua']], ['CEO', ['CEO duyệt']]] },
-]
+])
 const PRODUCTS = Object.entries(PRICE_VND)
 const BUYERS = ['Huỳnh Thu Bình', 'Đỗ Kim Nhung', 'Trần Ngọc Lan', 'Lê Gia Hạnh', 'Ngô Thu Thảo', 'Phan Kim Yến', 'Hồ Quốc Nhung', 'Võ Kim Dung', 'Nguyễn Thu Lan', 'Lê Thị Loan']
 const SOURCES = ['LadiPage', 'Webcake', 'POS']
 const P = { in: TODAY_ORDERS + 3, clean: TODAY_ORDERS, owner: TODAY_ORDERS, told: TODAY_ORDERS, done: Math.round(TODAY_ORDERS * .62), rej: 3 }
 let orderNo = 12840, done = 1284
-let ORDERS = [
+let ORDERS = rnDeep([
   { id: 12840, t: '10:41', buyer: 'Huỳnh Thu Bình', prod: 'Viên Uống Collagen C+', src: 'LadiPage', who: 'Hoàng Gia Huy', val: 690000, st: 'told' },
   { id: 12839, t: '10:38', buyer: 'Nguyễn Văn T.', prod: 'Trà Thảo Mộc T7', src: 'Webcake', who: 'Võ Thị Mai', val: 450000, st: 'bad', why: 'Số đen' },
   { id: 12838, t: '10:33', buyer: 'Đỗ Kim Nhung', prod: 'Serum Sáng Da A1', src: 'POS', who: 'Đặng Quốc Bảo', val: 890000, st: 'ship' },
@@ -92,7 +93,7 @@ let ORDERS = [
   { id: 12835, t: '10:02', buyer: 'Phạm Minh K.', prod: 'Viên Uống Collagen C+', src: 'LadiPage', who: 'Hoàng Gia Huy', val: 690000, st: 'ship' },
   { id: 12834, t: '09:48', buyer: 'Hồ Quốc Nhung', prod: 'Serum Sáng Da A1', src: 'LadiPage', who: 'Đặng Quốc Bảo', val: 890000, st: 'done' },
   { id: 12833, t: '09:40', buyer: 'Ngô Thu Thảo', prod: 'Trà Thảo Mộc T7', src: 'Webcake', who: 'Võ Thị Mai', val: 450000, st: 'done' },
-]
+])
 let RULES = [
   { p: 'crm', when: 'Đơn về', then: 'Báo nhóm Team và người chạy', key: 'told', on: true },
   { p: 'crm', when: 'Đơn trùng, số đen, POS huỷ', then: 'Tự loại, ghi lý do', key: 'rej', on: true },
@@ -293,7 +294,7 @@ const GUIDE = { crm: [
   { t: 'Bật báo đơn tự động', s: 'Trong app · Telegram', done: true, btn: ['Xem', 'goto:orders'] },
   { t: 'Hỏi Copilot câu đầu tiên', s: '"Tóm tắt hôm nay"', done: false, btn: ['Hỏi thử', 'ask:Tóm tắt hôm nay'] },
 ], erp: [
-  { t: 'Thêm nhân sự và Team', s: '22 người · 3 Team', done: true, btn: ['Xem', 'more:people'] },
+  { t: 'Thêm nhân sự và Team', s: `${COUNT.people} người · ${COUNT.teams} Team`, done: true, btn: ['Xem', 'more:people'] },
   { t: 'Đặt người duyệt từng bước', s: 'Đề xuất · Kế toán · CEO · Chi tiền', done: true, btn: ['Xem', 'goto:approve'] },
   { t: 'Bật nhắc duyệt và nhắc lịch', s: 'Trong app · Telegram', done: true, btn: ['Xem', 'goto:auto'] },
   { t: 'Hỏi Copilot câu đầu tiên', s: '"Việc cần tôi"', done: false, btn: ['Hỏi thử', 'ask:Việc cần tôi'] },
@@ -374,7 +375,7 @@ function answer(q) {
 const screenName = () => $('.nav [aria-current]')?.textContent?.trim() || 'Tổng quan'
 /** What the model may know of THN ERP (sample data: the same rows the Yêu cầu tab and the calendar show). */
 const erpFacts = () => [`Yêu cầu: ${REQS.map(r => `${r.id} ${r.title}, ${r.amount ? fmt(r.amount) + ' đ' : 'trình ký'}, ${r.due}, đang ở bước ${flat(r)[r.step] ?? 'hoàn tất'}`).join(' ; ')}`,
-  `Lịch hôm nay: ${AGENDA.map(a => `${a.t} ${a.title} (${a.who})`).join(' ; ')}`, 'Nhân sự: 22 người, 3 Team, 1 thử việc chờ duyệt. Task: 18 đang mở, 3 chờ duyệt.']
+  `Lịch hôm nay: ${AGENDA.map(a => `${a.t} ${a.title} (${a.who})`).join(' ; ')}`, `Nhân sự: ${COUNT.people} người, ${COUNT.teams} Team, 1 thử việc chờ duyệt.`+' Task: 18 đang mở, 3 chờ duyệt.']
 /** The model's answer with the buttons the rule answer would have offered; the rule answer alone when the model fails. */
 async function smart(q) {
   const rule = answer(q), text = await aiAsk(q, { screen: screenName(), todo: todoNow().filter(x => !x.done), product: PROD, erp: PROD === 'erp' ? erpFacts() : [] })
@@ -468,6 +469,7 @@ document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.ke
 $('#hideCp').onclick = () => $('#frame').classList.add('copilot-off')
 $('#orb').onclick = openCopilot
 $('#syncBtn').onclick = sync
+$('#kiemBtn').addEventListener('click', e => { const b = e.currentTarget as HTMLElement; b.classList.add('busy'); setTimeout(() => b.classList.remove('busy'), 1200) })
 $('#fakeOrder').onclick = arrive
 $('#bAdd').onclick = () => { RULES.unshift({ p: PROD, when: $('#bWhen').value, then: $('#bThen').value, n: 0, on: true }); renderRules(0); log('act', `Thêm luồng: <b>${$('#bWhen').value}</b> → ${$('#bThen').value}.`, true, undefined, PROD) }
 if ($('#teamSeg')) $('#teamSeg').innerHTML = `<button aria-pressed="true" data-team="all">Tất cả</button>` + TEAMS.map(t => `<button aria-pressed="false" data-team="${t.id}">${t.name}</button>`).join('')
@@ -491,7 +493,7 @@ const HOME = mountHome({ root: ROOT, $, icon, fmt, pct, rt, fold, P, RULES, PEOP
   get TODO() { return todoNow() }, erp: { reqs: () => REQS, mine, flat, agenda: AGENDA } })
 mountGon({ root: ROOT, $, $$, openCopilot, fmt, done: () => done })
 mountCost(ROOT); renderPeople(); renderBars(); renderTodo(); renderReqs(); renderOrders(); pipeNums(); renderGuide(); odo($('#tDone'), fmt(done))
-bao('Đơn mới · 690.000 đ', 'Viên Uống Collagen C+<br>Hoàng Gia Huy · LadiPage · #12840'); $('#bao li').classList.remove('fresh')
+bao('Đơn mới · 690.000 đ', rn('Viên Uống Collagen C+<br>Hoàng Gia Huy · LadiPage · #12840')); $('#bao li').classList.remove('fresh')
 alertMsg({ tone: 'bad', icon: 'alert', title: HOT.name + ' · %CPQC ' + HOTP + '%', body: 'Vượt ngưỡng 3 ngày liền', time: '10:30', acts: [['Xem', 'goto:cost'], ['Vì sao?', 'ask:Vì sao CPQC của ' + HOT.name + ' cao?']] }, false)
 alertMsg({ p: 'erp', tone: 'act', icon: 'doc', title: '2 đề nghị thanh toán chờ anh', body: '209 triệu · gấp nhất hạn ngày mai', time: '10:05', acts: [['Duyệt YC-0205', 'approve:YC-0205'], ['Xem tất cả', 'goto:approve']] }, false)
 alertMsg({ p: 'erp', tone: 'act', icon: 'cal', title: '10:30 · Gặp đối tác GiaoNhanh', body: 'Online · đang diễn ra', time: '10:15' }, false)
