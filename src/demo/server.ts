@@ -52,7 +52,7 @@ let outMap = (v: unknown) => v
 export function setOutMap(f: (v: unknown) => unknown) { outMap = f }
 // Routes the THN Worker answers itself: /api/live (real figures), /api/ask (Copilot on Workers AI), /api/conn (connection
 // edits), /api/orders (Quản lý đơn hàng read from POS). A new Worker route is one more name here.
-const WORKER_ROUTES = new Set(['/api/live', '/api/ask', '/api/conn', '/api/orders'])
+const WORKER_ROUTES = new Set(['/api/live', '/api/ask', '/api/conn', '/api/orders', '/api/notify'])
 
 export function install() {
   if (installed) return

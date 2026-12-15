@@ -2,6 +2,8 @@
 // Tự động (mockup output/thn-redesign/thn-quang-cao-tu-dong.html, approved 15/12/2026). Tab Luật: one table of rules
 // (Khi · Thì · runs today · last run · switch), a click shows the rule and today's runs, Sửa opens the editor
 // (Khi / Nếu / Thì / Giờ). Tab Kênh thông báo: Telegram, Zalo, WhatsApp and who each reaches.
+// With `api` (the live page, /api/notify) Telegram is real: the bot token goes to the Worker, which seals it, finds the
+// groups the bot was added to and sends what the switched-on CRM rules say (cloud/src/notify.ts); rules are saved there.
 // What a rule can listen to, test, do and send through are catalogs below (per product), so a new trigger, field,
 // action or channel is one line, not new screen code. The demo keeps rules and channel state in the page: nothing
 // is sent out and no token leaves the form.
@@ -52,15 +54,48 @@ type Opts = {
   rules: Rule[]; prod: () => 'crm' | 'erp'; runs: (r: Rule) => number; people: () => string[]
   limit?: { get: () => number; set: (v: number) => void }
   onChange?: (r: Rule, what: string) => void
+  api?: { get: () => Promise<any>; post: (b: any) => Promise<any> }
+  teams?: () => { id: string; name: string }[]
 }
+const ROLES = [['', '—'], ['CEO', 'CEO'], ['Leader', 'Leader'], ['Nhóm Team', 'Nhóm Team']]
+const vnHm = (iso: string) => new Date(Date.parse(iso) + 7 * 3600e3).toISOString().slice(11, 16)
+const vnDay = (iso?: string) => new Date((iso ? Date.parse(iso) : Date.now()) + 7 * 3600e3).toISOString().slice(0, 10)
 
-export function mountAuto({ host, root, icon, rules, prod, runs, people, limit, onChange }: Opts) {
+export function mountAuto({ host, root, icon, rules, prod, runs: fakeRuns, people, limit, onChange, api, teams }: Opts) {
   if (!root.querySelector('style[data-ops]')) { const s = document.createElement('style'); s.dataset.ops = ''; s.textContent = css; ((root as Document).head ?? root).append(s) }
   let tab = 'rules', pick = -1, ed = null, conn = null
   const drw = document.createElement('div'); host.after(drw)
   const mine = () => rules.map((r, i) => [r, i]).filter(([r]) => r.p === prod())
+  rules.forEach((r, i) => { r.id ??= r.p + i })
+  // Live: the Worker's state. null until it answered (or always, on the sample page).
+  let srv = null, note = '', busy = false
+  const tgOf = () => { CH.tg.on = !!srv?.tg?.on; CH.tg.sub = srv?.tg?.bot ?? ''; CH.tg.list = [] }
+  if (api) {
+    CH.zl.on = CH.wa.on = false; CH.zl.sub = ''; tgOf()
+    api.get().then(v => {
+      srv = v; tgOf()
+      for (const x of v.rules ?? []) {
+        const r = rules.find(r => r.id === x.id)
+        if (r) Object.assign(r, { when: x.when, conds: x.conds, acts: x.acts, on: x.on, from: x.from, to: x.to, once: x.once, then: thenOf(x.acts) || r.then })
+        else if (String(x.id).startsWith('n')) rules.push({ ...x, g: 'Mới tạo', then: thenOf(x.acts) })
+      }
+      draw()
+    }).catch(() => {})
+  }
+  const keep = () => api && srv?.tg?.on && api.post({ op: 'rules', rules: rules.map(({ id, p, when, conds, acts, on, from, to, once }) => ({ id, p, when, conds, acts, on, from, to, once })) }).catch(() => {})
+  const liveLog = r => (srv?.log ?? []).filter(l => l[1] === r.id && vnDay(l[0]) === vnDay())
+  const runs = r => srv ? liveLog(r).length : fakeRuns(r)
+  async function call(body) {
+    busy = true; note = ''; drawDrw(); draw()
+    const v = await api.post(body).catch(() => ({ ok: false, err: 'Chưa làm được, thử lại sau' }))
+    busy = false
+    if (!v.ok) note = v.err ?? 'Lỗi'
+    else { if (v.tg) { srv = { ...srv, ...v }; tgOf() } if (v.sent) note = `Đã gửi ${v.sent} nhóm` }
+    return v
+  }
 
   function log(r: Rule) {
+    if (srv) return liveLog(r).slice(0, 6).map(l => [vnHm(l[0]), l[2], l[3]])
     const n = runs(r); if (!n && !r.err) return []
     const [h, m] = (r.last || '10:30').split(':').map(Number), at = k => { const t = Math.max(0, h * 60 + m - k * 17); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}` }
     const what = k => r.g === 'Đơn hàng' ? `Đơn #${12871 - k}` : r.then
@@ -92,6 +127,17 @@ export function mountAuto({ host, root, icon, rules, prod, runs, people, limit, 
   }
   const chOf = r => [...new Set(r.acts.flatMap(a => a.ch ?? []))]
   function chTab() {
+    if (srv) {
+      const T = teams?.() ?? [], C = srv.chats ?? []
+      return `<div class="o-cn">${CHANNELS.filter(c => !c.always).map(c => `<div>${lg(c.id)}<div><b>${c.name}</b>${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</div>
+        <div class="r2">${c.on ? '<span class="o-tag ok">Đã nối</span>' : '<span class="o-tag mute">Chưa nối</span>'}${c.id === 'tg' ? `<button class="o-btn sm ${c.on ? '' : 'pri'}" data-au="conn:tg">${c.on ? 'Sửa' : 'Nối'}</button>` : ''}</div></div>`).join('')}</div>
+      ${CH.tg.on ? `<div class="o-h" style="margin-top:18px"><div><h3 style="margin:0;font-size:15px">Nhóm Telegram · ${C.length}</h3></div><div class="o-acts">${note ? `<span class="o-tag ${/Đã/.test(note) ? 'ok' : 'bad'}">${esc(note)}</span>` : ''}<button class="o-btn sm" data-au="tgfind" ${busy ? 'disabled' : ''}>Tìm nhóm</button><button class="o-btn sm" data-au="tgtest" ${busy || !C.some(c => c.role) ? 'disabled' : ''}>Gửi tin thử</button></div></div>
+      <div class="o-tb" style="max-height:none;min-height:0"><table><thead><tr><th>Nhóm</th><th>Nhận tin của</th><th>Team</th></tr></thead><tbody>
+        ${C.length ? C.map(c => `<tr><td><span class="o-who">${lg('tg')}${esc(c.title)}</span></td>
+          <td><select class="o-sel" data-tgrole="${esc(c.id)}">${ROLES.map(([v, l]) => `<option value="${v}" ${c.role === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+          <td><select class="o-sel" data-tgteam="${esc(c.id)}" ${c.role === 'CEO' ? 'disabled' : ''}><option value="">Mọi Team</option>${T.map(t => `<option value="${esc(t.id)}" ${c.team === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></td></tr>`).join('')
+        : '<tr><td colspan="3" style="color:var(--mute,#6b7280)">Chưa thấy nhóm nào</td></tr>'}</tbody></table></div>` : ''}`
+    }
     const P = people().slice(0, 12), reach = (p, c) => !c.on ? 0 : (p.length + c.id.length) % 4 !== 0
     return `<div class="o-cn">${CHANNELS.filter(c => !c.always).map(c => `<div>${lg(c.id)}<div><b>${c.name}</b>${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</div>
         <div class="r2">${c.on ? '<span class="o-tag ok">Đã nối</span>' : '<span class="o-tag mute">Chưa nối</span>'}<button class="o-btn sm ${c.on ? '' : 'pri'}" data-au="conn:${c.id}">${c.on ? 'Sửa' : 'Nối'}</button></div></div>`).join('')}</div>
@@ -100,6 +146,12 @@ export function mountAuto({ host, root, icon, rules, prod, runs, people, limit, 
   }
 
   function drawDrw() {
+    if (conn && srv) { const c = CH.tg
+      drw.innerHTML = `<div class="o-scrim" data-au="close"></div><div class="o-dr" role="dialog" aria-label="Telegram"><header>${lg('tg')}<input value="Telegram" readonly aria-label="Kênh"><button class="o-ib" data-au="close" aria-label="Đóng">${icon('x', 'sm')}</button></header><div class="sc">
+        <div class="o-lbl">Token bot</div><input class="o-f mono" data-tgtok type="password" autocomplete="off" placeholder="${c.on ? '••••••••  (đã lưu)' : '123456:ABC…'}">
+        ${note ? `<div class="o-lbl" style="color:${/Đã/.test(note) ? '#15803d' : '#b91c1c'}">${esc(note)}</div>` : ''}</div>
+        <footer>${c.on ? `<button class="o-btn" data-au="tgoff" ${busy ? 'disabled' : ''}>Ngắt</button>` : ''}<span class="sp"><button class="o-btn" data-au="close">Huỷ</button><button class="o-btn pri" data-au="tgsave" ${busy ? 'disabled' : ''}>${busy ? 'Đang nối…' : 'Lưu'}</button></span></footer></div>`
+      return }
     if (conn) { const c = CH[conn]
       drw.innerHTML = `<div class="o-scrim" data-au="close"></div><div class="o-dr" role="dialog" aria-label="${c.name}"><header>${lg(c.id)}<input value="${c.name}" readonly aria-label="Kênh"><button class="o-ib" data-au="close" aria-label="Đóng">${icon('x', 'sm')}</button></header><div class="sc">
         ${c.fields.map(([l, t]) => `<div class="o-lbl">${l}</div><input class="o-f ${t ? 'mono' : ''}" type="${t === 'secret' ? 'password' : 'text'}" autocomplete="off" ${t === 'secret' && c.on ? 'placeholder="••••••••  (đã lưu)"' : ''}>`).join('')}
@@ -122,7 +174,7 @@ export function mountAuto({ host, root, icon, rules, prod, runs, people, limit, 
       </div><footer><button class="o-btn" data-au="test">Chạy thử</button><span class="sp"><button class="o-btn" data-au="close">Huỷ</button><button class="o-btn pri" data-au="save">Lưu</button></span></footer></div>`
   }
   function open(i) {
-    const r = i < 0 ? { p: prod(), g: 'Mới tạo', when: CATALOG[prod()].when[0], conds: [], acts: [{ type: 'Gửi thông báo', ch: ['tg'], to: [CATALOG[prod()].to[0]], msg: '' }], then: '', on: true, n: 0 } : rules[i]
+    const r = i < 0 ? { id: 'n' + Date.now(), p: prod(), g: 'Mới tạo', when: CATALOG[prod()].when[0], conds: [], acts: [{ type: 'Gửi thông báo', ch: ['tg'], to: [CATALOG[prod()].to[0]], msg: '' }], then: '', on: true, n: 0 } : rules[i]
     ed = { i, r, d: { when: r.when, team: 'Mọi Team', teams: [], conds: r.conds.map(c => [...c]), acts: r.acts.map(a => ({ ...a, ch: [...(a.ch ?? [])], to: [...(a.to ?? [])] })), from: r.from ?? '08:00', to: r.to ?? '22:00', once: r.once ?? true } }
     drawDrw()
   }
@@ -131,21 +183,29 @@ export function mountAuto({ host, root, icon, rules, prod, runs, people, limit, 
     Object.assign(r, { when: d.when, conds: d.conds, acts: d.acts, then: thenOf(d.acts) || r.then, from: d.from, to: d.to, once: d.once })
     if (r.limit && limit) { const v = parseFloat(String(r.conds[0]?.[2] ?? '').replace(',', '.')); if (v > 0) limit.set(v) }
     if (i < 0) { rules.unshift(r); pick = 0 } else pick = i
-    onChange?.(r, i < 0 ? 'new' : 'edit'); ed = null; drawDrw(); draw()
+    onChange?.(r, i < 0 ? 'new' : 'edit'); ed = null; drawDrw(); draw(); keep()
   }
 
   host.addEventListener('click', clk); drw.addEventListener('click', clk)
   function clk(e) {
     const el = e.target.closest('[data-au]'); if (!el || el.disabled) return
     const [k, a, b] = el.dataset.au.split(':')
-    if (k === 'sw') { e.stopPropagation(); const r = rules[+a]; r.on = !r.on; onChange?.(r, 'switch'); return draw() }
+    if (k === 'sw') { e.stopPropagation(); const r = rules[+a]; r.on = !r.on; onChange?.(r, 'switch'); keep(); return draw() }
     if (k === 'tab') { tab = a; return draw() }
     if (k === 'pick') { pick = +a; return draw() }
     if (k === 'edit') return open(+a)
     if (k === 'new') return open(-1)
     if (k === 'conn') { conn = a; return drawDrw() }
     if (k === 'connsave') { CH[conn].on = true; conn = null; drawDrw(); return draw() }
-    if (k === 'close') { ed = null; conn = null; return drawDrw() }
+    if (k === 'close') { ed = null; conn = null; note = ''; return drawDrw() }
+    if (k === 'tgsave') {
+      const tok = drw.querySelector('[data-tgtok]').value.trim()
+      if (!tok) { if (CH.tg.on) { conn = null; return drawDrw() } note = 'Dán token bot'; return drawDrw() }
+      return call({ op: 'tg_connect', token: tok }).then(v => { if (v.ok) { conn = null; tab = 'ch'; keep() } drawDrw(); draw() })
+    }
+    if (k === 'tgoff') return call({ op: 'tg_off' }).then(v => { if (v.ok) conn = null; drawDrw(); draw() })
+    if (k === 'tgfind') return call({ op: 'tg_find' }).then(() => draw())
+    if (k === 'tgtest') return call({ op: 'tg_test' }).then(() => draw())
     if (!ed) return
     const d = ed.d
     if (k === 'cadd') { d.conds.push([CATALOG[ed.r.p].field[0], OPS[0], '']); return drawDrw() }
@@ -156,6 +216,11 @@ export function mountAuto({ host, root, icon, rules, prod, runs, people, limit, 
     if (k === 'test') { el.textContent = 'Đã chạy thử'; return }
     if (k === 'save') return save()
   }
+  host.addEventListener('change', e => {
+    const t = e.target, id = t.dataset.tgrole ?? t.dataset.tgteam; if (!id || !srv) return
+    const c = srv.chats.find(c => c.id === id), role = t.dataset.tgrole != null ? t.value : c.role, team = t.dataset.tgteam != null ? t.value : c.team
+    call({ op: 'tg_role', chat: id, role, team: role === 'CEO' ? '' : team }).then(() => draw())
+  })
   drw.addEventListener('input', e => {
     const t = e.target; if (!ed) return
     if (t.dataset.msg) ed.d.acts[+t.dataset.msg].msg = t.value
