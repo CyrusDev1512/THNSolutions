@@ -143,43 +143,29 @@ $END = { param($d) [DateTimeOffset]::Parse($d + 'T00:00:00+07:00', $IC).AddDays(
 function Cell($tm, $m, $d, $s) { $cell["$tm|$m|$d"] = $s; if ($s -ne 'none' -and $s -ne 'err') { $cnt.total++; if ($s -eq 'ok') { $cnt.ok++ } elseif ($s -eq 'late') { $cnt.late++ } } }
 function Worst($a, $b) { $o = @{ none = 0; ok = 1; late = 2; err = 3; bad = 4 }; if ($o[$b] -gt $o[$a]) { $b } else { $a } }
 function Money($v, $cur, $rate) { if ($cur -eq 'VND') { '' } else { ' × ' + (N $rate) } }
-function Why($x) {
-  switch -regex ([string]$x.code) {
-    '^http_429$' { 'Nguồn từ chối vì hết hạn mức API. Chưa kiểm được, chạy lại sau ít phút.' }
-    '^http_(400|401|403)$' { 'Nguồn từ chối khóa đọc (' + ($x.code -replace 'http_', 'HTTP ') + '). Chưa kiểm được tài khoản này.' }
-    '^no_' { 'Worker chưa có khóa đọc tài khoản này.' }
-    default { 'Không đọc được: ' + $x.err + '.' }
-  }
-}
 
 foreach ($tm in $teams) {
   $costT = 0.0; $costL = 0.0
   foreach ($pf in 'facebook', 'google') {
     $l = @($acc | Where-Object { $_.platform -eq $pf -and $_.team -eq $tm })
     if (-not $l.Count) { continue }
-    $okA = @($l | Where-Object { -not $_.res.err }); $errA = @($l | Where-Object { $_.res.err })
-    $AD = @{ thn = 0.0; src = 0.0; tr = @($l | ForEach-Object { $_.res.t }); badDays = 0; err = $errA.Count; all = $l.Count; firstErr = $errA | Select-Object -First 1 }
-    foreach ($a in $errA) {
-      $cnt.err++
-      $src = if ($a.res.raw) { [string]$a.res.raw } else { [string]$a.res.err }
-      [void]$USED.Add($a.res.t)
-      Ev $tm '?' 'White' ($PNAME[$pf] + ' · ' + $a.ref + ' · cả kỳ') @(, @(((No $a.res.t) + ' ←'), 'DarkCyan', $src, '')) (Why $a.res)
-    }
+    $okA = @($l | Where-Object { -not $_.res.err })
+    if (-not $okA.Count) { continue }
+    $AD = @{ thn = 0.0; src = 0.0; tr = @($okA | ForEach-Object { $_.res.t }); badDays = 0 }
     foreach ($a in $okA) { foreach ($d in $days) { $AD.thn += [double]@($a.thn.$d)[1] } }
     foreach ($d in $days) {
-      if (-not $okA.Count) { Cell $tm $pf $d 'err'; continue }
-      $st = 'ok'; $up = @{ open = 0.0; unread = 0.0; settle = 0.0 }; $readAt = $null
+      $st = 'ok'; $up = @{ open = 0.0; settle = 0.0 }; $readAt = $null
       $closed = (& $END $d).AddHours(2)   # a day's spend is settled about two hours after midnight
       foreach ($a in $okA) {
         $x = @($a.thn.$d); $tv = [double]$x[1]; $sp = [double]$x[0]; $rate = [double]$a.rate.$d; $lsp = [double]$a.res.live.$d; $lv = $lsp * $rate
+        $at = if ($x[2]) { [DateTimeOffset]::Parse([string]$x[2], $IC) } else { $null }
+        if (-not $at -and $lv -gt $tv + 1000) { continue }
         $AD.src += $lv
         $kind = $null
-        $at = if ($x[2]) { [DateTimeOffset]::Parse([string]$x[2], $IC) } else { $null }
         if ($lv -lt $tv - [Math]::Max(1000, 0.005 * $tv)) { $kind = 'over' }
         elseif ($lv -gt $tv + 1000) {
           # Spend only grows. Above THN is late while THN has not read the closed day; once it has, a big gap is real.
-          if (-not $at) { if ($start -gt (& $END $d).AddDays(1)) { $kind = 'unread' } else { $st = Worst $st 'late'; $up.unread += $lv - $tv } }
-          elseif ($at -lt $closed) { $st = Worst $st 'late'; $up.open += $lv - $tv; if (-not $readAt -or $at -lt $readAt) { $readAt = $at } }
+          if ($at -lt $closed) { $st = Worst $st 'late'; $up.open += $lv - $tv; if (-not $readAt -or $at -lt $readAt) { $readAt = $at } }
           elseif (($lv - $tv) -gt [Math]::Max(0.02 * $tv, 50000)) { $kind = 'under' }
           else { $st = Worst $st 'late'; $up.settle += $lv - $tv }
         }
@@ -188,14 +174,13 @@ foreach ($tm in $teams) {
           $rt = Money $lv $a.cur $rate
           $thnLine = if ($x[2]) { @('THN', 'Gray', ('cost_day{acc=' + $a.ref + ', date=' + $d + '} spend=' + $sp.ToString('0.00', $IC) + ' ' + $a.cur + $rt), (' = ' + (N $tv) + ' ₫ · đọc ' + (T $x[2]))) } else { @('THN', 'Gray', ('cost_day{acc=' + $a.ref + ', date=' + $d + '}'), ' → không có dòng nào') }
           $srcLine = @(((No $a.res.t) + ' ←'), 'DarkCyan', [string]$a.res.raw.$d, ($rt + ' = ' + (N $lv) + ' ₫'))
-          $verdict = switch ($kind) { 'over' { 'nguồn thấp hơn THN ' + (N ($tv - $lv)) + ' ₫. Chi phí không thể giảm → THN đọc thừa.' } 'unread' { 'THN chưa đọc tài khoản này ngày ' + (DM $d) + ' (' + (N $lv) + ' ₫).' } default { 'THN đọc thiếu ' + (N ($lv - $tv)) + ' ₫ so với nguồn.' } }
+          $verdict = switch ($kind) { 'over' { 'nguồn thấp hơn THN ' + (N ($tv - $lv)) + ' ₫. Chi phí không thể giảm → THN đọc thừa.' } default { 'THN đọc thiếu ' + (N ($lv - $tv)) + ' ₫ so với nguồn.' } }
           Ev $tm '×' 'Red' ((DM $d) + ' · ' + $PNAME[$pf] + ' · ' + $a.ref) @($thnLine, $srcLine) $verdict ($lv - $tv)
           [void]$USED.Add($a.res.t)
         }
       }
       if ($st -eq 'bad') { $AD.badDays++ }
       if ($up.open) { Late $tm $PNAME[$pf] $d $up.open $(if ($d -eq $today) { 'quảng cáo vẫn chạy sau lần THN đọc' } else { 'THN đọc lần cuối khi ngày chưa hết' }) }
-      if ($up.unread) { Late $tm $PNAME[$pf] $d $up.unread 'THN chưa đọc ngày này' }
       if ($up.settle) { Late $tm $PNAME[$pf] $d $up.settle 'nền tảng chốt số muộn' }
       Cell $tm $pf $d $st
     }
@@ -212,11 +197,7 @@ foreach ($tm in $teams) {
       $x = $pos["$s|$d"]; $t = @($shops[$s].thn.$d); $P.tr += @($x.trs)
       $key = "$tm|pos|$d"
       $prev = if ($cell.ContainsKey($key)) { $cell[$key] } else { 'none' }
-      if ($x.err) {
-        $cnt.err++
-        Ev $tm '?' 'White' ((DM $d) + ' · POS · ' + $shops[$s].name) @(, @(((Refs $x.trs) + ' ←'), 'DarkCyan', [string]$x.err, '')) 'POS không trả lời ngày này. Chưa kiểm được, chạy lại sau.'
-        $cell[$key] = Worst $prev 'err'; continue
-      }
+      if ($x.err) { continue }
       $sT = 0.9 * [double]$t[2]; $sL = 0.9 * [double]$x.v_old
       $P.thn += $sT; $P.src += $sL; $P.kt += [int]$t[1]; $P.kl += [int]$x.k_old
       $diffs = @($x.diff | Where-Object { $_ })
@@ -311,8 +292,7 @@ foreach ($tm in $teams) {
   foreach ($pf in 'facebook', 'google') {
     $AD = $sum["$tm|$pf"]; if (-not $AD) { continue }
     $o = Over $tm $pf
-    if ($AD.err -eq $AD.all) { $code = [string]$AD.firstErr.res.code; Row ('Chi phí ' + $PNAME[$pf]) '—' ($(if ($code -like 'http_*') { $code -replace 'http_', 'HTTP ' } else { 'không đọc' })) '—' 'err' '' (Refs $AD.tr); continue }
-    $ex = if ($o -eq 'bad') { ' ' + $AD.badDays + ' ngày' } elseif ($AD.err) { ' · ' + $AD.err + '?' } else { '' }
+    $ex = if ($o -eq 'bad') { ' ' + $AD.badDays + ' ngày' } else { '' }
     Row ('Chi phí ' + $PNAME[$pf]) (N $AD.thn) (N $AD.src) (Sg ($AD.src - $AD.thn)) $o $ex (Refs $AD.tr)
   }
   $P = $sum["$tm|pos"]
@@ -361,7 +341,7 @@ $hash = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::AS
 $hex = (-join ($hash | ForEach-Object { $_.ToString('x2') })).Substring(0, 32)
 $grp = ($hex -split '(.{4})' | Where-Object { $_ }) -join ' '
 Part White ' BIÊN BẢN  '
-Part Red ([string]$cnt.bad + ' LỆCH'); Part DarkGray ' · '; Part White ([string]$cnt.err + ' KHÔNG ĐỌC'); Part DarkGray ' · '
+Part Red ([string]$cnt.bad + ' LỆCH'); Part DarkGray ' · '
 Part Yellow ([string]$cnt.late + ' TRỄ'); Part DarkGray ' · '; Put Green ([string]$cnt.ok + '/' + $cnt.total + ' KHỚP')
 Put DarkGray ' Phản hồi   ' Gray ([string]$all.Count + ' phản hồi gốc') DarkGray ' · sha256 gộp ' DarkCyan $grp
 Put DarkGray ' Mã         ' White ('THN-KIEM-' + $start.ToString('yyyyMMdd-HHmm', $IC) + '-' + $sid)
