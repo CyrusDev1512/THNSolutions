@@ -7,6 +7,8 @@ import html from './more.html?raw'
 import { cubeSvg } from './cube'
 import { LIVE } from './source'
 import { mountMoreLive } from './more-live'
+import { mountOrders } from './orders-screen'
+import { mountAds } from './ads-screen'
 import { mountErpMore } from './more-erp'
 import { mkMount, mkLine } from './market'
 import { mountConn } from './conn'
@@ -45,7 +47,6 @@ const APPS = [
     ['rewards', 'Đổi thưởng', '510 sao tháng này, 2 lượt đổi chờ duyệt', 1],
   ], 'erp'],
   ['Bán hàng', 'Đơn, chi phí và kết nối', [
-    ['report', 'Báo cáo chi phí', '%CPQC 27,6%, 1 người vượt ngưỡng', 1],
     ['ads', 'Quảng cáo', '48 tài khoản, 2 tài khoản cần xem', 1],
     ['orders', 'Quản lý đơn hàng', '171 đơn tháng này, 5 cần kiểm tra', 1],
     ['connect', 'Cấu hình kết nối', '7 nguồn mỗi Team, 1 nguồn đang tắc', 1],
@@ -90,7 +91,7 @@ function renderTabs() {
 function frame(id) { if (id === 'recon' && !$('#p-recon iframe')) $('#p-recon').innerHTML = '<iframe src="/doi-soat/?embed" title="Đối soát sàn"></iframe>' }
 addEventListener('message', e => { if (e.origin === location.origin && e.data?.thn === 'open' && NAME[e.data.id]) show(e.data.id) })
 addEventListener('thn:market', () => { for (const g of APPS) for (const a of g[2]) if (a[0] === 'recon') a[2] = mkLine(); if (BP.classList.contains('launching')) renderLauncher() })
-function show(id) { if (PROD_OF[id] !== prod) onNeed(PROD_OF[id]); if (!open.includes(id)) open.push(id); active = id; frame(id); renderTabs(); $('#stage').scrollTop = 0; if (LV) LV.shown(id); else if (id === 'report') requestAnimationFrame(() => requestAnimationFrame(drawRuler)) }
+function show(id) { if (PROD_OF[id] !== prod) onNeed(PROD_OF[id]); if (!open.includes(id)) open.push(id); active = id; frame(id); renderTabs(); $('#stage').scrollTop = 0; if (id === 'orders') ORD?.show(); if (LV) LV.shown(id) }
 function closeTab(id) { const i = open.indexOf(id); open.splice(i, 1); if (active === id) active = open[Math.max(0, i - 1)] ?? ''; renderTabs(); if (!open.length) launcher(true) }
 
 /* ── Bảng tin ── */
@@ -152,27 +153,6 @@ function showCard(code) {
   $('#card').classList.add('on'); $$('.who').forEach(w => w.setAttribute('aria-pressed', w.dataset.who === code))
 }
 
-/* ── Báo cáo chi phí ── */
-const REPORT = rnDeep({
-  'Việt Nam': [['Hoàng Gia Huy', 'THN007 · Test', 73972984, 23462275, 146], ['Đặng Quốc Bảo', 'THN006 · Ads Google', 74299871, 20952746, 146], ['Võ Thị Mai', 'THN005 · Ads Facebook', 64334297, 17389097, 136], ['Chưa nhận diện', 'Chờ gắn mã Ads', 2730000, 721205, 6], ['Nguyễn Đức Long', 'THN004 · Leader', 40003737, 8006074, 82], ['Tạ Quỳnh Anh', 'THN011 · Ads Facebook', 51240000, 15884400, 104], ['Đỗ Khánh Vy', 'THN010 · Ads TikTok', 68915000, 18193560, 139], ['Bùi Thanh Tâm', 'THN008 · Ads Facebook', 37420000, 8419500, 71]],
-  'Thái Lan': [['Trịnh Hải Nam', 'THN015 · Ads Facebook', 58310000, 16910000, 118], ['Ngô Phương Linh', 'THN013 · Ads Facebook', 79440000, 21687000, 162], ['Cao Minh Đức', 'THN014 · Ads Google', 66125000, 16531000, 127], ['Lý Bảo Ngọc', 'THN012 · Leader', 30980000, 6506000, 59]],
-  'Malaysia': [['Đinh Quang Huy', 'THN018 · Ads Facebook', 47260000, 13232800, 88], ['Mai Thanh Tùng', 'THN019 · Ads Google', 52870000, 13746200, 97], ['Phan Hải Yến', 'THN017 · Leader', 28110000, 6184200, 51]],
-})
-let repTeam = 'Việt Nam', repOpen = '', LIMIT = 30, MAXP = 45
-function renderReport() {
-  const rows = REPORT[repTeam], S = rows.reduce((a, r) => a + r[2], 0), C = rows.reduce((a, r) => a + r[3], 0), O = rows.reduce((a, r) => a + r[4], 0)
-  const over = rows.filter(r => r[3] / r[2] * 100 >= LIMIT), worst = over[0]
-  const line = (r, i, sum) => { const p = r[3] / r[2] * 100, isOver = p >= LIMIT
-    const days = Array.from({ length: 11 }, (_, d) => Math.max(8, p + Math.sin(d * 1.7 + i * 2.1) * 5 + (d > 7 && isOver ? 3 : 0)))
-    return `<button class="r-row r-line ${sum ? 'sum' : ''} ${isOver ? 'over' : ''}" ${sum ? 'tabindex="-1" style="cursor:default"' : `data-rep="${r[0]}" aria-expanded="${repOpen === r[0]}"`}><span class="nm"><b>${r[0]}</b><small>${r[1]}</small></span><span class="track" data-p="${Math.min(p, MAXP) / MAXP * 100}"><i></i><u></u></span><span class="p num">${pct(p)}%</span><span class="v num">${fmt(r[2])}</span><span class="v num">${fmt(r[3])}</span><span class="v num">${r[4]}</span></button>`
-      + (sum ? '' : `<div class="r-days ${repOpen === r[0] ? 'on' : ''}"><p>${isOver ? `<b>${r[0]}</b> · vượt ngưỡng 3 ngày liền · chi phí +18%, đơn +4%` : `<b>${r[0]}</b> · trong ngưỡng 11 ngày`}</p><div class="bars">${days.map((v, d) => `<div><div class="col"><i class="${Math.round(v) >= LIMIT ? 'over' : ''}" style="height:${Math.min(v, MAXP) / MAXP * 100}%"></i></div><b class="num">${Math.round(v)}%</b>${d + 1}/12</div>`).join('')}</div></div>`) }
-  $('#p-report').innerHTML = say([[48, 'Tài khoản · 10:30'], [over.length, `Vượt ngưỡng ${LIMIT}%`, over.length ? 'bad' : '']],
-      worst ? `<button class="btn pri" data-rep="${worst[0]}">Vì sao ${worst[0].split(' ').pop()} cao?</button>` : '')
-    + `<div class="rep-bar"><div class="seg" role="group" aria-label="Team">${Object.keys(REPORT).map(t => `<button aria-pressed="${t === repTeam}" data-repteam="${t}">${t}</button>`).join('')}</div><span class="when">Tháng 12/2026 · tính tới 11/12</span></div>`
-    + `<div class="ruler"><div class="r-row r-head"><span>Nhân sự</span><span class="r-scale"><span style="left:0">0%</span><span style="left:33.333%">15%</span><span class="lim" style="left:66.667%">ngưỡng ${LIMIT}%</span><span style="left:100%;transform:translate(-100%,-50%)">${MAXP}%</span></span><span class="r">%CPQC</span><span class="r">Doanh số</span><span class="r">Chi phí QC</span><span class="r">Đơn</span></div>
-      ${line([`Cả Team ${repTeam}`, `${rows.length} dòng nhân sự`, S, C, O], 9, true)}${[...rows].sort((a, b) => b[3] / b[2] - a[3] / a[2]).map((r, i) => line(r, i)).join('')}</div>`
-}
-function drawRuler() { $$('#p-report .track').forEach(t => { t.querySelector('i').style.width = t.dataset.p + '%'; t.querySelector('u').style.left = t.dataset.p + '%' }) }
 
 /* ── Quản lý đơn hàng ── */
 // [id, day, time, buyer, phone, address, package, price, runner, code, source, reason to check]
@@ -187,30 +167,22 @@ const ORDERS = rnDeep([
   [12839, 'Hôm qua · 10/12', '20:40', 'Phạm Hữu Giang', '0900000129', '41 đường số 27, TP. Vinh, Nghệ An', 'Gói 1 hộp · Trà Thảo Mộc T7', 450000, '', '', 'Webcake', 'Link không mang mã Ads nào'],
   [12838, 'Hôm qua · 10/12', '19:47', 'Huỳnh Văn Dung', '0900000557', '5 đường số 29, Q. Bình Thạnh, TP. Hồ Chí Minh', 'Combo 3 hộp · Viên Uống Collagen C+', 1790000, 'Đặng Quốc Bảo', 'BAO02', 'LadiPage', 'Đơn lớn hơn 1,5 triệu, cần gọi xác nhận'],
 ])
-let ordF = 'check', ordPick = 12846; const ordDone = new Map()
-function renderOrders() {
-  const need = ORDERS.filter(o => o[11] && !ordDone.has(o[0])), list = ordF === 'check' ? need : ordF === 'seen' ? ORDERS.filter(o => ordDone.has(o[0])) : ORDERS
-  if (!list.some(o => o[0] === ordPick)) ordPick = list[0]?.[0]
-  const days = [...new Set(list.map(o => o[1]))], o = ORDERS.find(x => x[0] === ordPick)
-  const item = x => `<button class="o-item" aria-pressed="${x[0] === ordPick}" data-ord="${x[0]}"><time class="mono">${x[2]}</time><span><b>${x[3]}</b><small>${x[6]}</small></span><span class="amt num">${fmt(x[7])}${ordDone.has(x[0]) ? `<span class="tag ${ordDone.get(x[0]) === 'ok' ? 'ok' : 'bad'}">${ordDone.get(x[0]) === 'ok' ? 'Đã ghi nhận' : 'Đã loại'}</span>` : x[11] ? '<span class="tag warn">Cần xem</span>' : ''}</span></button>`
-  const view = !o ? `<div class="o-view"><p class="o-empty">Không còn đơn nào ở mục này.</p></div>` : `<div class="o-view"><span class="id mono">#${o[0]} · ${o[1].split(' · ')[0].toLowerCase()} ${o[2]}</span><h3>${o[3]}</h3><p class="line"><span class="num">${o[4]}</span> · ${o[5]}</p>
-      <div class="o-facts"><div><small>Gói mua</small><b>${o[6]}</b></div><div><small>Thu hộ</small><b class="num">${fmt(o[7])} đ</b></div><div><small>Người chạy</small><b>${o[8] || 'Chưa nhận diện'}</b></div></div>
-      <div class="road"><h4>Đường đi của đơn</h4><ol>
-        <li><time class="mono">${o[2]}</time><i></i><span><b>Về từ ${o[10]}</b></span></li>
-        <li><time class="mono">${o[2]}</time><i></i><span><b>Lọc trùng và số đen:</b> ${/7 ngày/.test(o[11]) ? 'trùng số, giữ lại chờ anh xem' : 'sạch'}</span></li>
-        <li class="${o[8] ? '' : 'stop'}"><time class="mono">${o[2]}</time><i></i><span>${o[8] ? `<b>Gán ${o[8]}</b> theo mã <span class="mono">${o[9]}</span>` : '<b>Chưa gán được người chạy</b>'}</span></li>
-        ${o[11] ? `<li class="stop"><time class="mono">${o[2]}</time><i></i><span><b>Dừng lại chờ anh:</b> ${o[11].charAt(0).toLowerCase() + o[11].slice(1)}</span></li>` : `<li><time class="mono">${o[2]}</time><i></i><span><b>Báo đơn</b> cho ${o[8].split(' ').pop()} và nhóm Team Việt Nam</span></li>`}
-      </ol></div>
-      ${o[11] && !ordDone.has(o[0]) ? `<div class="verdict"><p><b>Cần anh quyết:</b> ${o[11].charAt(0).toLowerCase() + o[11].slice(1)}.</p><button class="btn" data-ordno="${o[0]}">Loại đơn</button><button class="btn pri" data-ordok="${o[0]}">Đúng, ghi nhận</button></div>` : ordDone.has(o[0]) ? `<div class="verdict"><p>${ordDone.get(o[0]) === 'ok' ? 'Anh đã ghi nhận đơn này. Em đã báo đơn cho người chạy.' : 'Anh đã loại đơn này. Em đã ghi lý do.'}</p></div>` : ''}</div>`
-  $('#p-orders').innerHTML = say([[6, 'Đơn hôm nay'], [6, 'Đã gán người'], [need.length, 'Cần xem', need.length ? 'warn' : '']],
-      `<label class="find">${icon('search', 'sm')}<input placeholder="Mã đơn, khách, SĐT" aria-label="Tìm đơn"></label>`)
-    + `<div class="ord-bar"><div class="seg" role="group" aria-label="Lọc đơn">${[['check', 'Cần kiểm tra', need.length], ['all', 'Đã ghi nhận', 171], ['seen', 'Đã kiểm tra', ordDone.size]].map(([k, l, n]) => `<button aria-pressed="${ordF === k}" data-ordf="${k}">${l}<span class="n num">${n}</span></button>`).join('')}</div><span style="margin-left:auto;color:var(--t-ink-3);font-size:13px">Team Việt Nam · tháng 12/2026</span></div>`
-    + `<div class="ord"><div class="o-list">${days.map(d => `<h3>${d}</h3>${list.filter(x => x[1] === d).map(item).join('')}`).join('') || '<p class="o-empty">Không còn đơn nào ở mục này.</p>'}</div>${view}</div>`
+// Quản lý đơn hàng: orders-screen.ts. Here on the sample orders above (no /api/live); more-live.ts mounts it on POS.
+const sampleOrd = o => {
+  const day = o[1].startsWith('Hôm nay') ? 0 : 1, at = new Date(Date.now() + 7 * 3600e3 - day * 86400e3).toISOString().slice(0, 10) + 'T' + o[2] + ':00+07:00'
+  const [pkg, product] = o[6].split(' · '), n = /3 hộp/.test(pkg) ? 3 : 1
+  const link = o[10] === 'LadiPage' ? `https://${fold(product).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.ladi.me/${n > 1 ? 'combo-' + n : 'uu-dai'}?utm_source=${o[9]}`
+    : o[10] === 'Webcake' ? `https://${fold(product).replace(/[^a-z0-9]+/g, '')}.webcake.me/?utm_source=${o[9]}` : ''
+  return { id: String(o[0]), show: String(o[0]), at, status: '1', status_name: 'Mới', name: o[3], phone: o[4], address: o[5], package: pkg, items: [[product, n, o[7] / n]],
+    goods: o[7], ship: o[7] >= 600000 ? 0 : 30000, cod: o[7] + (o[7] >= 600000 ? 0 : 30000), currency: 'VND', link, page_key: null, campaign: o[9] ? 'FB_' + o[9] : '', person_id: o[8] || null, counted: 1 }
 }
+const ORD = LIVE ? null : mountOrders({ host: $('#p-orders'), root: R, icon, fold, teams: () => [{ id: 'vn', name: rn('Việt Nam'), currency: 'VND' }], personName: id => id,
+  load: async () => ({ at: new Date().toISOString(), orders: ORDERS.map(sampleOrd) }) })
+function renderOrders() { ORD?.draw() }
 
 /* ── Events ── */
 R.addEventListener('click', e => {
-  const t = e.target.closest('[data-close],[data-tab],[data-launch],[data-open],[data-like],[data-wish],[data-feedf],[data-trial],[data-pmore],[data-who],[data-card-x],[data-ok],[data-tmore],[data-rep],[data-repteam],[data-ord],[data-ordf],[data-ordok],[data-ordno],#scrim')
+  const t = e.target.closest('[data-close],[data-tab],[data-launch],[data-open],[data-like],[data-wish],[data-feedf],[data-trial],[data-pmore],[data-who],[data-card-x],[data-ok],[data-tmore],[data-rep],[data-repteam],#scrim')
   if (!t) return
   const d = t.dataset
   if (t.id === 'scrim') return open.length && launcher(false)
@@ -225,12 +197,6 @@ R.addEventListener('click', e => {
   if ('pmore' in d) { peopleMore = !peopleMore; return renderPeople() }
   if ('who' in d) return showCard(d.who)
   if ('cardX' in d) { picked = ''; $('#card').classList.remove('on'); return $$('.who').forEach(w => w.setAttribute('aria-pressed', false)) }
-  if ('repteam' in d) { repTeam = d.repteam; repOpen = ''; renderReport(); return requestAnimationFrame(() => requestAnimationFrame(drawRuler)) }
-  if ('rep' in d) { repOpen = repOpen === d.rep ? '' : d.rep; $$('#p-report .r-line[data-rep]').forEach(b => { const on = b.dataset.rep === repOpen; b.setAttribute('aria-expanded', on); b.nextElementSibling.classList.toggle('on', on) }); if (repOpen) $(`#p-report .r-line[data-rep="${repOpen}"]`).scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return }
-  if ('ordf' in d) { ordF = d.ordf; return renderOrders() }
-  if ('ord' in d) { ordPick = +d.ord; return renderOrders() }
-  if ('ordok' in d) { ordDone.set(+d.ordok, 'ok'); return renderOrders() }
-  if ('ordno' in d) { ordDone.set(+d.ordno, 'no'); return renderOrders() }
 })
 R.addEventListener('keydown', e => {
   if (e.key === 'Escape' && BP.classList.contains('launching') && open.length) launcher(false)
@@ -452,32 +418,31 @@ const AD_ACC = {}, AD_MAN = { 'Việt Nam': [['KOC review Serum Sáng Da A1', 'V
   Object.assign(AD_ACC['Việt Nam'][9], { name: 'VN-NEW-FB3', who: '', st: 'nobody', why: 'Campaign không mang mã Ads' })
   const blind = AD_ACC['Việt Nam'][5]; blind.lost = blind.hours.slice(9); blind.hours = blind.hours.map((v, h) => h < 9 ? v : 0); blind.st = 'blind'; blind.why = 'Không token nào thấy từ 09:00 · thiếu 2 giờ' }
 const adToday = a => a.hours.reduce((x, y) => x + y, 0)
-let adTeam = 'Việt Nam', adPick = '', adBusy = '', adMore = false, adIdErr = '', adManErr = ''
-const adDraft = { id: '', note: '', amt: '', who: '' }
-function renderAds() {
-  const acc = AD_ACC[adTeam], man = AD_MAN[adTeam], people = AD_TEAMS[adTeam][1], need = acc.filter(a => a.st !== 'ok'), run = acc.filter(a => a.st === 'ok').sort((a, b) => adToday(b) - adToday(a))
-  const manSum = man.reduce((a, m) => a + m[2], 0), today = acc.reduce((a, x) => a + adToday(x), 0) + manSum, month = acc.reduce((a, x) => a + x.month, 0) + manSum
-  const row = a => { const top = Math.max(...a.hours, 1), act = a.st === 'nobody' ? `<button class="btn sm ${adPick === a.id ? '' : 'pri'}" data-ad-pick="${a.id}" aria-expanded="${adPick === a.id}">Gán người</button>` : a.st === 'blind' ? `<button class="btn sm pri" data-ad-read="${a.id}" ${adBusy === a.id ? 'disabled' : ''}>${adBusy === a.id ? 'Đang đọc…' : 'Đọc lại'}</button>` : ''
-    return `<div class="ad-row ad-line"><span class="ad-acc"><span class="ad-pf mono">${a.pf}</span><span><b>${a.name}</b><small class="mono">${a.id}</small></span></span>
-      <span class="ad-who">${a.who ? `<span class="face">${ini(a.who)}</span>${a.who}` : '<span class="tag warn">Chưa có người giữ</span>'}</span>
-      <span class="ad-hours" role="img" aria-label="Chi phí theo giờ từ 0 giờ tới 10 giờ">${a.hours.map((v, h) => a.st === 'blind' && h >= 9 ? '<i class="gap"></i>' : `<i class="${h === 10 ? 'now' : ''}" style="height:${Math.max(6, v / top * 100)}%" title="${h} giờ: ${fmt(v)} đ"></i>`).join('')}</span>
-      <span class="v num">${fmt(adToday(a))}</span><span class="v m num">${fmt(a.month)}</span><span class="ad-act">${act}</span></div>`
-      + (a.why ? `<div class="ad-note"><span>${a.why}</span>${a.st === 'nobody' && adPick === a.id ? people.map(([p]) => `<button class="btn sm" data-ad-give="${p}">${p}</button>`).join('') : ''}</div>` : '') }
-  const first = need[0]
-  $('#p-ads').innerHTML = say([[acc.length, 'Tài khoản'], [adTr(today), 'Hôm nay'], [need.length, 'Cần xem', need.length ? 'warn' : '']],
-      `${first ? (first.st === 'nobody' ? `<button class="btn pri" data-ad-pick="${first.id}">Gán người cho ${first.name}</button>` : `<button class="btn pri" data-ad-read="${first.id}" ${adBusy ? 'disabled' : ''}>Đọc lại ${first.name}</button>`) : ''}<button class="more" data-ad-more aria-expanded="${adMore}">${adTr(month)} tháng này</button>`)
-    + `<div class="extra" ${adMore ? '' : 'hidden'}><span><b>${acc.filter(a => a.pf === 'FB').length}</b> tài khoản Facebook</span><span><b>${acc.filter(a => a.pf === 'GG').length}</b> tài khoản Google</span><span><b>${man.length}</b> dòng nhập tay, <b class="num">${fmt(manSum)}</b> đ</span><span>Đọc <b>30 phút</b> một lần · gần nhất <b>10:30</b></span></div>`
-    + `<div class="rep-bar"><div class="seg" role="group" aria-label="Team">${Object.keys(AD_TEAMS).map(t => `<button aria-pressed="${t === adTeam}" data-ad-team="${t}">${t}</button>`).join('')}</div>
-        <input class="ad-in mono" id="adId" data-ad-in="id" value="${adDraft.id}" placeholder="ID tài khoản, ví dụ act_102004…" aria-label="ID tài khoản quảng cáo" style="width:250px;margin-left:auto"><button class="btn" data-ad-new>${icon('plus', 'sm')}Thêm tài khoản</button></div>`
-    + (adIdErr ? `<p class="ad-err" role="alert">${adIdErr}</p>` : '')
-    + `<div class="ruler"><div class="ad-row r-head"><span>Tài khoản</span><span>Người giữ</span><span>Theo giờ, 0 giờ tới 10 giờ</span><span class="r">Hôm nay</span><span class="r">Tháng 12</span><span></span></div>
-      ${need.length ? `<h3 class="ad-sec need">Cần anh xem<small>${need.length} tài khoản</small></h3>${need.map(row).join('')}` : ''}
-      <h3 class="ad-sec">Đang chạy<small>${run.length} tài khoản, xếp theo chi phí hôm nay</small></h3>${run.map(row).join('')}
-      <h3 class="ad-sec">Nhập tay<small>cộng vào chi phí của người được ghi</small></h3>
-      ${man.map(([note, who, amt], i) => `<div class="ad-row ad-line ad-manual"><span class="ad-acc"><span class="ad-pf mono">TAY</span><span><b>${note}</b><small>Trần Hoàng Nam nhập</small></span></span><span class="ad-who"><span class="face">${ini(who)}</span>${who}</span><span class="ad-hours">Ngày 11/12</span><span class="v num">${fmt(amt)}</span><span class="v m num">${fmt(amt)}</span><span class="ad-act"><button class="btn sm" data-ad-del="${i}">Xóa</button></span></div>`).join('')}
-      <div class="ad-row ad-add"><input class="ad-in" data-ad-in="note" value="${adDraft.note}" placeholder="Ghi chú, ví dụ: thuê KOC" aria-label="Ghi chú dòng nhập tay"><select class="ad-in" data-ad-in="who" aria-label="Người chịu chi phí">${people.map(([p]) => `<option ${adDraft.who === p ? 'selected' : ''}>${p}</option>`).join('')}</select><span class="ad-hours" style="display:block;height:auto;color:var(--t-ink-3);font-size:13px">${adManErr ? `<span style="color:var(--t-bad)" role="alert">${adManErr}</span>` : 'Dòng mới ghi vào ngày 11/12'}</span><input class="ad-in r num" data-ad-in="amt" value="${adDraft.amt}" placeholder="Số tiền" inputmode="numeric" aria-label="Số tiền"><span></span><span class="ad-act"><button class="btn sm" data-ad-add>Thêm dòng</button></span></div>
-    </div>`
+// Quảng cáo: ads-screen.ts on the sample accounts above (more-live.ts mounts it on /api/live).
+const adVn = (off = 0) => new Date(Date.now() + 7 * 3600e3 - off * 86400e3).toISOString().slice(0, 10)
+const AD_ST = { ok: 'ok', nobody: 'warn', blind: 'bad' }
+const AD_MAN2 = Object.fromEntries(Object.entries(AD_MAN).map(([t, l]) => [t, l.map(([note, who, amt]) => ({ date: adVn(), note, kind: 'Nhập tay', who, amt }))]))
+function adShape(a, team) {
+  const d0 = +adVn().slice(8, 10), past = Math.max(0, a.month - adToday(a)), w = Array.from({ length: d0 - 1 }, (_, i) => .6 + adR(a.month + i))
+  const W = w.reduce((x, y) => x + y, 0) || 1, days = {}
+  w.forEach((x, i) => { days[adVn(d0 - 1 - i)] = Math.round(past * x / W / 1000) * 1000 }); days[adVn()] = adToday(a)
+  return { id: a.id, pf: a.pf === 'GG' ? 'gg' : 'fb', name: a.name, who: a.who, today: adToday(a), month: a.month, days,
+    bars: Array.from({ length: 8 }, (_, i) => days[adVn(7 - i)] ?? 0), st: AD_ST[a.st] ?? 'ok', why: a.st === 'ok' ? '' : a.why, pick: a.st === 'nobody',
+    act: a.st === 'blind' ? { label: 'Đọc lại', run: () => new Promise(r => setTimeout(() => { a.hours = a.hours.map((v, h) => h < 9 ? v : a.lost[h - 9]); a.st = 'ok'; a.why = ''; r() }, 900)) } : undefined }
 }
+const ADS = LIVE ? null : mountAds({ host: $('#p-ads'), root: R, icon, fold, src: {
+  teams: () => Object.keys(AD_TEAMS).map(t => ({ id: t, name: t })),
+  accounts: t => AD_ACC[t].map(a => adShape(a, t)), people: t => AD_TEAMS[t][1].map(p => p[0]),
+  manual: { list: t => AD_MAN2[t] ??= [], add: (t, m) => (AD_MAN2[t] ??= []).unshift(m), del: (t, i) => AD_MAN2[t].splice(i, 1) },
+  sales: t => ({ 'Việt Nam': 412e6, 'Thái Lan': 268e6, 'Malaysia': 176e6 })[t] ?? 0,
+  read: () => 'Đọc lúc 10:30',
+  give: (t, id, who) => { const a = AD_ACC[t].find(x => x.id === id); if (a) { a.who = who; a.st = 'ok'; a.why = '' } },
+  addAccount: (t, id) => {
+    if (!/^act_\d{6,}$|^\d{3}-\d{3}-\d{4}$/.test(id)) return 'ID dạng act_102004… hoặc 123-456-7890'
+    if (Object.values(AD_ACC).flat().some(a => a.id === id)) return 'Tài khoản đã có'
+    const gg = !id.startsWith('act_'); AD_ACC[t].push({ id, pf: gg ? 'GG' : 'FB', name: `${AD_TEAMS[t][0]}-MOI-${gg ? 'GG' : 'FB'}`, who: '', hours: Array(11).fill(0), month: 0, st: 'nobody', why: 'Vừa thêm' }); return null },
+} })
+function renderAds() { ADS?.draw() }
 
 /* ── Cấu hình kết nối: conn.ts (Team → CPQC / Doanh số → platform → people and what they hold) ── */
 let CONN = null
@@ -493,36 +458,17 @@ R.addEventListener('click', e => {
   if ('rwNo' in d) { rwDone.set(+d.rwNo, 'no'); return renderRewards() }
   if ('rwGet' in d) { const i = +d.rwGet; rwMine -= RW_GIFTS[i][1]; rwSent.add(i); return renderRewards() }
   if ('rwMore' in d) { rwMore = !rwMore; return renderRewards() }
-  if ('adTeam' in d) { adTeam = d.adTeam; adPick = adIdErr = adManErr = ''; Object.assign(adDraft, { id: '', note: '', amt: '', who: '' }); return renderAds() }
-  if ('adMore' in d) { adMore = !adMore; return renderAds() }
-  if ('adPick' in d) { adPick = adPick === d.adPick ? '' : d.adPick; renderAds(); return $(`#p-ads .ad-act [data-ad-pick="${d.adPick}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }
-  if ('adGive' in d) { const a = AD_ACC[adTeam].find(x => x.id === adPick); if (a) { a.who = d.adGive; a.st = 'ok'; a.why = '' } adPick = ''; return renderAds() }
-  if ('adRead' in d) { const id = d.adRead; adBusy = id; renderAds(); return setTimeout(() => { const a = AD_ACC[adTeam].find(x => x.id === id); if (a) { a.hours = a.hours.map((v, h) => h < 9 ? v : a.lost[h - 9]); a.st = 'ok'; a.why = '' } adBusy = ''; renderAds() }, 1000) }
-  if ('adNew' in d) { const id = adDraft.id.trim()
-    if (!/^act_\d{6,}$|^\d{3}-\d{3}-\d{4}$/.test(id)) adIdErr = 'ID phải có dạng act_102004… (Facebook) hoặc 123-456-7890 (Google). Anh kiểm lại rồi bấm Thêm.'
-    else if (Object.values(AD_ACC).flat().some(a => a.id === id)) adIdErr = 'Tài khoản này đã có trong danh sách đọc.'
-    else { const gg = !id.startsWith('act_'); AD_ACC[adTeam].push({ id, pf: gg ? 'GG' : 'FB', name: `${AD_TEAMS[adTeam][0]}-MOI-${gg ? 'GG' : 'FB'}`, who: '', hours: Array(11).fill(0), month: 0, st: 'nobody', why: 'Vừa thêm · đọc ở vòng 11:00 · chưa có người giữ' }); adIdErr = ''; adDraft.id = '' }
-    return renderAds() }
-  if ('adAdd' in d) { const amt = +adDraft.amt.replace(/\D/g, ''), note = adDraft.note.trim()
-    if (!note || !amt) adManErr = 'Cần ghi chú và số tiền lớn hơn 0.'
-    else { AD_MAN[adTeam].push([note.replace(/&/g, '&amp;').replace(/</g, '&lt;'), adDraft.who || AD_TEAMS[adTeam][1][0][0], amt]); adManErr = ''; Object.assign(adDraft, { note: '', amt: '' }) }
-    return renderAds() }
-  if ('adDel' in d) { AD_MAN[adTeam].splice(+d.adDel, 1); return renderAds() }
 })
-R.addEventListener('input', e => {
-  if (e.target.dataset.adIn) adDraft[e.target.dataset.adIn] = e.target.value
-})
-R.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.adIn) $(e.target.dataset.adIn === 'id' ? '[data-ad-new]' : '[data-ad-add]').click() })
 renderRewards(); renderAds(); renderConnect()
 mkMount(R, { team: () => CONN.team(), teams: () => CONN.teams(), people: () => CONN.people(), redraw: () => renderConnect() })
 /* END:B js */
 // The five screens drawn after the HR app (Xin nghỉ, Chấm công, Tài liệu, Quản lý Task, Lịch) live in more-erp.ts
 const ERP = mountErpMore({ R, $, $$, icon, ini, fold, TEAMS, show })
-renderLauncher(); renderFeed(); renderPeople(); renderReport(); renderOrders(); renderTabs()
+renderLauncher(); renderFeed(); renderPeople(); renderOrders(); renderTabs()
 /* merge: the selected tab stays in view when the strip scrolls */
 new MutationObserver(() => $('#tabs .tab[aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })).observe($('#tabs'), { childList: true })
 
-const LV = LIVE ? mountMoreLive({ R, $, $$, say, icon, fmt, pct, ini, fold, APPS, drawRuler, isOpen: id => active === id }) : null
+const LV = LIVE ? mountMoreLive({ R, $, $$, say, icon, fmt, pct, ini, fold, APPS }) : null
 export const MORE = {
   launcher, show, product,
   /** A screen of the other product was asked for: the shell switches product (and calls product()). */

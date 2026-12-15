@@ -50,6 +50,10 @@ let installed = false
 /** Applied to every answer before it is sent (the THN page swaps sample names for the live ones, names.ts). */
 let outMap = (v: unknown) => v
 export function setOutMap(f: (v: unknown) => unknown) { outMap = f }
+// Routes the THN Worker answers itself: /api/live (real figures), /api/ask (Copilot on Workers AI), /api/conn (connection
+// edits), /api/orders (Quản lý đơn hàng read from POS). A new Worker route is one more name here.
+const WORKER_ROUTES = new Set(['/api/live', '/api/ask', '/api/conn', '/api/orders'])
+
 export function install() {
   if (installed) return
   installed = true
@@ -59,8 +63,8 @@ export function install() {
     // file:// pages resolve '/api' to '/C:/api'; read the raw path on a fake origin.
     const url = new URL(raw.replace(/^file:\/\/\/[A-Za-z]:/, ''), 'http://demo.local')
     const path = url.pathname.replace(/^\/[A-Za-z]:/, '')
-    // /api/live (real figures), /api/ask (Copilot on Workers AI) and /api/conn (connection edits) are the THN Worker's, never faked.
-    if (!path.startsWith('/api/') || path === '/api/live' || path === '/api/ask' || path === '/api/conn') return realFetch(input, init)
+    // The THN Worker's own routes are never faked (WORKER_ROUTES).
+    if (!path.startsWith('/api/') || WORKER_ROUTES.has(path)) return realFetch(input, init)
     const method = (init.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
     let body: any = undefined
     if (typeof init.body === 'string') { try { body = JSON.parse(init.body) } catch { body = init.body } }

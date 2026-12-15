@@ -23,7 +23,7 @@ const svg = (k: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[
 // Screens with a list and the record beside it (master–detail). On a phone the record opens over the list from the bottom
 // when one is tapped. [name, a record of the list, its panel]. A new screen of this kind only adds a line here.
 const SHEETS: [string, string, string][] = [
-  ['ord', '[data-ord]', '.o-view'],
+  // Quản lý đơn hàng draws its own sheet (orders-screen.ts).
 ]
 
 type Api = { ROOT: ShadowRoot; MORE_ROOT: ShadowRoot; openCopilot: () => void }

@@ -12,6 +12,7 @@ import { ledger, LEDGER_CHIPS } from './ledger'
 import { mountChat as mountHome } from './chat'
 import { liveTodo, liveAnswer } from './home-live'
 import { mountGon } from './gon'
+import { mountAuto } from './auto-screen'
 import { HOST as MORE_HOST, MORE } from './more'
 import { aiAsk, aiHtml } from './ai'
 import { rn, rnDeep, COUNT } from './names'
@@ -96,19 +97,21 @@ let ORDERS = rnDeep([
   { id: 12834, t: '09:48', buyer: 'Hồ Quốc Nhung', prod: 'Serum Sáng Da A1', src: 'LadiPage', who: 'Đặng Quốc Bảo', val: 890000, st: 'done' },
   { id: 12833, t: '09:40', buyer: 'Ngô Thu Thảo', prod: 'Trà Thảo Mộc T7', src: 'Webcake', who: 'Võ Thị Mai', val: 450000, st: 'done' },
 ])
+// Automations (auto-screen.ts draws them). Each rule: when, conditions, what it does; runs today come from P[key] or n.
+const say_ = (a => [{ type: 'Gửi thông báo', ch: ['tg', 'ap'], to: a, msg: '' }])
 let RULES = [
-  { p: 'crm', when: 'Đơn về', then: 'Báo nhóm Team và người chạy', key: 'told', on: true },
-  { p: 'crm', when: 'Đơn trùng, số đen, POS huỷ', then: 'Tự loại, ghi lý do', key: 'rej', on: true },
-  { p: 'crm', when: 'Đơn giao thành công', then: 'Báo người chạy, cộng doanh số', key: 'done', on: true },
-  { p: 'crm', when: 'Mỗi 30 phút', then: 'Đọc chi phí Facebook, Google', n: 21, on: true },
-  { p: 'crm', when: '%CPQC vượt ngưỡng', then: 'Báo Leader và CEO', n: 3, on: true, limit: true },
-  { p: 'erp', when: 'Yêu cầu tới lượt', then: 'Nhắc người duyệt', n: 17, on: true },
-  { p: 'erp', when: 'Trước lịch 15 phút', then: 'Nhắc người tham gia', n: 9, on: true },
-  { p: 'crm', when: 'Token sắp hết hạn', then: 'Báo trước 3 ngày', n: 1, on: true },
-  { p: 'crm', when: 'Nhân sự ngừng chạy 2 ngày', then: 'Báo Leader', n: 1, on: true },
-  { p: 'erp', when: 'Mỗi sáng 08:00', then: 'Gửi tóm tắt cho CEO và Leader', n: 1, on: true },
-  { p: 'erp', when: 'Task quá hạn', then: 'Nhắc người làm và Leader', n: 4, on: true },
-  { p: 'erp', when: 'Thử việc còn 7 ngày', then: 'Báo Nhân sự và Leader', n: 1, on: true },
+  { p: 'crm', g: 'Đơn hàng', when: 'Đơn mới về', conds: [], acts: say_(['Nhóm Team', 'Người chạy']), then: 'Báo nhóm Team và người chạy', key: 'told', last: '10:31', on: true },
+  { p: 'crm', g: 'Đơn hàng', when: 'Đơn mới về', conds: [['SĐT khách', 'trùng trong 7 ngày', '']], acts: [{ type: 'Tự loại đơn', opt: ['Trùng, số đen, POS huỷ'] }], then: 'Tự loại, ghi lý do', key: 'rej', last: '10:29', on: true },
+  { p: 'crm', g: 'Đơn hàng', when: 'Đơn giao thành công', conds: [], acts: say_(['Người chạy']), then: 'Báo người chạy, cộng doanh số', key: 'done', last: '10:12', on: true },
+  { p: 'crm', g: 'Quảng cáo', when: 'Mỗi 30 phút', conds: [], acts: [{ type: 'Đọc chi phí Facebook, Google' }], then: 'Đọc chi phí Facebook, Google', n: 21, last: '10:30', on: true },
+  { p: 'crm', g: 'Quảng cáo', when: 'Sau mỗi lần đọc chi phí', conds: [['%CPQC người chạy', 'từ', '30%']], acts: [{ type: 'Gửi thông báo', ch: ['tg', 'zl'], to: ['Leader', 'CEO'], msg: '{team} · {nguoi_chay} %CPQC {cpqc}' }], then: 'Báo Leader, CEO', n: 3, last: '10:00', on: true, limit: true },
+  { p: 'crm', g: 'Quảng cáo', when: 'Token sắp hết hạn', conds: [['Token còn (ngày)', 'nhỏ hơn', '4']], acts: say_(['Leader']), then: 'Báo Leader', n: 1, last: '08:00', on: true },
+  { p: 'crm', g: 'Quảng cáo', when: 'Nhân sự ngừng chạy', conds: [['Số ngày không chạy', 'từ', '2']], acts: say_(['Leader']), then: 'Báo Leader', n: 1, last: '08:00', on: true },
+  { p: 'erp', g: 'Yêu cầu', when: 'Yêu cầu tới lượt', conds: [], acts: say_(['Người duyệt']), then: 'Nhắc người duyệt', n: 17, last: '10:24', on: true },
+  { p: 'erp', g: 'Lịch và Task', when: 'Trước lịch 15 phút', conds: [], acts: say_(['Người tham gia']), then: 'Nhắc người tham gia', n: 9, last: '10:15', on: true },
+  { p: 'erp', g: 'Lịch và Task', when: 'Task quá hạn', conds: [], acts: say_(['Người làm', 'Leader']), then: 'Nhắc người làm, Leader', n: 4, last: '09:00', on: true },
+  { p: 'erp', g: 'Nhân sự', when: 'Thử việc còn 7 ngày', conds: [], acts: say_(['Nhân sự', 'Leader']), then: 'Báo Nhân sự, Leader', n: 1, last: '08:00', on: true },
+  { p: 'erp', g: 'Nhân sự', when: 'Mỗi sáng 08:00', conds: [], acts: say_(['CEO', 'Leader']), then: 'Gửi tóm tắt cho CEO, Leader', n: 1, last: '08:00', on: true },
 ]
 // Things that need the owner. On the Cloudflare demo they come from the real figures; the demo has no approval requests.
 const TODO = [...(LIVE ? liveTodo({ hot: HOT, hotPct: Number(HOTP.replace(',', '.')), limit: LIMIT, fmt, tr }) : [
@@ -277,17 +280,14 @@ function approve(id) {
 }
 
 /* ── Automations ───────────────────────────────────────────── */
-function renderRules(fresh) {
-  $('#rules').innerHTML = RULES.map((r, i) => r.p !== PROD ? '' : `<div class="rule ${r.on ? '' : 'off'} ${i === fresh ? 'fresh' : ''}"><span class="ic act">${icon('bolt', 'sm')}</span><div class="line"><b>${r.limit ? `%CPQC vượt ${LIMIT}%` : r.when}</b>${icon('arrow', 'sm')}<span>${r.then}</span>${r.limit ? `<select class="ctl" id="limitSel" style="height:28px;font-size:12.5px" aria-label="Ngưỡng">${[28, 30, 33].map(v => `<option ${v === LIMIT ? 'selected' : ''}>${v}%</option>`).join('')}</select>` : ''}</div><span class="runs">${fmt(r.key ? P[r.key] : r.n)} lần</span><button class="switch" role="switch" aria-checked="${r.on}" data-rule="${i}" aria-label="${r.when}"></button></div>`).join('')
-  $('#ruleOn').textContent = RULES.filter(r => r.on && r.p === PROD).length + ' luật'
+var AUTO = null
+function renderRules() {
+  (AUTO ??= mountAuto({ host: $('#v-auto'), root: ROOT, icon, rules: RULES, prod: () => PROD, runs: r => r.key ? P[r.key] : r.n ?? 0, people: () => PEOPLE.map(p => p.name),
+    limit: { get: () => LIMIT, set: v => { LIMIT = v; renderPeople(); renderBars() } },
+    onChange: (r, what) => { if (what !== 'switch') log('act', `${what === 'new' ? 'Thêm' : 'Sửa'} luật: <b>${r.when}</b> → ${r.then}.`, true, undefined, PROD) } })).draw()
 }
 /** Flows running in the product on screen: its rules that are on, plus the readers that have no switch. */
 const flows = () => RULES.filter(r => r.on && r.p === PROD).length + (PROD === 'crm' ? 5 : 3)
-const WHEN = { crm: ['Đơn về', 'Đơn giao thành công', 'Đơn bị hoàn', '%CPQC vượt ngưỡng', 'Nhân sự ngừng chạy 2 ngày', 'Token sắp hết hạn'], erp: ['Yêu cầu tới lượt', 'Có lịch mới', 'Task quá hạn', 'Thử việc sắp hết hạn', 'Có người mới vào Team'] }
-const THEN = { crm: ['Báo nhóm Team', 'Báo người chạy', 'Báo Leader', 'Báo CEO', 'Tạo vận đơn'], erp: ['Nhắc người duyệt', 'Nhắc người tham gia', 'Báo Leader', 'Báo Nhân sự', 'Báo CEO', 'Tạo việc cho người phụ trách'] }
-function renderBuilder() {
-  $('#bWhen').innerHTML = WHEN[PROD].map(x => `<option>${x}</option>`).join(''); $('#bThen').innerHTML = THEN[PROD].map(x => `<option>${x}</option>`).join('')
-}
 
 /* ── Guide ─────────────────────────────────────────────────── */
 const GUIDE = { crm: [
@@ -436,7 +436,7 @@ function setProduct(p, view = 'home') {
   $('#psNow').textContent = name; $('#psBtn').setAttribute('aria-label', `THN ${name}. Chuyển sản phẩm`)
   $$('#psMenu [data-prod]').forEach(a => { const cur = a.dataset.prod === p; a.classList.toggle('cur', cur); cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current') })
   if (!LIVE) { const li = $$('#stream li').find(l => !l.dataset.for || l.dataset.for === p); if (li) $('#liveTx').textContent = li.lastChild.textContent.replace(/\.$/, '') }
-  MORE.product(p); HOME.product(); renderRules(); renderBuilder(); renderGuide(); renderHowto(); renderChips(); renderTodo()
+  MORE.product(p); HOME.product(); renderRules(); renderGuide(); renderHowto(); renderChips(); renderTodo()
   if (view) go(view)
 }
 MORE.onNeed = p => setProduct(p, '')
@@ -457,7 +457,6 @@ ROOT.addEventListener('click', e => {
   const el = e.target.closest('[data-act],[data-ask],[data-view],[data-rule],[data-rqf],[data-team],.chan button')
   if (!el) return
   if (el.matches('.chan button')) return el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true')
-  if (el.dataset.rule) { const r = RULES[+el.dataset.rule]; r.on = !r.on; return renderRules() }
   if (el.dataset.rqf) { rqF = el.dataset.rqf; $$('#rqSeg button').forEach(b => b.setAttribute('aria-pressed', b === el)); return renderReqs() }
   if (el.dataset.team) { teamF = el.dataset.team; $$('#teamSeg button').forEach(b => b.setAttribute('aria-pressed', b === el)); return renderPeople() }
   if (el.dataset.view) return go(el.dataset.view)
@@ -508,7 +507,6 @@ window.addEventListener('thn:open', e => {
 })
 BACK.onclick = () => { BACK.hidden = true; go('home'); const f = HOME.from; if (f?.isConnected) { f.scrollIntoView({ block: 'center' }); f.focus({ preventScroll: true }) } }
 $('.nav').addEventListener('click', () => { BACK.hidden = true })
-ROOT.addEventListener('change', e => { if (e.target.id === 'limitSel') { LIMIT = parseInt(e.target.value); renderPeople(); renderBars(); renderRules() } })
 $('#askForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#askInput').value.trim(); if (v) { $('#askInput').value = ''; say(v) } })
 $('#cmdInput').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim()) { say(e.target.value.trim()); e.target.value = '' } })
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#cmdInput').focus() } })
@@ -517,7 +515,6 @@ $('#orb').onclick = openCopilot
 $('#syncBtn').onclick = sync
 $('#kiemBtn').addEventListener('click', e => { const b = e.currentTarget as HTMLElement; b.classList.add('busy'); setTimeout(() => b.classList.remove('busy'), 1200) })
 $('#fakeOrder').onclick = arrive
-$('#bAdd').onclick = () => { RULES.unshift({ p: PROD, when: $('#bWhen').value, then: $('#bThen').value, n: 0, on: true }); renderRules(0); log('act', `Thêm luật: <b>${$('#bWhen').value}</b> → ${$('#bThen').value}.`, true, undefined, PROD) }
 if ($('#teamSeg')) $('#teamSeg').innerHTML = `<button aria-pressed="true" data-team="all">Tất cả</button>` + TEAMS.map(t => `<button aria-pressed="false" data-team="${t.id}">${t.name}</button>`).join('')
 
 const TOURS = { crm: [['home', 'Tổng quan: chỉ những việc cần quyết', null], ['orders', 'Đơn về → lọc → gán người → báo đơn', arrive], ['cost', 'Chi phí tự đọc từ Facebook, Google', sync], ['auto', 'Thêm luật tự động bằng 2 lựa chọn', null], ['home', 'Copilot báo trước khi có chuyện', () => say('Tóm tắt hôm nay')]],

@@ -5,6 +5,7 @@ import { sleep } from './util'
 import { kiem } from './kiem'
 import { ask } from './ask'
 import { conn, keyLines } from './conn'
+import { orders } from './orders'
 
 export interface Env {
   DB: D1Database
@@ -109,6 +110,8 @@ export default {
     }
     if (url.pathname === '/api/conn') return json(await conn(req, env).catch(() => ({ ok: false, err: 'Chưa làm được, thử lại sau' })))
     if (url.pathname === '/api/ask') return ask(req, env)
+    // Quản lý đơn hàng: one Team's day with the customer, read from POS (orders.ts), behind the gate like the rest.
+    if (url.pathname === '/api/orders') return orders(req, env).catch(() => json({ error: 'Chưa đọc được POS, thử lại sau' }, 502))
     if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404)
     return env.ASSETS.fetch(req)
   },
