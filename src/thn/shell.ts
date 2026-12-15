@@ -284,6 +284,10 @@ var AUTO = null
 function renderRules() {
   (AUTO ??= mountAuto({ host: $('#v-auto'), root: ROOT, icon, rules: RULES, prod: () => PROD, runs: r => r.key ? P[r.key] : r.n ?? 0, people: () => PEOPLE.map(p => p.name),
     limit: { get: () => LIMIT, set: v => { LIMIT = v; renderPeople(); renderBars() } },
+    // Live page: Telegram is real (Worker /api/notify, cloud/src/notify.ts).
+    api: LIVE ? { get: () => fetch('/api/notify', { credentials: 'same-origin' }).then(r => r.json()),
+      post: b => fetch('/api/notify', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json()) } : undefined,
+    teams: () => LIVE ? LIVE.teams.map(t => ({ id: t.uuid, name: t.name })) : [],
     onChange: (r, what) => { if (what !== 'switch') log('act', `${what === 'new' ? 'Thêm' : 'Sửa'} luật: <b>${r.when}</b> → ${r.then}.`, true, undefined, PROD) } })).draw()
 }
 /** Flows running in the product on screen: its rules that are on, plus the readers that have no switch. */

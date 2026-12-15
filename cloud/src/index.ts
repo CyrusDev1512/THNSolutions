@@ -6,6 +6,7 @@ import { kiem } from './kiem'
 import { ask } from './ask'
 import { conn, keyLines } from './conn'
 import { orders } from './orders'
+import { notifyApi, notifyTick } from './notify'
 
 export interface Env {
   DB: D1Database
@@ -112,10 +113,12 @@ export default {
     if (url.pathname === '/api/ask') return ask(req, env)
     // Quản lý đơn hàng: one Team's day with the customer, read from POS (orders.ts), behind the gate like the rest.
     if (url.pathname === '/api/orders') return orders(req, env).catch(() => json({ error: 'Chưa đọc được POS, thử lại sau' }, 502))
+    // Tự động → Telegram (notify.ts): the bot token is sealed in D1 and never sent back to the page.
+    if (url.pathname === '/api/notify') return json(await notifyApi(req, env).catch(() => ({ ok: false, err: 'Chưa làm được, thử lại sau' })))
     if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404)
     return env.ASSETS.fetch(req)
   },
   async scheduled(ev: ScheduledEvent, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(ev.cron === CRON.ads ? adsTick(env) : ev.cron === CRON.publish ? publishTick(env) : posTick(env, ev.cron === CRON.pos2 ? 1 : ev.cron === CRON.pos3 ? 2 : 0))
+    ctx.waitUntil(ev.cron === CRON.ads ? adsTick(env) : ev.cron === CRON.publish ? publishTick(env).finally(() => notifyTick(env).catch(() => {})) : posTick(env, ev.cron === CRON.pos2 ? 1 : ev.cron === CRON.pos3 ? 2 : 0))
   },
 }
