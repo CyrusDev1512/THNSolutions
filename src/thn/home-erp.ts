@@ -13,7 +13,7 @@ export function erpHome(c) {
   const reqTable = () => [['Yêu cầu', 'Đang ở bước']].concat(open().map(r => [`${r.id} · ${r.title}`, E.flat(r)[r.step]]))
   const calTable = () => [['Lịch hôm nay', 'Giờ']].concat(E.agenda.map(a => [a.title, a.t]))
   return {
-    chips: ['Tóm tắt hôm nay', 'Việc cần tôi', 'Lịch hôm nay', 'Đã tự làm gì?'],
+    chips: ['Tóm tắt hôm nay', 'Việc cần xử lý', 'Lịch hôm nay', 'Tự động hôm nay'],
     IN: [
       ['people', 'Nhân sự', () => `${COUNT.people} người`, 'Nhân sự có gì cần xem?'],
       ['req', 'Yêu cầu', () => `${open().length} đang chạy`, 'Yêu cầu đang ở bước nào?'],
@@ -27,13 +27,13 @@ export function erpHome(c) {
     ],
     OWN: {
       people: () => ({ html: `<ul><li><b>${COUNT.people}</b> người · ${COUNT.teams} Team</li>`+'<li><b>1</b> thử việc chờ duyệt</li></ul>', acts: [['Mở Nhân sự', 'more:people']] }),
-      req: () => ({ html: `<b>${wait().length}</b> chờ anh · <b>${open().length - wait().length}</b> chờ người khác`, table: reqTable(), acts: [['Mở Yêu cầu', 'goto:approve']] }),
+      req: () => ({ html: `<b>${wait().length}</b> chờ duyệt · <b>${open().length - wait().length}</b> chờ người khác`, table: reqTable(), acts: [['Mở Yêu cầu', 'goto:approve']] }),
       cal: () => ({ html: `Hôm nay <b>${E.agenda.length} lịch</b>`, table: calTable(), acts: [['Mở Lịch', 'more:calendar']] }),
       task: () => ({ html: '<ul><li><b>18</b> task đang mở</li><li><b>3</b> chờ duyệt</li></ul>', acts: [['Mở Task', 'more:task']] }),
       nudge: () => ({ html: `<b>${fmt(runs(/Yêu cầu tới lượt/))} lần</b> nhắc duyệt hôm nay`, table: reqTable(), acts: [['Mở Yêu cầu', 'goto:approve']] }),
       meet: () => ({ html: `<b>${fmt(runs(/Trước lịch/))} lần</b> nhắc trước lịch 15 phút`, table: calTable(), acts: [['Mở Lịch', 'more:calendar']] }),
       brief: () => ({ html: 'Gửi lúc <b>08:00</b> · CEO, 3 Leader', acts: [['Xem tóm tắt', 'ask:Tóm tắt hôm nay']] }),
-      done: () => ({ html: `<b>${fmt(c.done())} việc</b> tự làm hôm nay`, table: [['Luồng đang bật', 'Lần chạy']].concat(c.RULES.filter(r => r.on && r.p === 'erp').map(r => [`${r.when} → ${r.then}`, fmt(r.n)])), acts: [['Mở Tự động', 'goto:auto']] }),
+      done: () => ({ html: `<b>${fmt(c.done())} lần</b> chạy hôm nay`, table: [['Luật đang bật', 'Lần chạy']].concat(c.RULES.filter(r => r.on && r.p === 'erp').map(r => [`${r.when} → ${r.then}`, fmt(r.n)])), acts: [['Mở Tự động', 'goto:auto']] }),
     },
   }
 }

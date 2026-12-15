@@ -36,10 +36,10 @@ export function cubeSvg(size = 34) {
 
 export const CUBE_CSS = `
 .cube3d { overflow: visible; display: block; }
-.cube3d .cube-body, .cube3d .cube-bit { transform-box: view-box; animation: cube-float 3.4s ease-in-out infinite alternate; }
-.cube3d .cube-bit.a { animation: cube-bit 2.6s ease-in-out infinite alternate; }
-.cube3d .cube-bit.b { animation: cube-bit 3.1s ease-in-out -1.2s infinite alternate; }
-.cube3d .cube-shadow { transform-box: fill-box; transform-origin: center; animation: cube-shadow 3.4s ease-in-out infinite alternate; }
+.cube3d .cube-body, .cube3d .cube-bit { transform-box: view-box; animation: none; }
+.cube3d .cube-bit.a { animation: none; }
+.cube3d .cube-bit.b { animation: none; }
+.cube3d .cube-shadow { transform-box: fill-box; transform-origin: center; animation: none; }
 @keyframes cube-float { from { transform: translateY(1.5px); } to { transform: translateY(-2.5px); } }
 @keyframes cube-bit { from { transform: translate(0, 0); } to { transform: translate(1.6px, -4px); } }
 @keyframes cube-shadow { from { transform: scale(1); opacity: 1; } to { transform: scale(.82); opacity: .6; } }

@@ -66,7 +66,7 @@ export function mountMoreLive({ R, $, $$, say, icon, fmt, pct, ini, fold, APPS, 
       const why = !r.s ? `<b>${esc(r.name)}</b> · chi phí <b>${fmt(r.c)}</b> đ · chưa có đơn`
         : hot.length ? `<b>${esc(r.name)}</b> · vượt ngưỡng <b>${hot.length}/${sold.length} ngày</b> · cao nhất ${dm(top[0])}: ${pct(top[1])}%`
         : `<b>${esc(r.name)}</b> · trong ngưỡng ${sold.length} ngày`
-      return `<button class="r-row r-line ${sum ? 'sum' : ''} ${isOver ? 'over' : ''}" ${sum ? 'tabindex="-1" style="cursor:default"' : `data-lv="rep:${id}" aria-expanded="${repOpen === id}"`}><span class="nm"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span class="track" data-p="${w}"><i ${repDrawn ? `style="width:${w}%"` : ''}></i><u ${repDrawn ? `style="left:${w}%"` : ''}></u></span><span class="p num">${isFinite(p) ? pct(p) + '%' : '—'}</span><span class="v num">${fmt(r.s)}</span><span class="v num">${fmt(r.c)}</span><span class="v num">${fmt(r.n)}</span></button>`
+      return `<button class="r-row r-line ${sum ? 'sum' : ''} ${isOver ? 'over' : ''}" ${sum ? 'tabindex="-1" style="cursor:default"' : `data-lv="rep:${id}" data-rec="${esc(r.name)}" aria-expanded="${repOpen === id}"`}><span class="nm"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span class="track" data-p="${w}"><i ${repDrawn ? `style="width:${w}%"` : ''}></i><u ${repDrawn ? `style="left:${w}%"` : ''}></u></span><span class="p num">${isFinite(p) ? pct(p) + '%' : '—'}</span><span class="v num">${fmt(r.s)}</span><span class="v num">${fmt(r.c)}</span><span class="v num">${fmt(r.n)}</span></button>`
         + (sum ? '' : `<div class="r-days ${repOpen === id ? 'on' : ''}"><p>${why}</p><div class="bars">${cells.map(([d, v]) => `<div><div class="col">${v == null ? '' : `<i class="${v >= LIMIT ? 'over' : ''}" style="height:${pos(v)}%"></i>`}</div><b class="num">${v == null ? '—' : isFinite(v) ? Math.round(v) + '%' : '∞'}</b>${dm(d)}</div>`).join('')}</div></div>`) }
     $('#p-report').innerHTML = say(!rows.length ? [['—', 'Chưa có số']] : [[S ? pct(C / S * 100) + '%' : '—', '%CPQC', S && C / S * 100 >= LIMIT ? 'bad' : ''], [S ? tr(S) : '—', 'Doanh số'], [tr(C), 'Chi phí QC'], [fmt(O), 'Đơn'], S ? [over.length, `Vượt ngưỡng ${LIMIT}%`, over.length ? 'bad' : ''] : null],
         worst ? `<button class="btn pri" data-lv="rep:${worst.p.uuid}">Vì sao ${esc(last(worst.p.name))} cao?</button>` : '')
@@ -81,7 +81,7 @@ export function mountMoreLive({ R, $, $$, say, icon, fmt, pct, ini, fold, APPS, 
     const off = acc.filter(a => a.off), run = acc.filter(a => !a.off && a.today > 0).sort((a, b) => b.today - a.today), idle = acc.filter(a => !a.off && !a.today && a.month > 0).sort((a, b) => b.month - a.month), none = acc.filter(a => !a.off && !a.today && !a.month)
     const sumT = acc.reduce((a, x) => a + x.today, 0), sumM = acc.reduce((a, x) => a + x.month, 0), fb = logOf('facebook', true)
     const row = a => { const top = Math.max(...a.bars, 1)
-      return `<div class="ad-row ad-line"><span class="ad-acc"><span class="ad-pf mono">${a.pf}</span><span><b>${esc(a.name || a.account_id)}</b><small class="mono">${esc(a.account_id)}</small></span></span>
+      return `<div class="ad-row ad-line" data-rec="${esc(a.account_id)}"><span class="ad-acc"><span class="ad-pf mono">${a.pf}</span><span><b>${esc(a.name || a.account_id)}</b><small class="mono">${esc(a.account_id)}</small></span></span>
         <span class="ad-who">${holder(a)}</span>
         <span class="ad-hours" role="img" aria-label="Chi phí ${DAYS} ngày gần nhất">${a.bars.map((v, i) => `<i class="${i === DAYS - 1 ? 'now' : ''}" style="height:${Math.max(6, v / top * 100)}%" title="${dm(days[i])}: ${fmt(v)} đ"></i>`).join('')}</span>
         <span class="v num">${fmt(a.today)}</span><span class="v m num">${fmt(a.month)}</span><span class="ad-act"></span></div>`
@@ -128,7 +128,7 @@ export function mountMoreLive({ R, $, $$, say, icon, fmt, pct, ini, fold, APPS, 
     const list = all.filter(o => kind(o) === ordF).slice(0, 30)
     if (!list.some(o => o[0] === ordPick)) ordPick = list[0]?.[0] ?? ''
     const o = all.find(x => x[0] === ordPick), who = o && person(o[2])?.name
-    const item = x => `<button class="o-item" aria-pressed="${x[0] === ordPick}" data-lv="ord:${esc(x[0])}"><time class="mono">${hm(x[4])}</time><span><b>#${esc(x[0])}</b><small>${esc(person(x[2])?.name ?? (x[3] ? `Mã ${x[3]} chưa ai giữ` : x[8] ? 'Campaign chưa thuộc về ai' : 'Không có mã Ads'))}</small></span><span class="amt num">${x[7] ? fmt(x[7]) : '—'}<span class="tag ${KINDS[kind(x)][1]}">${KINDS[kind(x)][0]}</span></span></button>`
+    const item = x => `<button class="o-item" aria-pressed="${x[0] === ordPick}" data-lv="ord:${esc(x[0])}" data-rec="${esc(x[0])}"><time class="mono">${hm(x[4])}</time><span><b>#${esc(x[0])}</b><small>${esc(person(x[2])?.name ?? (x[3] ? `Mã ${x[3]} chưa ai giữ` : x[8] ? 'Campaign chưa thuộc về ai' : 'Không có mã Ads'))}</small></span><span class="amt num">${x[7] ? fmt(x[7]) : '—'}<span class="tag ${KINDS[kind(x)][1]}">${KINDS[kind(x)][0]}</span></span></button>`
     const view = !o ? `<div class="o-view"><p class="o-empty">Hôm nay chưa có đơn nào ở mục này.</p></div>` : `<div class="o-view"><span class="id mono">#${esc(o[0])} · hôm nay ${hm(o[4])}</span><h3>${o[7] ? fmt(o[7]) + ' đ' : 'Chưa có giá'}</h3><p class="line">Team ${esc(team(o[1])?.name ?? '')} · trạng thái trên POS: mã ${esc(o[5])}</p>
         <div class="o-facts"><div><small>Giá trị đơn</small><b class="num">${o[7] ? fmt(o[7]) + ' đ' : '—'}</b></div><div><small>Người chạy</small><b>${esc(who ?? 'Chưa nhận diện')}</b></div><div><small>Mã Ads trên đơn</small><b class="mono">${esc(o[3] || '—')}</b></div></div>
         <div class="road"><h4>Đường đi của đơn</h4><ol>
@@ -183,6 +183,15 @@ export function mountMoreLive({ R, $, $$, say, icon, fmt, pct, ini, fold, APPS, 
   return {
     /** A screen came to the front: the ruler of Báo cáo chi phí slides in once, then stays drawn. */
     shown(id) { if (id === 'report') requestAnimationFrame(() => requestAnimationFrame(() => { drawRuler(); repDrawn = true })) },
+    /** A Copilot citation points here: stand on its Team, filter (orders kind, idle accounts) and open its person. */
+    focus(id, s = {}) {
+      if (s.team && team(s.team)) T = s.team
+      if (s.kind && KINDS[s.kind]) ordF = s.kind
+      if (s.idle) adIdle = true
+      repOpen = s.open ?? ''
+      render()
+      if (id === 'report') requestAnimationFrame(() => requestAnimationFrame(drawRuler))
+    },
     /** /api/live was read again: redraw with the new figures. */
     refresh() { render(); if ($('#card').classList.contains('on') && person(picked)) card(picked) },
   }
