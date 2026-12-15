@@ -345,6 +345,28 @@ tr.total td { background: var(--paper); color: var(--ink); font-weight: 600; }
 .none .logos i { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: #fff; font: 700 17px var(--font); font-style: normal; }
 .none b { font-size: 17px; color: var(--ink); }
 </style>
+<style>
+/* Phone layout (15/12, same rules as the THN shell's mobile.css): one column, controls in rows that scroll sideways. */
+@media (max-width: 760px) {
+  .app { height: 100dvh; }
+  main, .main { padding: 16px 16px 32px; }
+  .body { grid-template-columns: minmax(0, 1fr) !important; }
+  .body > .copilot { display: none; }
+  .top { gap: 8px; padding: 0 10px; }
+  .head { flex-wrap: wrap; align-items: flex-start; }
+  .head .side { width: 100%; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 2px; width: calc(100% + 32px); }
+  .head .side > * { flex: none; }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .step:nth-child(2n) { border-right: 0; }
+  .step:nth-child(n + 3) { border-top: 1px solid var(--rule); }
+  .panel { overflow-x: auto; }
+  .panel-h { flex-wrap: wrap; }
+  .wf { padding: 14px 10px 6px; }
+  .wf-plot { gap: 0 4px; height: 200px; }
+  .wf-plot b, .wf-plot span, .wf-plot small { font-size: 11.5px; }
+  .drawer { top: 0; width: 100vw; }
+}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
