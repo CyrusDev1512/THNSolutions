@@ -11,6 +11,7 @@ import { mountErpMore } from './more-erp'
 import { mkMount, mkLine } from './market'
 import { mountConn } from './conn'
 import { rn, rnDeep, LIVE_TEAMS, COUNT } from './names'
+import { mountAgent } from './agent'
 
 export const HOST = Object.assign(document.createElement('div'), { className: 'bp-host' })
 const R = HOST.attachShadow({ mode: 'open' })
@@ -26,6 +27,8 @@ const fold = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').repla
 const ini = n => { const w = n.trim().split(/\s+/); return w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0][0] }
 // The line at the top of a screen: figures, each with a short label ([value, label, tone]); buttons at the right.
 const say = (items, acts = '') => `<div class="say">${items.filter(Boolean).map(([v, l, tone = '']) => `<div class="k ${tone}"><b class="num">${v}</b><span>${l}</span></div>`).join('')}<div class="acts">${acts}</div></div>`
+// Agent canh chi phí: mockup only (VITE_AGENT) until it is approved.
+const AGENT = import.meta.env?.VITE_AGENT ? mountAgent({ R, say }) : null
 
 /* ── Screens of "Mở rộng": [id, name, live line, drawn in this mockup?]; each group belongs to one product (ERP or CRM) ── */
 const APPS = [
@@ -46,6 +49,7 @@ const APPS = [
     ['ads', 'Quảng cáo', '48 tài khoản, 2 tài khoản cần xem', 1],
     ['orders', 'Quản lý đơn hàng', '171 đơn tháng này, 5 cần kiểm tra', 1],
     ['connect', 'Cấu hình kết nối', '7 nguồn mỗi Team, 1 nguồn đang tắc', 1],
+    ...(AGENT ? [['agent', 'Agent canh chi phí', AGENT.line, 1]] : []),
     ['recon', 'Đối soát sàn', mkLine(), location.protocol === 'file:' ? 0 : 1],
   ], 'crm'],
 ]
@@ -62,7 +66,9 @@ function product(p) {
 
 function renderLauncher() {
   let k = 0
-  $('#lGroups').innerHTML = APPS.filter(g => g[3] === prod).map(([h, sub, items]) => `<div class="l-group"><h3>${h}<small>${sub}</small></h3><div class="cells">${items.map(([id, name, line, on]) =>
+  // Menu mockup (VITE_NAV2): screens that moved up to the top bar leave the launcher.
+  const UP = import.meta.env?.VITE_NAV2 ? ['people', 'attend', 'task', 'requests', 'orders', 'ads', 'connect'] : []
+  $('#lGroups').innerHTML = APPS.filter(g => g[3] === prod).map(([h, sub, all]) => [h, sub, all.filter(x => !UP.includes(x[0]))]).map(([h, sub, items]) => `<div class="l-group"><h3>${h}<small>${sub}</small></h3><div class="cells">${items.map(([id, name, line, on]) =>
     `<button class="cell ${open.includes(id) ? 'open' : ''}" style="--k:${k++}" data-open="${id}" data-name="${fold(name)}" ${on ? '' : 'aria-disabled="true" tabindex="-1"'}><b>${name}</b><span><i></i>${line}</span>${icon('arrow')}</button>`).join('')}${'<div class="cell fill" aria-hidden="true" data-name=""></div>'.repeat((4 - items.length % 4) % 4)}</div></div>`).join('')
 }
 function launcher(on) {
@@ -525,5 +531,9 @@ export const MORE = {
   refresh() { LV?.refresh(); CONN?.refresh() },
   get launching() { return BP.classList.contains('launching') },
   get tabs() { return open.length },
+  /** The shadow root the screens are drawn in (the shell marks records there). */
+  root: R,
+  /** Puts a screen where a Copilot citation points: its Team, filter or open row (more-live.ts reads scope). */
+  focus(id, scope) { LV?.focus(id, scope) },
   set onLauncher(f) { onLauncher = f },
 }
