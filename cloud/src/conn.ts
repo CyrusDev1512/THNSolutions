@@ -10,7 +10,6 @@ import { newCtx } from './util'
 const ok = (v: object = {}) => ({ ok: true, ...v })
 const no = (err: string) => ({ ok: false, err })
 const PLATFORMS = new Set(['facebook', 'google', 'pos', 'webcake', 'ladipage'])
-const rnd = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => String(b % 10)).join('')
 const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
 const vnDate = (iso: string) => iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4)
 
@@ -46,7 +45,8 @@ async function nextName(env: Env, team: string, platform: string, word: string) 
   return `${word} ${i}`
 }
 
-/** The real thing behind a ref the page sends: an account (by its invented id) or a page (by its invented host). */
+/** The thing behind a ref the page sends: an account by its id, or a page by its link (page.key, else the link without
+ *  https://). Refs from before ids went out real (the invented id or host of the alias table) still work. */
 async function refOf(env: Env, team: string, platform: string, ref: string) {
   if (platform === 'facebook' || platform === 'google') {
     const r = await env.DB.prepare("SELECT id FROM alias WHERE kind = 'account' AND code = ?").bind(ref).first<{ id: string }>()
@@ -54,7 +54,9 @@ async function refOf(env: Env, team: string, platform: string, ref: string) {
     return p === platform ? await env.DB.prepare('SELECT account_id id, team_id, person_id FROM account WHERE platform = ? AND account_id = ? AND team_id = ?').bind(platform, id, team).first<{ id: string; team_id: string; person_id: string | null }>() : null
   }
   const r = await env.DB.prepare("SELECT id FROM alias WHERE kind = 'page' AND code = ?").bind(ref).first<{ id: string }>()
-  return r ? await env.DB.prepare('SELECT page_id id, team_id, person_id, location FROM page WHERE page_id = ? AND team_id = ? AND platform = ?').bind(r.id, team, platform).first<{ id: string; team_id: string; person_id: string | null; location: string }>() : null
+  return await env.DB.prepare(`SELECT page_id id, team_id, person_id, location FROM page WHERE team_id = ? AND platform = ? AND (page_id = ? OR key = ?
+      OR location IN ('https://' || ?, 'http://' || ?)) ORDER BY page_id = ? DESC, enabled DESC LIMIT 1`)
+    .bind(team, platform, r?.id ?? '', ref, ref, ref, r?.id ?? '').first<{ id: string; team_id: string; person_id: string | null; location: string }>()
 }
 
 async function personOk(env: Env, team: string, person: unknown) {
@@ -86,7 +88,7 @@ export async function conn(req: Request, env: Env): Promise<object> {
           const sees = (await db.prepare("SELECT COUNT(*) n FROM account WHERE platform = 'google' AND team_id = ? AND COALESCE(off, 0) = 0").bind(team).first<{ n: number }>())?.n ?? 0
           return ok({ key: [team, 'google', 'MCC', mcc, sees, null, 1] })
         }
-        let sees: number | null = null, exp: string | null = null, shops: { id: string }[] = []
+        let sees: number | null = null, exp: string | null = null, shops: { id: string; name: string }[] = []
         if (platform === 'facebook') {
           const me = await graph(value, 'me?fields=id')
           if (me.status !== 200) return no('Token không dùng được')
@@ -97,12 +99,12 @@ export async function conn(req: Request, env: Env): Promise<object> {
         if (platform === 'pos') {
           const r = await fetch(`https://pos.pages.fm/api/v1/shops?api_key=${encodeURIComponent(value)}`)
           const j: any = await r.json().catch(() => ({}))
-          shops = (j.shops ?? j.data ?? []).map((s: any) => ({ id: String(s.id) })).filter((s: { id: string }) => s.id)
+          shops = (j.shops ?? j.data ?? []).map((s: any) => ({ id: String(s.id), name: String(s.name ?? '').trim().slice(0, 80) })).filter((s: { id: string }) => s.id)
           if (!r.ok || !shops.length) return no('Khóa POS không dùng được')
           sees = shops.length
           const stmts = shops.flatMap(s => [
             db.prepare('INSERT OR IGNORE INTO pos_shop VALUES (?, ?, ?, ?)').bind(team, s.id, t.currency || 'VND', today()),
-            db.prepare(`INSERT OR IGNORE INTO alias VALUES ('shop', ?, 'Shop ' || (SELECT COUNT(*) + 1 FROM alias WHERE kind = 'shop'), '', '')`).bind(s.id),
+            ...(s.name ? [db.prepare("INSERT OR REPLACE INTO state VALUES ('posname:' || ?, ?)").bind(s.id, s.name)] : []),
           ])
           await db.batch(stmts)
         }
@@ -130,17 +132,10 @@ export async function conn(req: Request, env: Env): Promise<object> {
           if (!id) return no(platform === 'facebook' ? 'ID dạng act_123…' : 'ID dạng 123-456-7890')
           const had = await db.prepare('SELECT team_id, COALESCE(off, 0) off FROM account WHERE platform = ? AND account_id = ?').bind(platform, id).first<{ team_id: string; off: number }>()
           if (had && !had.off) return no(had.team_id === team ? 'Tài khoản đã có' : 'Tài khoản đang thuộc Team khác')
-          const tag = platform === 'facebook' ? 'FB' : 'GG'
-          const n = ((await db.prepare("SELECT COUNT(*) n FROM alias WHERE kind = 'account' AND name LIKE ?").bind(`${t.code}-${tag}-%`).first<{ n: number }>())?.n ?? 0) + 1
-          const d = rnd(10), code = platform === 'facebook' ? `act_10200${d.slice(0, 8)}` : `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`
-          const name = `${t.code}-${tag}-${String(n).padStart(2, '0')}`
-          await db.batch([
-            had ? db.prepare('UPDATE account SET team_id = ?, person_id = ?, off = 0 WHERE platform = ? AND account_id = ?').bind(team, person, platform, id)
-              : db.prepare("INSERT INTO account (platform, account_id, team_id, person_id, name, currency, login, off) VALUES (?, ?, ?, ?, '', 'USD', NULL, 0)").bind(platform, id, team, person),
-            db.prepare("INSERT OR IGNORE INTO alias VALUES ('account', ?, ?, ?, '')").bind(`${platform}:${id}`, name, code),
-          ])
-          const a = await db.prepare("SELECT name, code FROM alias WHERE kind = 'account' AND id = ?").bind(`${platform}:${id}`).first<{ name: string; code: string }>()
-          return ok({ item: { ref: a!.code, name: a!.name } })
+          await (had ? db.prepare('UPDATE account SET team_id = ?, person_id = ?, off = 0 WHERE platform = ? AND account_id = ?').bind(team, person, platform, id)
+            : db.prepare("INSERT INTO account (platform, account_id, team_id, person_id, name, currency, login, off) VALUES (?, ?, ?, ?, '', 'USD', NULL, 0)").bind(platform, id, team, person)).run()
+          const a = await db.prepare('SELECT name FROM account WHERE platform = ? AND account_id = ?').bind(platform, id).first<{ name: string }>()
+          return ok({ item: { ref: id, name: a?.name || id } })
         }
         if (platform === 'pos') return no('Shop POS thêm bằng khóa')
         const link = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw, key = pageKey(link)
@@ -148,15 +143,9 @@ export async function conn(req: Request, env: Env): Promise<object> {
         const had = await db.prepare('SELECT page_id, team_id, person_id, enabled FROM page WHERE key = ? AND platform = ?').bind(key, platform).first<{ page_id: string; team_id: string; enabled: number }>()
         if (had?.enabled) return no(had.team_id === team ? 'Page đã có' : 'Page đang thuộc Team khác')
         const id = had?.page_id ?? 'thn-' + crypto.randomUUID()
-        const tag = platform === 'ladipage' ? 'LP' : 'WC'
-        const k = ((await db.prepare("SELECT COUNT(*) n FROM alias WHERE kind = 'page' AND name LIKE ?").bind(`${t.code}-${tag}-%`).first<{ n: number }>())?.n ?? 0) + 1
-        await db.batch([
-          had ? db.prepare('UPDATE page SET team_id = ?, person_id = ?, enabled = 1 WHERE page_id = ?').bind(team, person, id)
-            : db.prepare('INSERT INTO page VALUES (?, ?, ?, ?, ?, ?, 1, NULL, ?)').bind(id, team, person, platform, key.split('/')[0], link, key),
-          db.prepare("INSERT OR IGNORE INTO alias VALUES ('page', ?, ?, ?, ?)").bind(id, `${t.code}-${tag}-${String(k).padStart(3, '0')}`, `${t.code.toLowerCase()}-${tag.toLowerCase()}${String(k).padStart(3, '0')}.thn-shop.vn`, platform),
-        ])
-        const a = await db.prepare("SELECT name, code FROM alias WHERE kind = 'page' AND id = ?").bind(id).first<{ name: string; code: string }>()
-        return ok({ item: { ref: a!.code, name: a!.name } })
+        await (had ? db.prepare('UPDATE page SET team_id = ?, person_id = ?, enabled = 1 WHERE page_id = ?').bind(team, person, id)
+          : db.prepare('INSERT INTO page VALUES (?, ?, ?, ?, ?, ?, 1, NULL, ?)').bind(id, team, person, platform, key.split('/')[0], link, key)).run()
+        return ok({ item: { ref: key, name: key.split('/')[0] } })
       }
       case 'item.give':
       case 'item.del': {
