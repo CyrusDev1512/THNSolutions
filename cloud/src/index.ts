@@ -88,7 +88,18 @@ export default {
     if (stop) return stop
     if (url.pathname === '/kiem.cmd') {
       // The ĐỐI CHIẾU NGUỒN button on Chi phí: a launcher the browser downloads; opening it runs kiem.ps1 in PowerShell.
-      const cmd = ['@echo off', 'title THN kiem', `powershell -NoProfile -NoExit -ExecutionPolicy Bypass -Command "irm ${url.origin}/kiem.ps1 -UserAgent THN | iex"`, ''].join('\r\n')
+      // Works on machines where irm fails: TLS 1.2 turned on first (older .NET offers only 1.0), WebClient instead of irm
+      // (no Internet Explorer engine needed), the system proxy, and a plain message plus a paused window on any failure.
+      const ps = [
+        "[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072",
+        "try { $w = New-Object Net.WebClient; $w.Encoding = [Text.Encoding]::UTF8; $w.Headers.Add('User-Agent', 'THN')",
+        "$w.Proxy = [Net.WebRequest]::GetSystemWebProxy(); $w.Proxy.Credentials = [Net.CredentialCache]::DefaultCredentials",
+        `$s = $w.DownloadString('${url.origin}/kiem.ps1') } catch { Write-Host ('Khong tai duoc kiem.ps1: ' + $_.Exception.Message) -ForegroundColor Red; return }`,
+        "if ($s -notmatch '^\\s*# THN') { Write-Host 'Khong tai duoc kiem.ps1: may chu tra ve trang khac (mang, proxy hoac tuong lua chan).' -ForegroundColor Red; return }",
+        "try { Invoke-Expression $s } catch { Write-Host ('Loi khi chay: ' + $_.Exception.Message) -ForegroundColor Red }",
+      ].join('; ')
+      const cmd = ['@echo off', 'title THN kiem', `powershell -NoProfile -NoExit -ExecutionPolicy Bypass -Command "${ps}"`,
+        'if errorlevel 9009 (echo Khong tim thay PowerShell tren may nay. & pause)', ''].join('\r\n')
       return new Response(cmd, { headers: { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="kiem.cmd"', 'cache-control': 'no-store' } })
     }
     if (url.pathname === '/api/live') {

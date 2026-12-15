@@ -9,7 +9,7 @@ import { fbRows } from './facebook'
 import { accessToken, credOf, gaRows } from './google'
 import { keysOf } from './keys'
 import type { Env } from './index'
-import { ordersStmt, posPage } from './pos'
+import { ordersStmt, posPage, posShopName } from './pos'
 import { posWalk, type Win } from './poswalk'
 import { all, load, logStmt, newCtx, setState, write, ymd } from './util'
 
@@ -82,7 +82,9 @@ export async function posTick(env: Env, lane = 0, size = Number(env.POS_PAGE) ||
   const cursorOf = (id: string) => Number(S.get('pos:' + id)) || now - 3600
   const winOf = (id: string): Win => JSON.parse(S.get('posw:' + id) ?? '{}')
   const list = shops.filter(x => keys.some(k => k.shop_id === x.shop_id)).sort((a, b) => cursorOf(a.shop_id) - cursorOf(b.shop_id))
-  const from = lane === 1 ? 1 : 0
+  // Lane 0 takes the shop furthest behind; lane 1 goes round the others, one more each minute, so one shop with a
+  // long backlog does not leave the rest unread (it used to take the second furthest behind, always the same one).
+  const from = lane === 1 ? 1 + Math.floor(Date.now() / 60000) % Math.max(1, list.length - 1) : 0
   const s = [...list.slice(from), ...list.slice(0, from)].find(x => winOf(x.shop_id).end !== undefined || now - cursorOf(x.shop_id) >= (lane === 2 ? HELP_AFTER : 45))
   if (!s) return { lane: 'pos', idle: true, behind: list.length ? now - cursorOf(list[0].shop_id) : 0, used: c.used }
   const start = cursorOf(s.shop_id), w = winOf(s.shop_id), key = keys.find(k => k.shop_id === s.shop_id)!.api_key
@@ -90,6 +92,8 @@ export async function posTick(env: Env, lane = 0, size = Number(env.POS_PAGE) ||
   const stmts: D1PreparedStatement[] = []
   if (r.orders.length) stmts.push(ordersStmt(c, s, r.orders))
   if (r.error) stmts.push(logStmt(c, 'pos', s.shop_id, 0, false, r.error))
+  // The shop's own name for Cấu hình kết nối, asked of POS once (an empty answer is asked again on a later run).
+  if (!S.has('posname:' + s.shop_id)) { const n = await posShopName(c, s.shop_id, key); if (n) stmts.push(setState(c, 'posname:' + s.shop_id, n)) }
   // The place and the window are saved together (the window only means something from that place), and only when
   // one of them really moved: every saved row counts against the day's writes.
   const next = r.next
@@ -106,10 +110,11 @@ const CELLS = `SELECT ?1, json_group_array(json_array(p, d, n, v, c)) FROM (
     UNION ALL
     SELECT COALESCE(person_id, 'unk:' || team_id), date, COUNT(*), SUM(value_vnd) * 0.9, 0.0 FROM pos_order WHERE date >= ?2 AND date < ?3 AND counted = 1 GROUP BY 1, 2
   ) GROUP BY p, d)` // ADR-0075: every revenue total shows 90% of the stored value
-// Nothing real is named in /api/live: Teams, people, ad accounts and shops go out under the invented names of the
-// `alias` table (make_alias.py). What has no alias yet gets a plain placeholder, never its real name.
-const ACC_ID = (key: string, id: string) => `COALESCE((SELECT code FROM alias WHERE kind = 'account' AND id = ${key}), 'new-' || substr(${id}, -4))`
-const ACC = `SELECT ?1, json_group_array(json_array(platform || ':' || ${ACC_ID("platform || ':' || account_id", 'account_id')}, d, c)) FROM (
+// In /api/live only Teams and people go out under the invented names of the `alias` table (make_alias.py); ad accounts
+// (name and id), POS shops (name from POS, kept in state 'posname:<shop>') and Webcake/LadiPage pages (name and link)
+// go out as they are.
+const SHOP = (x: string) => `COALESCE((SELECT value FROM state WHERE key = 'posname:' || ${x}), 'Shop ' || ${x})`
+const ACC = `SELECT ?1, json_group_array(json_array(platform || ':' || account_id, d, c)) FROM (
   SELECT platform, account_id, date d, CAST(ROUND(SUM(spend_vnd)) AS INTEGER) c FROM cost_day WHERE date >= ?2 AND date < ?3 GROUP BY 1, 2, 3)`
 // Of what a source answered, only the part that names nothing: "23/26 accounts", the error's kind, or its first two words.
 const NOTE = `CASE WHEN note LIKE '%NOT_ENABLED%' THEN 'CUSTOMER_NOT_ENABLED' WHEN note LIKE '%/% accounts' THEN note
@@ -141,8 +146,8 @@ export async function publishTick(env: Env, full = false) {
   stmts.push(put(CELLS, 'live:days_new', cut, END), put(ACC, 'live:acc_new', cut, END),
     put(`SELECT 'live:teams', json_group_array(json_object('uuid', id, 'code', code, 'name', name, 'currency', cur, 'market', code)) FROM (
       SELECT t.id, COALESCE(a.code, 'NEW') code, COALESCE(a.name, 'Team mới') name, COALESCE(a.extra, 'VND') cur FROM team t LEFT JOIN alias a ON a.kind = 'team' AND a.id = t.id ORDER BY 3)`),
-    put(`SELECT 'live:accounts', json_group_array(json_object('platform', platform, 'account_id', ${ACC_ID("platform || ':' || account_id", 'account_id')},
-      'name', COALESCE((SELECT name FROM alias WHERE kind = 'account' AND id = platform || ':' || account_id), 'Tài khoản mới'), 'team_uuid', team_id, 'employee_uuid', person_id, 'currency', 'VND')) FROM account WHERE COALESCE(off, 0) = 0`),
+    put(`SELECT 'live:accounts', json_group_array(json_object('platform', platform, 'account_id', account_id,
+      'name', COALESCE(NULLIF(name, ''), account_id), 'team_uuid', team_id, 'employee_uuid', person_id, 'currency', 'VND')) FROM account WHERE COALESCE(off, 0) = 0`),
     // Cost or orders no person holds go to one "Chưa nhận diện" line per Team, so totals still add up.
     put(`SELECT 'live:people', json_group_array(json(j)) FROM (
       SELECT j FROM (SELECT json_object('uuid', p.id, 'name', COALESCE(a.name, 'Nhân sự mới'), 'team_uuid', p.team_id, 'ads_code', NULLIF(a.code, ''), 'code', NULLIF(a.code, ''), 'title', p.title, 'rank', 'staff') j
@@ -162,31 +167,31 @@ export async function publishTick(env: Env, full = false) {
     // What each source answered the last time it was read (one line per source and outcome) and how far each POS shop is read,
     // for Cấu hình kết nối.
     put(`SELECT 'live:sources', json_object(
-      'log', json((SELECT json_group_array(json_array(source, CASE WHEN target LIKE '20%..%' THEN target WHEN source = 'pos' THEN COALESCE((SELECT name FROM alias WHERE kind = 'shop' AND id = target), 'Shop')
-          ELSE ${ACC_ID("source || ':' || target", 'target')} END, at, rows, ok, ${NOTE})) FROM (
+      'log', json((SELECT json_group_array(json_array(source, CASE WHEN target LIKE '20%..%' THEN target WHEN source = 'pos' THEN ${SHOP('target')}
+          ELSE target END, at, rows, ok, ${NOTE})) FROM (
         SELECT source, target, MAX(at) at, rows, ok, note FROM sync_log GROUP BY source, ok, CASE WHEN target LIKE '20%..%' THEN '' ELSE target END))),
-      'pos', json((SELECT json_group_array(json_array(COALESCE((SELECT name FROM alias WHERE kind = 'shop' AND id = shop_id), 'Shop'), team_id, (SELECT value FROM state WHERE key = 'pos:' || shop_id))) FROM pos_shop)))`),
+      'pos', json((SELECT json_group_array(json_array(${SHOP('shop_id')}, team_id, (SELECT value FROM state WHERE key = 'pos:' || shop_id))) FROM pos_shop)))`),
     // Sources somebody must look at: an ad platform failing (alert.ts), a POS shop not read for half an hour.
     put(`SELECT 'live:alerts', json_group_array(json(j)) FROM (
       SELECT json_object('source', substr(key, 7), 'since', json_extract(value, '$.since'), 'failed', json_extract(value, '$.failed'), 'of', json_extract(value, '$.of'), 'err', json_extract(value, '$.err')) j
         FROM state WHERE key IN ('alert:facebook', 'alert:google')
       UNION ALL
-      SELECT json_object('source', 'pos', 'name', COALESCE((SELECT name FROM alias WHERE kind = 'shop' AND id = s.shop_id), 'Shop'), 'behind', ?1 - CAST(k.value AS INTEGER))
+      SELECT json_object('source', 'pos', 'name', ${SHOP('s.shop_id')}, 'behind', ?1 - CAST(k.value AS INTEGER))
         FROM pos_shop s JOIN state k ON k.key = 'pos:' || s.shop_id WHERE ?1 - CAST(k.value AS INTEGER) > ${POS_LATE})`, Math.floor(Date.now() / 1000)),
-    // Cấu hình kết nối: every enabled Webcake/LadiPage page under its invented host (alias kind 'page'), with today's
-    // orders matched by the order's link (page.key; a host only one page has also matches its other paths).
-    put(`SELECT 'live:pages', json_group_array(json_array(p.platform, COALESCE(a.code, 'page-' || substr(p.page_id, 1, 6)), p.team_id, p.person_id,
-        COALESCE(s.n, 0), COALESCE(s.v, 0), COALESCE(s.last, p.last_received_at), COALESCE(a.name, 'Page'))) FROM page p
-      LEFT JOIN alias a ON a.kind = 'page' AND a.id = p.page_id
-      LEFT JOIN (
-        WITH ph AS (SELECT MIN(page_id) page_id, team_id, key, substr(key, 1, instr(key || '/', '/') - 1) host FROM page WHERE key IS NOT NULL GROUP BY team_id, key),
-          one AS (SELECT team_id, host FROM ph GROUP BY team_id, host HAVING count(*) = 1),
-          o AS (SELECT team_id t, page_key k, substr(page_key, 1, instr(page_key || '/', '/') - 1) h, counted, value_vnd, created_at FROM pos_order WHERE date >= ?1 AND page_key IS NOT NULL),
-          m AS (SELECT ph.page_id, o.counted, o.value_vnd, o.created_at FROM o JOIN ph ON ph.team_id = o.t AND ph.key = o.k
-            UNION ALL SELECT ph.page_id, o.counted, o.value_vnd, o.created_at FROM o JOIN one ON one.team_id = o.t AND one.host = o.h JOIN ph ON ph.team_id = o.t AND ph.host = o.h
-              WHERE NOT EXISTS (SELECT 1 FROM ph x WHERE x.team_id = o.t AND x.key = o.k))
-        SELECT page_id, sum(counted = 1) n, CAST(ROUND(sum(CASE WHEN counted = 1 THEN value_vnd ELSE 0 END) * 0.9) AS INTEGER) v, max(created_at) last FROM m GROUP BY page_id) s ON s.page_id = p.page_id
-      WHERE p.enabled`, ymd(new Date())), // ADR-0075: revenue shows 90%
+    // Cấu hình kết nối: every enabled Webcake/LadiPage page with its link (page.key, else the link without https://), its
+    // name and today's orders, matched by the order's link.
+    // Each of today's orders looks its page up through the index on page.key: the page with its exact link, else the one
+    // page of its host. Counted once, before the pages (as a join inside the page list it was counted again for every
+    // page: 340,000 rows read a run, past the 5 million a day D1 Free allows). Pages are then reached by their key.
+    put(`WITH o AS (SELECT team_id t, page_key k, substr(page_key, 1, instr(page_key || '/', '/') - 1) h, counted, value_vnd, created_at FROM pos_order WHERE date >= ?1 AND page_key IS NOT NULL),
+        x AS (SELECT o.*, (SELECT MIN(page_id) FROM page WHERE key = o.k AND team_id = o.t) exact FROM o),
+        m AS (SELECT COALESCE(exact, (SELECT CASE WHEN COUNT(DISTINCT key) = 1 THEN MIN(page_id) END FROM page
+            WHERE team_id = x.t AND (key = x.h OR (key >= x.h || '/' AND key < x.h || '0')))) page_id, counted, value_vnd, created_at FROM x),
+        s AS MATERIALIZED (SELECT page_id, sum(counted = 1) n, CAST(ROUND(sum(CASE WHEN counted = 1 THEN value_vnd ELSE 0 END) * 0.9) AS INTEGER) v, max(created_at) last FROM m WHERE page_id IS NOT NULL GROUP BY page_id)
+      SELECT 'live:pages', json_group_array(json_array(p.platform, COALESCE(NULLIF(p.key, ''), replace(replace(p.location, 'https://', ''), 'http://', '')), p.team_id, p.person_id,
+        n, v, COALESCE(last, p.last_received_at), COALESCE(NULLIF(p.name, ''), p.key, 'Page'))) FROM (
+          SELECT s.page_id id, s.n, s.v, s.last FROM s UNION ALL SELECT page_id, 0, 0, NULL FROM page WHERE enabled AND page_id NOT IN (SELECT page_id FROM s)) z
+        JOIN page p ON p.page_id = z.id WHERE p.enabled`, ymd(new Date())), // ADR-0075: revenue shows 90%
     setState(c, 'live:at', c.now))
   const res = await db.batch(stmts); c.used++
   return { lane: 'publish', old, matched: res[0].meta.changes, used: c.used }
