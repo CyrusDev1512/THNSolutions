@@ -9,7 +9,7 @@ const ITEMS: [string, string, string, string, number][] = [
   ['m:leave', 'Xin nghỉ', 'plane', 'erp', 3], ['m:task', 'Quản lý Task', 'list', 'erp', 3], ['m:calendar', 'Lịch', 'cal', 'erp', 0],
   ['m:feed', 'Bảng tin', 'news', 'erp', 2], ['m:docs', 'Tài liệu', 'folder', 'erp', 0], ['m:notes', 'Ghi chú', 'note', 'erp', 0],
   ['m:rewards', 'Đổi thưởng', 'star', 'erp', 2],
-  ['m:orders', 'Đơn hàng', 'cart', 'crm', 5], ['v:cost', 'Chi phí', 'coin', 'crm', 0], ['m:report', 'Báo cáo chi phí', 'chart', 'crm', 1],
+  ['m:orders', 'Đơn hàng', 'cart', 'crm', 5], ['v:cost', 'Chi phí', 'coin', 'crm', 0],
   ['m:ads', 'Quảng cáo', 'speaker', 'crm', 2], ['m:connect', 'Cấu hình kết nối', 'plug', 'crm', 1], ['m:recon', 'Đối soát sàn', 'scale', 'crm', 0],
   ['v:auto', 'Tự động', 'bolt', '', 0],
 ]
@@ -17,7 +17,7 @@ const ITEMS: [string, string, string, string, number][] = [
 const GROUPS: Record<string, [string, string[]][]> = {
   erp: [['', ['v:home', 'm:requests']], ['Nhân sự', ['m:people', 'm:attend', 'm:leave', 'm:rewards']],
     ['Công việc', ['m:task', 'm:calendar', 'm:feed', 'm:docs', 'm:notes']], ['', ['v:auto']]],
-  crm: [['', ['v:home']], ['Bán hàng', ['m:orders', 'v:cost', 'm:report', 'm:ads']], ['Nguồn', ['m:connect', 'm:recon']], ['', ['v:auto']]],
+  crm: [['', ['v:home']], ['Bán hàng', ['m:orders', 'v:cost', 'm:ads']], ['Nguồn', ['m:connect', 'm:recon']], ['', ['v:auto']]],
 }
 const P: Record<string, string> = {
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', inbox: 'M4 13h4l2 3h4l2-3h4M4 13l2-8h12l2 8v6H4z',

@@ -11,7 +11,7 @@ const SCREENS: [string, string, string, string][] = [
   ['m:attend', 'Chấm công', 'di muon cham cong', 'erp'], ['m:leave', 'Xin nghỉ', 'nghi phep', 'erp'], ['m:task', 'Quản lý Task', 'cong viec task', 'erp'],
   ['m:calendar', 'Lịch', 'lich hop', 'erp'], ['m:feed', 'Bảng tin', 'tin tuc thong bao', 'erp'], ['m:docs', 'Tài liệu', 'file', 'erp'],
   ['m:notes', 'Ghi chú', 'note', 'erp'], ['m:rewards', 'Đổi thưởng', 'sao qua', 'erp'],
-  ['m:orders', 'Đơn hàng', 'don pos', 'crm'], ['v:cost', 'Chi phí', 'cpqc chi phi quang cao', 'crm'], ['m:report', 'Báo cáo chi phí', 'bao cao cpqc', 'crm'],
+  ['m:orders', 'Đơn hàng', 'don pos', 'crm'], ['v:cost', 'Chi phí', 'cpqc chi phi quang cao', 'crm'],
   ['m:ads', 'Quảng cáo', 'tai khoan qc facebook google', 'crm'], ['m:connect', 'Cấu hình kết nối', 'ket noi nguon token page', 'crm'],
   ['m:recon', 'Đối soát sàn', 'shopee tiktok doi soat', 'crm'],
 ]

@@ -49,7 +49,7 @@ export const SOURCES: Record<string, Source> = {
   'crm.orders': { name: 'Quản lý đơn hàng', unit: 'đơn', product: 'crm', screen: 'more:orders', cols: [['Mã đơn'], ['Nguồn'], ['Giờ'], ['Giá trị', 'num'], ['Trạng thái', 'st']],
     filters: { day: { today: 'Hôm nay' }, state: { done: 'Đã giao', out: 'Tự loại' }, month: { '12': 'Tháng 12' }, who: {} } },
   'crm.pos': { name: 'POS', unit: 'shop', product: 'crm', screen: 'more:connect', cols: [['Shop'], ['Team'], ['Đơn hôm nay', 'num'], ['Lần đọc']] },
-  'crm.report': { name: 'Báo cáo chi phí', unit: 'người', product: 'crm', screen: 'more:report', cols: [['Nhân sự'], ['Team'], ['Chi phí', 'num'], ['Doanh số', 'num'], ['%CPQC', 'st']],
+  'crm.report': { name: 'Chi phí', unit: 'người', product: 'crm', screen: 'view:cost', cols: [['Nhân sự'], ['Team'], ['Chi phí', 'num'], ['Doanh số', 'num'], ['%CPQC', 'st']],
     filters: { day: { today: 'Hôm nay', d9: '9 ngày' }, month: { '12': 'Tháng 12' }, team: {}, who: {}, rank: { top5: 'Top 5' } } },
   'crm.connect': { name: 'Cấu hình kết nối', unit: 'kết nối', product: 'crm', screen: 'more:connect', cols: [['Kết nối'], ['Team'], ['Lần đọc'], ['Trạng thái', 'st']],
     filters: { kind: { token: 'Token' }, team: {} } },
