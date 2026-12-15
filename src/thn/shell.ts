@@ -16,6 +16,7 @@ import { HOST as MORE_HOST, MORE } from './more'
 import { aiAsk, aiHtml } from './ai'
 import { rn, rnDeep, COUNT } from './names'
 import { mountNav4 } from './nav4'
+import { mountMobile } from './mobile'
 
 const HOST = document.getElementById('thn-shell')
 const ROOT = HOST.attachShadow({ mode: 'open' })
@@ -571,6 +572,8 @@ if (import.meta.env?.VITE_AGENT) { setProduct('crm', ''); openMore('agent') }
 if (import.meta.env?.VITE_NAV3) import('./nav3').then(m => m.mountNav3({ ROOT, go, openMore, say }))
 // Menu: one door per screen, "?" for Hướng dẫn, screens opened from the Copilot box (nav4.ts; approved 15/12).
 if (!import.meta.env?.VITE_NAV2 && !import.meta.env?.VITE_NAV3) mountNav4({ ROOT, go, openMore, say })
+// Phone layout under 760px (mobile.ts; mockup approved 15/12): bottom bar drawn from the top bar, one column.
+mountMobile({ ROOT, MORE_ROOT: MORE_HOST.shadowRoot!, openCopilot })
 // Menu mockup (VITE_NAV2): each product shows its 5-6 most used screens on the top bar, the rest under "Thêm"; no screen
 // has two doors; Hướng dẫn becomes the "?" button.
 if (import.meta.env?.VITE_NAV2) {

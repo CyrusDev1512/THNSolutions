@@ -1,0 +1,154 @@
+/* Phone layout of the shell (mobile.ts). Desktop never sees these: all rules sit in the one query below.
+   Patterns (mockup output/thn-redesign/thn-dien-thoai.html): a 54px top bar with the product and Copilot, a bottom bar
+   built from the top bar's buttons, one column, side panels open over the screen, tables become one row a record. */
+.m-bar, .m-cp { display: none; }
+
+@media (max-width: 760px) {
+  :host { height: 100dvh; }
+  .app, .app.gon { height: 100dvh; grid-template-rows: 54px minmax(0, 1fr) auto; }
+
+  /* Top bar: product switch, Copilot, help, avatar */
+  .top { gap: 4px; padding: 0 8px 0 10px; }
+  .brand { min-width: 0; }
+  .ps-trigger { gap: 6px; padding-right: 6px; }
+  .brand .brand-mark { width: 32px; height: 32px; }
+  .ps-trigger > b, .top .nav, .top .cmd, .top .live, .app.gon-b .cmd { display: none !important; }
+  .ps-now { font-size: 12.5px; }
+  .ps-menu { position: fixed; top: 58px; left: 8px; right: 8px; width: auto; }
+  .m-cp { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--t-ink-2); }
+  .m-cp:active { background: var(--t-sunk); }
+  .m-cp svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .help-q { width: 34px; height: 34px; margin: 0 2px 0 auto; }
+  .av { margin-left: 2px; }
+
+  /* Bottom bar */
+  .m-bar { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); grid-row: 3; background: var(--t-sheet); border-top: 1px solid var(--t-rule); padding: 0 4px env(safe-area-inset-bottom); z-index: 6; font-family: var(--t-font); }
+  .m-bar button { min-height: 60px; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 0 4px; color: var(--t-ink-3); font: 500 11.5px var(--t-font); -webkit-tap-highlight-color: transparent; }
+  .m-bar button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .m-bar svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .m-bar button[aria-current] { color: var(--t-cobalt); }
+  .m-bar button[aria-current] svg { stroke-width: 2.1; }
+
+  /* One column: no left rail; Copilot opens over the screen between the two bars */
+  .frame, .app.gon .frame, .frame.copilot-off, .frame.legacy-on { grid-template-columns: 0 minmax(0, 1fr) 0 !important; transition: none; }
+  .feed { visibility: hidden; overflow: hidden; border: 0 !important; min-width: 0; } /* keeps its grid cell */
+  .copilot { position: fixed; top: 54px; bottom: 0; left: 0; right: 0; z-index: 40; border-left: 0; transition: transform .35s var(--t-ease); }
+  .frame.copilot-off .copilot { transform: translateY(100%); visibility: hidden; }
+  .cp-foot { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .ask { padding: 6px 6px 6px 14px; }
+  .ask input { font-size: 16px; }
+  .ask button { width: 40px; height: 40px; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 0 12px 10px; }
+  .chips button { padding: 7px 12px; font-size: 13.5px; }
+  .orb, .frame.copilot-off ~ .orb { display: none !important; }
+  .toasts.right { left: 12px; right: 12px; bottom: 76px; width: auto; }
+  .toasts.orders { display: none; }
+  .tour { bottom: 76px; max-width: calc(100% - 24px); }
+
+  /* Screens of the shell */
+  .main { overflow-x: hidden; }
+  .main .view, .app.gon-b .main .view { padding: 16px 16px 28px !important; max-width: none; }
+  .head { flex-wrap: wrap; gap: 8px 10px; margin-bottom: 14px; }
+  .head h1 { font-size: 24px; letter-spacing: -.025em; }
+  .head .side { flex-wrap: wrap; gap: 8px; width: 100%; }
+  .head .side .btn { min-height: 40px; }
+  .kiem-btn { display: none !important; } /* runs a Windows command file */
+  .panel { border-radius: 14px; }
+  /* Tổng quan (chat.css): greeting and figures on top, the ask box at the thumb, answers full width */
+  #v-home.on { padding: 0 !important; }
+  .ch { padding: 0 16px; }
+  .ch.empty { justify-content: flex-start; padding: 28px 16px 12px; }
+  .ch-hero { margin: 0 0 18px; text-align: left; }
+  .ch-hero h1 { font-size: 28px; letter-spacing: -.03em; }
+  .ch-pulse { margin-top: 16px; flex-direction: column; flex-wrap: nowrap; background: var(--t-sheet); border: 1px solid var(--t-rule); border-radius: 14px; overflow: hidden; }
+  .ch-pulse button { display: flex; align-items: baseline; gap: 5px; min-height: 52px; padding: 14px 16px; font-size: 15px; text-align: left; }
+  .ch-pulse button + button { border-left: 0; border-top: 1px solid var(--t-rule); }
+  .ch-pulse button::after { content: ''; margin-left: auto; align-self: center; width: 7px; height: 7px; border-right: 1.75px solid #A3ACBB; border-top: 1.75px solid #A3ACBB; transform: rotate(45deg); }
+  .ch.empty .ch-sugg { order: 2; margin: 0 -16px; padding: 4px 16px 12px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-top: auto; }
+  .ch-sugg button { flex: none; gap: 8px; padding: 9px 14px; border: 1px solid var(--t-rule-2); border-radius: 999px; background: var(--t-sheet); font-size: 14px; white-space: nowrap; }
+  .ch-sugg button svg { width: 16px; height: 16px; }
+  .ch.empty .ch-dock { order: 3; }
+  .ch:not(.empty) .ch-dock { padding: 16px 0 12px; }
+  .ch-box { border-radius: 22px; padding: 10px 8px 8px 16px; }
+  .ch-box textarea { font-size: 16px; padding-bottom: 6px; }
+  .ch-send { width: 40px; height: 40px; }
+  .ch-new { margin: 12px 0 0; }
+  .ch-log { padding-top: 12px; }
+  .m-me p { max-width: 86%; padding: 10px 14px; font-size: 15px; }
+  .m-lead { font-size: 16px; line-height: 1.65; }
+  .m-ai { margin-bottom: 40px; }
+  .m-ai:last-child { min-height: 0; }
+  .blk { margin-top: 26px; }
+  .b-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .b-kpi > div { padding: 12px 12px 12px 0; }
+  .b-kpi > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .b-kpi > div:nth-child(n + 3) { border-top: 1px solid var(--t-rule); }
+  .b-kpi b { font-size: 21px; }
+  .b-bars li { grid-template-columns: minmax(0, 1fr) 72px; gap: 4px 12px; }
+  .b-bars .tr { grid-column: 1 / -1; grid-row: 2; min-height: 12px; }
+  .b-bars .nm, .b-bars li > b { font-size: 15px; }
+  .b-cols { gap: 6px; height: 150px; }
+  .b-cols b { font-size: 12.5px; }
+  .b-al .x b, .b-al .y b, .b-why li, .b-time b, .b-plan li { font-size: 15px; }
+  .b-time li { grid-template-columns: 46px 16px 1fr; }
+  .b-time li > :nth-child(4) { grid-column: 3; }
+  .b-time li:not(:last-child)::after { left: 61px; }
+  .b-tb table { font-size: 14.5px; }
+  .b-flow li { font-size: 11.5px; }
+  /* The source panel rises from the bottom */
+  .ch-side { position: fixed !important; inset: auto 0 0 0 !important; top: auto !important; width: auto !important; height: auto !important; max-height: 82dvh; padding: 10px 18px 24px !important; border-radius: 22px 22px 0 0; border: 0 !important; box-shadow: 0 -12px 36px -14px rgba(13,19,33,.35) !important; z-index: 30 !important; animation: m-sheet .32s var(--t-ease) both !important; }
+  @keyframes m-sheet { from { transform: translateY(40%); opacity: 0 } }
+
+  /* Chi phí (cost.ts): filters in one swipeable row, figures 2 by 2, one row a person (name, status · revenue | %CPQC, cost) */
+  .cx-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 14px; padding: 0 16px 2px; }
+  .cx-bar::-webkit-scrollbar { display: none; }
+  .cx-bar > * { flex: none; }
+  .cx-sp { display: none; }
+  .cx-ctl { height: 38px; }
+  .cx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0; background: var(--t-sheet); border: 1px solid var(--t-rule); border-radius: 14px; overflow: hidden; }
+  .cx-kpi { padding: 12px 14px; border: 0; border-radius: 0; }
+  .cx-kpi:nth-child(even) { border-left: 1px solid var(--t-rule); }
+  .cx-kpi:nth-child(n + 3) { border-top: 1px solid var(--t-rule); }
+  .cx-ic { display: none; }
+  .cx-kpi b { font-size: 19px; }
+  .cx-kpi .cx-pill { font-size: 17px; padding: 0 8px; }
+  .cx-kpi small { margin-top: 3px; }
+  .cx-struct li { grid-template-columns: 96px 1fr 36px; }
+  .cx-h { flex-wrap: wrap; padding: 14px 14px 10px; }
+  .cx-tools { width: 100%; }
+  .cx-search { flex: 1; width: auto; min-width: 0; height: 40px; }
+  .cx-tools .btn { flex: none; padding: 0 10px; }
+  .cx-search input { font-size: 16px; }
+  .cx-tools .btn { height: 40px; }
+  .cx-legend { white-space: normal; flex-wrap: wrap; }
+  .cx-scroll:has(.cx-t) { max-height: none; overflow: visible; }
+  .cx-t, .cx-t tbody, .cx-t tfoot { display: block; width: 100%; }
+  .cx-t thead { display: none; }
+  .cx-t tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n p" "s c"; column-gap: 12px; row-gap: 2px; padding: 11px 14px; border-bottom: 1px solid var(--t-rule); }
+  .cx-t td { display: none; padding: 0; border: 0 !important; background: none !important; position: static !important; }
+  .cx-t td:nth-child(2) { display: block; grid-area: n; min-width: 0; }
+  .cx-t td:nth-child(2) b { font-size: 14.5px; color: var(--t-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cx-t td:nth-child(3) { display: flex; grid-area: s; align-items: center; gap: 8px; min-width: 0; font-size: 12.5px; color: var(--t-ink-3); white-space: nowrap; }
+  .cx-t td:nth-child(3) .cx-st { font-size: 12px; }
+  .cx-t td:nth-child(2) small { font-size: 12px; }
+  .cx-t td:nth-child(6) { display: block; grid-area: p; align-self: center; text-align: right; }
+  .cx-t td:nth-child(6) .cx-pill { font-size: 14px; padding: 1px 8px; }
+  .cx-t td:nth-child(5) { display: block; grid-area: c; text-align: right; font-size: 12px; color: var(--t-ink-3); white-space: nowrap; }
+  .cx-t tbody td:nth-child(5)::before { content: 'CPQC '; }
+  .cx-t tbody td:nth-child(4) { display: none; }
+  .cx-t td.cx-empty { display: block; grid-column: 1 / -1; }
+  .cx-t tfoot tr { grid-template-areas: "n p" "s c"; background: var(--cx-head); border-bottom: 0; }
+  .cx-t tfoot td { position: static; }
+  .cx-t tfoot td:nth-child(2) { font-weight: 600; color: var(--t-ink); }
+  .cx-t tfoot td:nth-child(3) { display: block; grid-area: s; font-size: 12.5px; color: var(--t-ink-2); }
+  .cx-t tfoot td:nth-child(3)::before { content: 'Doanh số '; color: var(--t-ink-3); }
+  .cx-t tfoot td:nth-child(4) { display: block; grid-area: c; text-align: right; font-size: 12px; color: var(--t-ink-3); }
+  .cx-t tfoot td:nth-child(4)::before { content: 'CPQC '; }
+  .cx-t tfoot td:nth-child(5) { display: block; grid-area: p; text-align: right; }
+  .cx-t tfoot td:nth-child(6) { display: none; }
+  .cx-pager { padding: 10px 14px; }
+  .cx-g td.who { min-width: 150px; }
+  .cx-old .cx-scroll { max-height: calc(100dvh - 300px); }
+
+  .grid2, .orders-grid, .app.gon-b .orders-grid.gon-one { grid-template-columns: minmax(0, 1fr) !important; }
+}

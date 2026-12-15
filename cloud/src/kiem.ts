@@ -70,24 +70,39 @@ async function posGet(key: string, shop: string, start: number, end: number, pag
   return { j, t: x.t }
 }
 
+/** Time of the last plan seen by this isolate: the rate limit when D1 takes no more writes today. */
+let lastPlan = 0
+
+/** The session id of a ten-minute window, as XXXX-XXXX: HMAC-SHA256 of the window with SYNC_KEY, so no state is kept. */
+async function sidOf(env: Env, slot: number): Promise<string> {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('kiem:' + (env.SYNC_KEY || 'thn')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const h = [...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(String(slot))))].slice(0, 4)
+    .map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase()
+  return h.slice(0, 4) + '-' + h.slice(4)
+}
+
 export async function kiem(req: Request, env: Env, url: URL): Promise<Response> {
   const p = url.searchParams, step = p.get('step') ?? 'plan', now = Date.now(), read: Read = { n: 0 }
   const days = daysOf(p.get('range') ?? 'today', now), first = days[0], last = days[days.length - 1]
   const window = (d: string) => [dayStart(d), Math.min(dayStart(d) + 86400, Math.floor(now / 1000))]
   // Open to anyone, so rationed: a plan at most once a minute, and the other steps only with the id of a plan made in
-  // the last ten minutes. Each check reads one row of state.
+  // the last ten minutes. The check needs no D1 write (D1 Free stops writes for the day once the cron lanes spend them):
+  // the session id is signed with SYNC_KEY over its ten-minute window, and the last plan time is kept in D1 when a write
+  // still goes through, else in this isolate.
   const st = async (k: string) => (await env.DB.prepare('SELECT value FROM state WHERE key = ?1').bind(k).first<{ value: string }>())?.value ?? ''
   const put = (k: string, v: string) => env.DB.prepare('INSERT INTO state (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = ?2').bind(k, v).run()
+  const slot = Math.floor(now / 600e3)
   let sid = ''
   if (step === 'plan') {
-    const wait = 60 - Math.floor((now - Number(await st('kiem:last'))) / 1000)
+    const last = Math.max(lastPlan, Number(await st('kiem:last').catch(() => '')) || 0)
+    const wait = 60 - Math.floor((now - last) / 1000)
     if (wait > 0) return json({ error: 'busy', wait }, 429)
-    const r = [...crypto.getRandomValues(new Uint8Array(4))].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase()
-    sid = r.slice(0, 4) + '-' + r.slice(4)
-    await put('kiem:last', String(now)); await put('kiem:sid', sid + '|' + (now + 600e3))
+    lastPlan = now
+    await put('kiem:last', String(now)).catch(() => null)
+    sid = await sidOf(env, slot)
   } else {
-    const [s, exp] = (await st('kiem:sid')).split('|')
-    if (!s || p.get('sid') !== s || now > Number(exp)) return json({ error: 'session' }, 403)
+    const s = p.get('sid') ?? ''
+    if (!s || (s !== await sidOf(env, slot) && s !== await sidOf(env, slot - 1))) return json({ error: 'session' }, 403)
   }
   const teamNames = new Map((await rows(env, read, "SELECT t.id, COALESCE(a.name, 'Team mới') name FROM team t LEFT JOIN alias a ON a.kind = 'team' AND a.id = t.id")).map(r => [r.id, r.name]))
 

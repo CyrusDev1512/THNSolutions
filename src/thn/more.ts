@@ -73,7 +73,7 @@ function renderLauncher() {
 }
 function launcher(on) {
   BP.classList.toggle('launching', on); onLauncher(on)
-  if (on) { renderLauncher(); $('#lFind').value = ''; $('#lFind').placeholder = `Gõ tên màn, ví dụ: ${prod === 'erp' ? 'nhân sự' : 'quảng cáo'}`; filterCells(); setTimeout(() => $('#lFind').focus(), 60) }
+  if (on) { renderLauncher(); $('#lFind').value = ''; $('#lFind').placeholder = `Gõ tên màn, ví dụ: ${prod === 'erp' ? 'nhân sự' : 'quảng cáo'}`; filterCells(); if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => $('#lFind').focus(), 60) } // no keyboard popping up on a phone
 }
 function filterCells() {
   const q = fold($('#lFind').value.trim()); let hit = 0
