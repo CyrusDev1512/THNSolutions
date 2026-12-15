@@ -61,10 +61,14 @@ function figures(fold, L) {
     return ps.find(p => f.includes(fold(p.name))) ?? (() => { const hit = ps.filter(p => { const k = fold(last(p.name))
       return k.length > 1 && new RegExp(`(^|\\b(cua|ve|cho)\\s+)${k}\\b`).test(f) })
       return hit.length === 1 ? hit[0] : null })() }
-  const worst = () => people(m0, t0).filter(x => x.v > 0).sort((a, b) => b.r - a.r)[0] ?? null
+  // Who costs most over the limit: cost above what the limit allows on that revenue (a high % on a small spend ranks low).
+  const over = x => x.c - x.v * L / 100
+  const worst = () => people(m0, t0).filter(x => x.r != null && x.r >= L).sort((a, b) => over(b) - over(a))[0] ?? null
+  /** Today's %CPQC, once the day has enough revenue to mean something (a third of an average day); null before. */
+  const todayRate = () => { const z = tot(all, t0), wk = tot(all, day(-7), day(-1)).v / 7; return z.v >= wk / 3 ? rate(z) : null }
   /** Things the owner should look at, most urgent first: [kind, item for the alerts block, citation row]. */
   const issues = () => { const out = [], ppl = people(m0, t0)
-    for (const x of ppl.filter(x => x.r != null && x.r >= L).sort((a, b) => b.r - a.r))
+    for (const x of ppl.filter(x => x.r != null && x.r >= L).sort((a, b) => over(b) - over(a)))
       out.push(['person', { t: 'bad', h: x.p.name, v: '%CPQC ' + pc(x.r), d: `${tname(x.team)}, chi ${tr(x.c)} tháng này`, at: '', ask: `Vì sao CPQC của ${x.p.name} cao?` }, x])
     for (const a of LIVE.alerts ?? []) out.push(['source', a.source === 'pos'
       ? { t: 'warn', h: `POS ${a.name}`, v: `Chậm ${a.behind >= 7200 ? Math.round(a.behind / 3600) + ' giờ' : Math.round(a.behind / 60) + ' phút'}`, d: 'Chưa đọc được đơn mới', at: '', ask: 'Kết nối ra sao?' }
@@ -74,19 +78,23 @@ function figures(fold, L) {
     const un = tot(p => String(p).startsWith('unk:'), t0)
     if (un.n) out.push(['unheld', { t: 'warn', h: 'Đơn chưa nhận diện', v: `${N(un.n)} đơn`, d: `${tr(un.v)} doanh số hôm nay chưa có người`, at: '', ask: 'Đơn hôm nay' }])
     return out }
-  return { L, t0, m0, mm, team, person, real, teamOf, tname, tot, all, people, tone, intake, orders, kindOf, accounts, who, worst, issues, at: hm(LIVE.synced_at) }
+  return { L, t0, m0, mm, team, person, real, teamOf, tname, tot, all, people, tone, intake, orders, kindOf, accounts, who, worst, todayRate, issues, at: hm(LIVE.synced_at) }
 }
 
 /* ── Citation rows, one shape per source (sources.ts) ── */
 const repRows = (x, list) => list.map(r => [r.p.name, x.tname(r.team), tr(r.c), tr(r.v), [pc(r.r), x.tone(r.r)]])
-const repCite = (x, list, title, total = list.length) => ({ src: 'crm.report', title, total, rows: repRows(x, list.slice(0, 8)), scope: { team: list[0]?.team } })
+/** The records of the Team holding most of them first: the full screen shows one Team, and opens on that one. */
+const teamFirst = (list, teamOf) => { const n = new Map(); for (const r of list) n.set(teamOf(r), (n.get(teamOf(r)) ?? 0) + 1)
+  return [...list].sort((a, b) => n.get(teamOf(b)) - n.get(teamOf(a))) }
+const repCite = (x, list, title, total = list.length) => { const l = teamFirst(list, r => r.team)
+  return { src: 'crm.report', title, total, rows: repRows(x, l.slice(0, 8)), scope: { team: l[0]?.team } } }
 const dayCite = (x, p, ds) => ({ src: 'crm.report', title: `${p.name}, ${ds.length} ngày gần đây`, total: ds.length, unit: 'ngày', keys: [p.name], scope: { team: p.team_uuid, open: p.uuid },
   cols: [['Ngày'], ['Chi phí', 'num'], ['Doanh số', 'num'], ['%CPQC', 'st']],
   rows: [...ds].reverse().map(d => { const y = x.tot(q => q === p.uuid, d); return [dm(d), tr(y.c), tr(y.v), [pc(rate(y)), x.tone(rate(y))]] }) })
 const ordCite = (x, list, title, total, kind) => ({ src: 'crm.orders', title, total, keys: list.slice(0, 8).map(o => String(o[0])), scope: { kind: kind ?? x.kindOf(list[0] ?? []) },
   cols: [['Mã đơn'], ['Người chạy'], ['Giờ'], ['Giá trị', 'num'], ['Trạng thái', 'st']],
   rows: list.slice(0, 8).map(o => ['#' + o[0], x.person.get(o[2])?.name ?? 'Chưa nhận diện', hm(o[4]), o[7] ? N(o[7]) + ' đ' : 'Chưa có giá', KIND[x.kindOf(o)]]) })
-const accCite = (x, list, platform, title, state) => ({ src: PF[platform][1], title, total: list.length, keys: list.slice(0, 8).map(a => String(a.account_id)), scope: { team: list[0]?.team_uuid, ...(state === 'idle' ? { idle: 1 } : {}) },
+const accCite = (x, all, platform, title, state, list = teamFirst(all, a => a.team_uuid)) => ({ src: PF[platform][1], title, total: list.length, keys: list.slice(0, 8).map(a => String(a.account_id)), scope: { team: list[0]?.team_uuid, ...(state === 'idle' ? { idle: 1 } : {}) },
   rows: list.slice(0, 8).map(a => [a.name || a.account_id, a.who || x.tname(a.team_uuid), tr(a.today), state === 'idle' ? ['Đứng từ ' + dm(day(-1)), 'warn'] : a.today ? ['Đang chạy', 'ok'] : ['Chưa chạy hôm nay', '']]) })
 /** The issues in words for an answer, grouped by kind, with a citation behind each group. */
 function needs(x, is) {
@@ -104,12 +112,12 @@ function needs(x, is) {
 /* ── The questions ── */
 function sum(x) {
   const now = x.tot(x.all, x.t0), y = x.tot(x.all, day(-1)), M = x.tot(x.all, x.m0, x.t0), it = x.intake(x.t0), is = x.issues()
-  const r = rate(now), ry = rate(y), od = x.orders(), ppl = x.people(x.t0).filter(p => p.v > 0 || p.c > 0), need = needs(x, is)
+  const r = x.todayRate(), ry = rate(y), od = x.orders(), ppl = x.people(x.t0).filter(p => p.v > 0 || p.c > 0), need = needs(x, is)
   const w = days(-7, -1)
   return {
     src: [['crm.orders', `${N(it?.all ?? now.n)} đơn`], ...Object.keys(PF).filter(k => x.accounts(k).length).map(k => [PF[k][1], `${x.accounts(k).length} tài khoản`]), ['crm.report', `${ppl.length} nhân sự`]],
     lead: `Đến **${x.at}** hôm nay POS gửi về [**${N(it?.all ?? now.n)} đơn**](od), doanh số [**${tr(now.v)}**](rv)`
-      + (r != null ? `, %CPQC [**${pc(r)}**](cp)${ry != null ? ` (hôm qua cả ngày **${pc(ry)}**)` : ''}.` : now.c ? '.' : ', chi phí hôm nay chưa đọc được.')
+      + (r != null ? `, %CPQC [**${pc(r)}**](cp)${ry != null ? ` (hôm qua cả ngày **${pc(ry)}**)` : ''}.` : '.')
       + ` Tháng ${x.mm} tới giờ doanh số **${big(M.v)}**${rate(M) != null ? `, %CPQC **${pc(rate(M))}**` : ''}.`
       + (need.parts.length ? ` Cần xem: ${need.parts.join(', ')}.` : ' Hiện chưa có việc gì cần anh xem.'),
     cites: { od: ordCite(x, od, `${N(it?.all ?? now.n)} đơn hôm nay`, it?.all ?? now.n, 'ok'),
@@ -118,7 +126,7 @@ function sum(x) {
       ...need.cites },
     blocks: [
       { kind: 'kpi', items: [['Đơn hôm nay', N(it?.all ?? now.n), it ? `${N(it.ok)} đã tính` : '', ''], ['Doanh số', tr(now.v), '', ''], ['Chi phí QC', tr(now.c), '', ''],
-        ['%CPQC', pc(r), r != null && ry != null ? `${r >= ry ? '▲' : '▼'} ${N(Math.abs(r - ry), 1)} điểm so với hôm qua` : '', r != null && ry != null ? (r > ry ? 'bad' : 'good') : '']] },
+        r != null ? ['%CPQC', pc(r), ry != null ? `${r >= ry ? '▲' : '▼'} ${N(Math.abs(r - ry), 1)} điểm so với hôm qua` : '', ry != null ? (r > ry ? 'bad' : 'good') : ''] : ['%CPQC hôm qua', pc(ry), '', x.tone(ry)]] },
       { kind: 'line', title: 'Doanh số và chi phí 7 ngày', u: ' tr', d: 1, x: w.map(dm), series: [
         { n: 'Doanh số', data: w.map(d => x.tot(x.all, d).v / 1e6), hi: true }, { n: 'Chi phí', data: w.map(d => x.tot(x.all, d).c / 1e6) }] },
       ...(is.length ? [{ kind: 'alerts', title: 'Cần xem', items: is.slice(0, 4).map(i => i[1]) }] : []),
@@ -129,7 +137,7 @@ function sum(x) {
 }
 
 function cpqc(x) {
-  const M = x.tot(x.all, x.m0, x.t0), now = x.tot(x.all, x.t0), w = days(-6, 0), L = x.L
+  const M = x.tot(x.all, x.m0, x.t0), w = days(-7, -1), L = x.L, rt = x.todayRate()
   const teams = LIVE.teams.map(t => { const k = p => x.teamOf(p) === t.uuid, m = x.tot(k, x.m0, x.t0)
     return { t, m, r: rate(m), line: w.map(d => rate(x.tot(k, d))) } }).filter(t => t.m.v > 0)
   if (!teams.length) return null
@@ -148,17 +156,17 @@ function cpqc(x) {
     src: [...Object.keys(PF).filter(k => x.accounts(k).length).map(k => [PF[k][1], `${x.accounts(k).length} tài khoản`]), ['crm.report', `${ppl.length} nhân sự`]],
     lead: `%CPQC tháng ${x.mm} tới giờ là [**${pc(rate(M))}**](cp), ${rate(M) >= L ? 'đang trên' : 'dưới'} ngưỡng **${L}%**.`
       + (over.length ? ` [**${over.length} Team**](ov) đang vượt ngưỡng: ${over.map(t => t.t.name).join(', ')}.` : ` Cả ${teams.length} Team đều dưới ngưỡng.`)
-      + (rise ? ` [**${rise.t.name}**](up) tăng 7 ngày qua, từ ${pc(rise.line[0])} lên **${pc(rise.line.at(-1))}**${proj ? `; cứ đà này khoảng **${dm(day(steps))}** sẽ chạm ngưỡng` : ''}.` : ''),
+      + (rise ? ` [**${rise.t.name}**](up) tăng 7 ngày qua, từ ${pc(rise.line[0])} lên **${pc(rise.line.at(-1))}**${proj ? `; cứ đà này khoảng **${dm(day(steps - 1))}** sẽ chạm ngưỡng` : ''}.` : ''),
     cites: { cp: repCite(x, ppl, `%CPQC tháng ${x.mm} theo người`),
       ...(over.length ? { ov: repCite(x, ppl.filter(p => over.some(t => t.t.uuid === p.team)), `Nhân sự các Team vượt ngưỡng`) } : {}),
       ...(rise ? { up: repCite(x, inTeam(rise), `${rise.t.name}, %CPQC tháng ${x.mm}`) } : {}) },
     blocks: [
-      { kind: 'kpi', items: [['%CPQC tháng', pc(rate(M)), '', ''], ['Chi phí QC', tr(M.c), '', ''], ['Doanh số', tr(M.v), '', ''], ['Hôm nay', pc(rate(now)), '', rate(now) >= L ? 'bad' : '']] },
+      { kind: 'kpi', items: [['%CPQC tháng', pc(rate(M)), '', ''], ['Chi phí QC', tr(M.c), '', ''], ['Doanh số', tr(M.v), '', ''], rt != null ? ['Hôm nay', pc(rt), '', x.tone(rt)] : ['Hôm qua', pc(rate(x.tot(x.all, day(-1)))), '', x.tone(rate(x.tot(x.all, day(-1))))]] },
       ...(drawn.length ? [{ kind: 'line', title: `%CPQC theo Team, 7 ngày${proj ? ' và dự báo' : ''}`, u: '%', d: 1, x: w.map(dm), lim: L,
-        ...(proj ? { xp: proj.map((_, i) => dm(day(i + 1))) } : {}),
+        ...(proj ? { xp: proj.map((_, i) => dm(day(i))) } : {}),
         series: drawn.map(t => ({ n: t.t.name, data: t.line.map(v => +v.toFixed(1)), ...(t === rise || (rise && t.t.uuid === rise.t.uuid) ? { hi: true, ...(proj ? { proj } : {}) } : {}) })) }] : []),
-      { kind: 'bars', title: `Tháng ${x.mm} theo Team`, u: '%', d: 1, lim: L, max: Math.max(L + 4, ...teams.map(t => t.r)) * 1.05,
-        rows: [...teams].sort((a, b) => b.r - a.r).map(t => ({ n: t.t.name, v: +t.r.toFixed(1), s: `${tr(t.m.c)} trên ${tr(t.m.v)}`, t: x.tone(t.r) })) },
+      { kind: 'bars', title: `Tháng ${x.mm} theo Team`, u: '%', d: 1, lim: L, max: Math.max(L + 4, ...teams.filter(t => t.r != null).map(t => t.r)) * 1.05,
+        rows: teams.filter(t => t.r != null).sort((a, b) => b.r - a.r).map(t => ({ n: t.t.name, v: +t.r.toFixed(1), s: `${tr(t.m.c)} trên ${tr(t.m.v)}`, t: x.tone(t.r) })) },
       ...(why.length ? [{ kind: 'why', title: `Vì sao ${rise.t.name} tăng`, items: why.map(z => [z.p.p.name,
         `chi ${tr(z.a.c)} trong 3 ngày gần đây, ${moved(1)} ${tr(z.dc)} so với 3 ngày trước${z.b.v > 0 ? `; doanh số ${moved(z.a.v - z.b.v)} ${N(Math.abs(change(z.a.v, z.b.v)))}%` : ''}.`]) }] : []),
     ],
@@ -248,14 +256,14 @@ function conn(x) {
     ...Object.keys(PF).filter(k => x.accounts(k).length).map(k => { const n = `${PF[k][0]} Ads`, a = (LIVE.alerts ?? []).find(z => z.source === k)
       return [n, `${x.accounts(k).length} tài khoản`, hm(log(k)?.[2]) || '—', a ? [`${a.failed}/${a.of} lỗi`, 'bad'] : ['Ổn', 'ok']] }),
     ...(LIVE.sources?.pos ?? []).map(([name, t, at]) => { const lag = at ? Math.round((now - at) / 60) : null, n = 'POS ' + name
-      return [n, x.tname(t), at ? hm(new Date(at * 1000).toISOString()) : '—', bad.has(n) || lag > 30 ? [lag != null ? `Chậm ${lag} phút` : 'Chưa đọc', 'warn'] : ['Ổn', 'ok']] }),
+      return [n, x.tname(t), at ? hm(new Date(at * 1000).toISOString()) : '—', bad.has(n) ? [lag != null ? `Chậm ${lag} phút` : 'Chưa đọc', 'warn'] : ['Ổn', 'ok']] }),
   ]
   if (!rows.length) return null
   const off = rows.filter(r => r[3][1] !== 'ok'), posAt = Math.min(...(LIVE.sources?.pos ?? []).map(s => +s[2] || Infinity))
   return {
     src: [['crm.connect', `${rows.length} nguồn`], ...Object.keys(PF).filter(k => x.accounts(k).length).map(k => [PF[k][1], `${x.accounts(k).length} tài khoản`])],
     lead: off.length
-      ? `[**${off.length} nguồn**](bd) đang chậm hoặc lỗi: ${off.map(r => `**${r[0]}**`).join(', ')}. [**${rows.length - off.length} nguồn**](cn) còn lại đọc bình thường.`
+      ? `[**${off.length} nguồn**](bd) đang chậm hoặc lỗi, [**${rows.length - off.length} nguồn**](cn) còn lại đọc bình thường.`
       : `Cả [**${rows.length} nguồn**](cn) đều đọc bình thường${isFinite(posAt) ? `, POS đã đọc tới **${hm(new Date(posAt * 1000).toISOString())}**` : ''}. Facebook và Google đọc mỗi giờ, POS mỗi phút.`,
     cites: { cn: { src: 'crm.connect', title: `${rows.length} nguồn đang đọc`, total: rows.length, rows: rows.map(r => [r[0], r[1], r[2], r[3]]) },
       ...(off.length ? { bd: { src: 'crm.connect', title: `${off.length} nguồn chậm hoặc lỗi`, total: off.length, rows: off.map(r => [r[0], r[1], r[2], r[3]]) } } : {}) },
