@@ -58,7 +58,18 @@ function AskMany($qs) {
 try { $plan = Ask 'step=plan' }
 catch {
   $st = try { [int]$_.Exception.Response.StatusCode } catch { 0 }
-  if ($st -eq 429) { Put Yellow ' ~ ' Gray 'Vừa có một lần kiểm khác chạy. Đợi khoảng 1 phút rồi chạy lại.' } else { Put Red ' × ' Gray ('Không nối được máy chủ: ' + $_.Exception.Message) }
+  # What the Worker said (fail.ts: error, detail, reset_at), not only the HTTP status line.
+  $body = $_.ErrorDetails.Message
+  if (-not $body) { try { $body = (New-Object IO.StreamReader($_.Exception.Response.GetResponseStream(), [Text.Encoding]::UTF8)).ReadToEnd() } catch {} }
+  $why = try { $body | ConvertFrom-Json } catch { $null }
+  if ($st -eq 429) { Put Yellow ' ~ ' Gray 'Vừa có một lần kiểm khác chạy. Đợi khoảng 1 phút rồi chạy lại.' }
+  elseif ($why.error -eq 'd1_limit') {
+    Put Yellow ' ~ ' Gray $why.detail
+    if ($why.reset_at) { Put DarkGray '   Mở lại lúc ' Gray (T $why.reset_at 'HH:mm dd/MM') DarkGray ('   (HTTP ' + $st + ' · ' + $why.error + ')') }
+  }
+  elseif ($why.detail) { Put Red ' × ' Gray ('Máy chủ báo lỗi: ' + $why.detail) DarkGray ('   (HTTP ' + $st + ' · ' + $why.error + ')') }
+  elseif ($st) { Put Red ' × ' Gray ('Máy chủ trả HTTP ' + $st + ': ' + $_.Exception.Message) }
+  else { Put Red ' × ' Gray ('Không nối được máy chủ: ' + $_.Exception.Message) }
   return
 }
 $days = @($plan.days); $today = $days[-1]; $sid = [string]$plan.sid

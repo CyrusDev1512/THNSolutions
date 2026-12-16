@@ -2,6 +2,7 @@
 // Báo cáo chi phí + Copilot, and three cron lanes that read Facebook, Google and POS Pancake (read-only) into D1.
 import { adsTick, liveJson, posTick, publishTick } from './tick'
 import { sleep } from './util'
+import { failBody, isD1Limit } from './fail'
 import { kiem } from './kiem'
 import { ask } from './ask'
 import { conn, keyLines } from './conn'
@@ -61,8 +62,22 @@ async function gate(req: Request, env: Env, url: URL): Promise<Response | null> 
   return url.pathname.startsWith('/api/') ? json({ error: 'unauthorized' }, 401) : loginPage(env)
 }
 
+const fail = (e: unknown) => { const [st, body] = failBody(e); console.error(body.error, body.detail); return json(body, st) }
+/** For the answers that report { ok: false, err } instead of an HTTP error: the real reason when D1 is out of reads. */
+const softErr = (e: unknown, plain: string) => ({ ok: false, err: isD1Limit(e) ? failBody(e)[1].detail : plain })
+
 export default {
   async fetch(req: Request, env: Env) {
+    try { return await route(req, env) } catch (e) { return fail(e) }
+  },
+  async scheduled(ev: ScheduledEvent, env: Env, ctx: ExecutionContext) {
+    const run: Promise<unknown> = ev.cron === CRON.ads ? adsTick(env) : ev.cron === CRON.publish ? publishTick(env).finally(() => notifyTick(env).catch(() => {})) : posTick(env, ev.cron === CRON.pos2 ? 1 : ev.cron === CRON.pos3 ? 2 : 0)
+    // A failed run says why in the Worker's log (wrangler tail), D1 out of reads included.
+    ctx.waitUntil(run.catch(e => { const [, b] = failBody(e); console.error('cron', ev.cron, b.error, b.detail) }))
+  },
+}
+
+async function route(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url)
     // Manual run with its own key: one slice of a lane; ?drain=1 keeps going until the lane is idle (developer's machine).
     if (url.pathname === '/api/sync' && req.method === 'POST') {
@@ -84,7 +99,7 @@ export default {
       return new Response(r.body, { status: r.status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } })
     }
     if (url.pathname === '/api/kiem') {
-      return kiem(req, env, url).catch(e => json({ error: String((e as Error).message).slice(0, 60) }, 500))
+      return kiem(req, env, url).catch(fail)
     }
     const stop = await gate(req, env, url)
     if (stop) return stop
@@ -107,21 +122,16 @@ export default {
     if (url.pathname === '/api/live') {
       // Signed in (past the gate): the page may edit Cấu hình kết nối; keys go out as their last 4 characters only.
       // D1 out of its reads for the day (Free plan, resets 07:00 VN): the page says so instead of showing invented figures.
-      const live = await liveJson(env).catch((e: Error) => { if (/limit|exceeded/i.test(String(e?.message))) return null; throw e })
-      if (live === null) return json({ error: 'd1_limit' }, 503)
+      const live = await liveJson(env)
       const keys = await keyLines(env).catch(() => [])
       return json(live.slice(0, -1) + ',"edit":true,"keys":' + JSON.stringify(keys) + '}')
     }
-    if (url.pathname === '/api/conn') return json(await conn(req, env).catch(() => ({ ok: false, err: 'Chưa làm được, thử lại sau' })))
+    if (url.pathname === '/api/conn') return json(await conn(req, env).catch(e => softErr(e, 'Chưa làm được, thử lại sau')))
     if (url.pathname === '/api/ask') return ask(req, env)
     // Quản lý đơn hàng: one Team's day with the customer, read from POS (orders.ts), behind the gate like the rest.
-    if (url.pathname === '/api/orders') return orders(req, env).catch(() => json({ error: 'Chưa đọc được POS, thử lại sau' }, 502))
+    if (url.pathname === '/api/orders') return orders(req, env).catch(e => isD1Limit(e) ? fail(e) : json({ error: 'Chưa đọc được POS, thử lại sau' }, 502))
     // Tự động → Telegram (notify.ts): the bot token is sealed in D1 and never sent back to the page.
-    if (url.pathname === '/api/notify') return json(await notifyApi(req, env).catch(() => ({ ok: false, err: 'Chưa làm được, thử lại sau' })))
+    if (url.pathname === '/api/notify') return json(await notifyApi(req, env).catch(e => softErr(e, 'Chưa làm được, thử lại sau')))
     if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404)
     return env.ASSETS.fetch(req)
-  },
-  async scheduled(ev: ScheduledEvent, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(ev.cron === CRON.ads ? adsTick(env) : ev.cron === CRON.publish ? publishTick(env).finally(() => notifyTick(env).catch(() => {})) : posTick(env, ev.cron === CRON.pos2 ? 1 : ev.cron === CRON.pos3 ? 2 : 0))
-  },
 }
