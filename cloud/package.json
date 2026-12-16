@@ -6,7 +6,8 @@
     "dev": "wrangler dev --test-scheduled",
     "check": "node ../node_modules/typescript/bin/tsc -p .",
     "test": "esbuild \"test/*.test.ts\" --bundle --platform=node --format=esm --outdir=.test --out-extension:.js=.mjs --log-level=warning && node --test \".test/*.mjs\"",
-    "deploy": "npm run check && npm test && wrangler deploy"
+    "handoff": "python make_handoff.py",
+    "deploy": "npm run check && npm test && python make_handoff.py && wrangler deploy"
   },
   "devDependencies": {
     "wrangler": "^4"

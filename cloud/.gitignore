@@ -11,3 +11,4 @@ secrets/
 # Kho: the page is in git, its figures are not
 public/kho/data/
 .test/
+public/handoff/

@@ -17,3 +17,14 @@ test('other errors keep their words, never a key', () => {
   assert.doesNotMatch(b.detail, /EAAG|1234567890123/)
   assert.equal(isD1Limit(new Error('SQLITE_CONSTRAINT')), false)
 })
+
+test('the handoff pack holds every setting table and no live:* piece', async () => {
+  const { CONFIG_TABLES, keepConfig } = await import('../src/handoff')
+  const asked: string[] = []; let saved = ''
+  const db = { prepare: (q: string) => { asked.push(q); return q }, batch: async (qs: string[]) => qs.map(q => ({ results: q.includes('state') ? [{ key: 'pos:1', value: '9' }] : [{ id: 'x' }] })) }
+  await keepConfig({ DB: db, LIVE: { put: async (_k: string, v: string) => { saved = v } } } as any, new Date('2026-12-16T00:00:00Z'))
+  const pack = JSON.parse(saved)
+  assert.deepEqual(Object.keys(pack.tables), [...CONFIG_TABLES, 'state'])
+  assert.ok(asked.at(-1)!.includes("NOT LIKE 'live:%'"))
+  assert.ok(!CONFIG_TABLES.includes('pos_order' as any) && !CONFIG_TABLES.includes('cost_day' as any))
+})

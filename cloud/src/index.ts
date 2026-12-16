@@ -3,6 +3,7 @@
 import { adsTick, liveJson, posTick, publishTick } from './tick'
 import { sleep } from './util'
 import { failBody, isD1Limit } from './fail'
+import { handoff, keepConfig } from './handoff'
 import { kiem } from './kiem'
 import { ask } from './ask'
 import { conn, keyLines } from './conn'
@@ -17,6 +18,7 @@ export interface Env {
   FB_TOKENS: string            // JSON: { "<team id>": ["token1", "token2", …] }
   GOOGLE_CREDS: string         // JSON: { "<team id>": { mcc, key } }
   POS_KEYS: string             // JSON: [{ team_id, shop_id, api_key }]
+  LIVE: KVNamespace            // the last /api/live built (wrangler.toml), served when D1 is out of reads
   SYNC_KEY: string             // header X-Sync-Key for a manual run (/api/sync)
   ACCESS_CODE?: string         // the code people type to open the page (only while LOGIN_USER / LOGIN_PASS are unset)
   LOGIN_USER?: string          // the one shared account: user name …
@@ -62,6 +64,8 @@ async function gate(req: Request, env: Env, url: URL): Promise<Response | null> 
   return url.pathname.startsWith('/api/') ? json({ error: 'unauthorized' }, 401) : loginPage(env)
 }
 
+/** After each publish: the figures just built go to KV too (no keys in them, the same text /api/live sends). */
+async function keepLive(env: Env) { await env.LIVE.put('live', await liveJson(env)) }
 const fail = (e: unknown) => { const [st, body] = failBody(e); console.error(body.error, body.detail); return json(body, st) }
 /** For the answers that report { ok: false, err } instead of an HTTP error: the real reason when D1 is out of reads. */
 const softErr = (e: unknown, plain: string) => ({ ok: false, err: isD1Limit(e) ? failBody(e)[1].detail : plain })
@@ -71,7 +75,7 @@ export default {
     try { return await route(req, env) } catch (e) { return fail(e) }
   },
   async scheduled(ev: ScheduledEvent, env: Env, ctx: ExecutionContext) {
-    const run: Promise<unknown> = ev.cron === CRON.ads ? adsTick(env) : ev.cron === CRON.publish ? publishTick(env).finally(() => notifyTick(env).catch(() => {})) : posTick(env, ev.cron === CRON.pos2 ? 1 : ev.cron === CRON.pos3 ? 2 : 0)
+    const run: Promise<unknown> = ev.cron === CRON.ads ? adsTick(env) : ev.cron === CRON.publish ? publishTick(env).then(r => Promise.all([keepLive(env), r.old ? keepConfig(env) : null])).finally(() => notifyTick(env).catch(() => {})) : posTick(env, ev.cron === CRON.pos2 ? 1 : ev.cron === CRON.pos3 ? 2 : 0)
     // A failed run says why in the Worker's log (wrangler tail), D1 out of reads included.
     ctx.waitUntil(run.catch(e => { const [, b] = failBody(e); console.error('cron', ev.cron, b.error, b.detail) }))
   },
@@ -122,10 +126,19 @@ async function route(req: Request, env: Env): Promise<Response> {
     if (url.pathname === '/api/live') {
       // Signed in (past the gate): the page may edit Cấu hình kết nối; keys go out as their last 4 characters only.
       // D1 out of its reads for the day (Free plan, resets 07:00 VN): the page says so instead of showing invented figures.
-      const live = await liveJson(env)
+      let live: string
+      try { live = await liveJson(env) } catch (e) {
+        // D1 out of reads: the last figures kept in KV, marked stale (the page shows their time and blocks edits).
+        const kept = isD1Limit(e) ? await env.LIVE.get('live').catch(() => null) : null
+        if (!kept) throw e
+        const [, why] = failBody(e)
+        return json(kept.slice(0, -1) + ',"edit":false,"keys":[],"stale":' + JSON.stringify(why) + '}')
+      }
       const keys = await keyLines(env).catch(() => [])
       return json(live.slice(0, -1) + ',"edit":true,"keys":' + JSON.stringify(keys) + '}')
     }
+    // Gói chuyển máy chủ (handoff.ts): KV only, so it answers when D1 is out of reads.
+    if (url.pathname === '/api/handoff') return handoff(env, url)
     if (url.pathname === '/api/conn') return json(await conn(req, env).catch(e => softErr(e, 'Chưa làm được, thử lại sau')))
     if (url.pathname === '/api/ask') return ask(req, env)
     // Quản lý đơn hàng: one Team's day with the customer, read from POS (orders.ts), behind the gate like the rest.
