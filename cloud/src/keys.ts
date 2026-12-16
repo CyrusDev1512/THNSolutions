@@ -3,6 +3,7 @@
 // nothing usable. The crons read the keys of the Worker secrets (FB_TOKENS, GOOGLE_CREDS, POS_KEYS) together with these.
 // A key of the secrets is "removed" with a row that only says off = 1; the secret itself stays as it is.
 import type { Env } from './index'
+import { orSnap, rowsOf } from './snapshot'
 
 export type Creds = Record<string, { mcc: string; key: any; developer?: string }>
 export type PosKey = { team_id: string; shop_id: string; api_key: string }
@@ -46,7 +47,8 @@ export function secretNames(env: Env) {
 }
 
 export async function keyRows(env: Env): Promise<KeyRow[]> {
-  return (await env.DB.prepare('SELECT team_id, platform, name, sealed, plain, mask, sees, exp, off FROM conn_key').all<KeyRow>()).results
+  return orSnap(env, async () => (await env.DB.prepare('SELECT team_id, platform, name, sealed, plain, mask, sees, exp, off FROM conn_key').all<KeyRow>()).results,
+    sn => rowsOf(sn, 'conn_key').map(r => ({ ...r, off: Number(r.off) || 0 })))
 }
 
 let cache: { at: number; keys: Keys } | null = null

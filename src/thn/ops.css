@@ -11,7 +11,7 @@
 .o-h .o-acts { margin-left: auto; display: flex; gap: 8px; }
 .o-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 13px; border: 1px solid var(--t-rule-2); border-radius: var(--t-r-ctl); background: var(--t-sheet); color: var(--t-ink); font: 500 13.5px var(--t-font); white-space: nowrap; cursor: pointer; }
 .o-btn:hover { border-color: var(--t-ink-3); }
-.o-btn.pri { background: var(--t-cobalt); border-color: var(--t-cobalt); color: #fff; font-weight: 600; }
+.o-btn.pri { background: var(--t-cobalt); border-color: var(--t-cobalt); color: var(--t-on-cobalt, #fff); font-weight: 600; }
 .o-btn.pri:hover { background: var(--t-cobalt-ink); }
 .o-btn.sm { height: 30px; padding: 0 10px; font-size: 12.5px; }
 .o-btn[disabled] { opacity: .5; cursor: default; }
@@ -47,10 +47,10 @@ textarea.o-f { height: auto; width: 100%; padding: 8px 10px; line-height: 1.5; r
 .o-tb .r { text-align: right; white-space: nowrap; }
 .o-tb td b { color: var(--t-ink); font-weight: 600; }
 .o-tb td small { display: block; color: var(--t-ink-3); font-size: 12px; }
-.o-tb tr.grp td { background: #FAFBFD; font-size: 12px; font-weight: 600; color: var(--t-ink-3); padding: 7px 12px; }
+.o-tb tr.grp td { background: var(--t-hi, #FAFBFD); font-size: 12px; font-weight: 600; color: var(--t-ink-3); padding: 7px 12px; }
 .o-tb tr.grp td b { color: var(--t-ink); }
-.o-tb tbody tr:not(.grp):hover td { background: #FAFBFD; }
-.o-tb tr.man td { background: #FFFCF4; }
+.o-tb tbody tr:not(.grp):hover td { background: var(--t-hi, #FAFBFD); }
+.o-tb tr.man td { background: var(--t-hi-warm, #FFFCF4); }
 .o-tb tr.edit td { background: var(--t-cobalt-wash) !important; }
 .o-tb tr.edit .o-f { width: 100%; height: 32px; }
 .o-tb tfoot td { position: sticky; bottom: 0; background: var(--t-sheet); border-top: 1px solid var(--t-rule-2); border-bottom: 0; font-weight: 600; color: var(--t-ink); }
@@ -135,7 +135,7 @@ textarea.o-f { height: auto; width: 100%; padding: 8px 10px; line-height: 1.5; r
 .o-chk { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 13.5px; }
 .o-chk input { width: 16px; height: 16px; accent-color: var(--t-cobalt); }
 .o-add { border: 0; background: none; padding: 2px 0 0; color: var(--t-cobalt); font: 600 12.5px var(--t-font); cursor: pointer; }
-.o-act { padding: 8px; margin-bottom: 6px; border: 1px solid var(--t-rule); border-radius: 10px; background: #FCFCFE; }
+.o-act { padding: 8px; margin-bottom: 6px; border: 1px solid var(--t-rule); border-radius: 10px; background: var(--t-hi, #FCFCFE); }
 .o-ci { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--t-rule-2); background: var(--t-sheet); font: 700 10.5px var(--t-font); color: var(--t-ink-3); cursor: pointer; }
 .o-ci[aria-pressed=true] { background: var(--c); border-color: var(--c); color: #fff; }
 .o-ci[disabled] { opacity: .35; cursor: not-allowed; }
@@ -160,7 +160,7 @@ textarea.o-f { height: auto; width: 100%; padding: 8px 10px; line-height: 1.5; r
   .o-tb, .o-foot { display: none; }
   .o-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; }
   .o-card { border: 1px solid var(--t-rule); border-radius: 12px; background: var(--t-sheet); padding: 11px 12px; }
-  .o-card.man { background: #FFFCF4; }
+  .o-card.man { background: var(--t-hi-warm, #FFFCF4); }
   .o-card .l1 { display: flex; align-items: center; gap: 8px; }
   .o-card .l1 b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--t-ink); font-weight: 600; }
   .o-card .l1 .num { font-weight: 700; color: var(--t-ink); }

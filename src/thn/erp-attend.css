@@ -96,14 +96,14 @@
 
 /* Duyệt chấm công */
 .z-pill.soft { border: 0; background: var(--t-sunk); height: 32px; }
-.z-pill.soft[aria-pressed=true] { background: var(--t-cobalt); color: #fff; }
+.z-pill.soft[aria-pressed=true] { background: var(--t-cobalt); color: var(--t-on-cobalt, #fff); }
 .rv-ev { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--t-rule); font-size: 13.5px; color: var(--t-ink-2); }
 .rv-ev:first-child { border-top: 0; }
 .rv-ev .id { min-width: 190px; }
 .rv-ev b { font-weight: 500; color: var(--t-ink); }
 .rv-ev small { display: block; margin-top: 2px; font-size: 12px; color: var(--t-ink-3); }
 .rv-ev .note { flex-basis: 100%; font-size: 12px; color: var(--t-ink-3); }
-.rv-dev { background: #FFFBF0; border-bottom: 1px solid var(--t-rule); }
+.rv-dev { background: var(--t-hi-warm, #FFFBF0); border-bottom: 1px solid var(--t-rule); }
 .rv-dev h4 { display: flex; align-items: center; gap: 8px; padding: 12px 16px 0; font-weight: 500; color: var(--t-ink); }
 .rv-log { max-height: 320px; overflow-y: auto; border: 1px solid var(--t-rule); border-radius: 10px; }
 .rv-log > div { padding: 9px 12px; border-top: 1px solid var(--t-rule); font-size: 12.5px; }

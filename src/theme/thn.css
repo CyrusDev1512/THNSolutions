@@ -31,3 +31,29 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--thn-pa
 #root :is(.primary-button, .crm-primary, button.primary) { background: var(--thn-cobalt); border-color: var(--thn-cobalt); color: #fff; }
 #root :is(.primary-button, .crm-primary, button.primary):hover { background: var(--thn-cobalt-ink); }
 .boot-brand-logo { border-radius: 16px !important; }
+
+/* Cài đặt → Giao diện (src/thn/look.ts stamps data-look / data-mode / data-pal / data-fx on <html>): the app screens take
+   the same accent and paper as the shell. Dark surfaces of the app come from its own [data-theme=dark] rules. */
+#thn-shell { position: relative; z-index: 1; }
+:root[data-mode=dark] { --thn-paper: #0E1117; --thn-ink: #EEF1F6; --thn-ink-2: #B9C1CF; --thn-ink-3: #8691A4; --thn-rule: #262D3A;
+  --thn-cobalt: #6E8BFF; --thn-cobalt-ink: #9CB0FF; --thn-cobalt-wash: rgba(110,139,255,.16); --thn-cobalt-line: rgba(110,139,255,.42); }
+:root[data-look=basic][data-pal=green] { --thn-cobalt: #0B8457; --thn-cobalt-ink: #086645; --thn-cobalt-wash: #E2F5EC; }
+:root[data-look=basic][data-pal=violet] { --thn-cobalt: #6D3FD8; --thn-cobalt-ink: #5730B4; --thn-cobalt-wash: #F0EAFF; }
+:root[data-look=basic][data-mode=dark][data-pal=green] { --thn-cobalt: #3CCB94; --thn-cobalt-ink: #7BE0B8; --thn-cobalt-wash: rgba(60,203,148,.15); }
+:root[data-look=basic][data-mode=dark][data-pal=violet] { --thn-cobalt: #A98BFF; --thn-cobalt-ink: #C8B6FF; --thn-cobalt-wash: rgba(169,139,255,.16); }
+:root[data-look=cyber] { --thn-paper: #050506; --thn-ink: #F2F1EC; --thn-ink-2: #C4C3BD; --thn-ink-3: #8E9097; --thn-rule: rgba(231,230,225,.12);
+  --thn-cobalt: #F3E600; --thn-cobalt-ink: #FFF45C; --thn-cobalt-wash: rgba(243,230,0,.1); --thn-cobalt-line: rgba(243,230,0,.5);
+  --font: 'Chakra Petch', 'Be Vietnam Pro', system-ui, sans-serif; --font-family-primary: var(--font); }
+:root[data-look=cyber][data-pal=red] { --thn-cobalt: #FF2D3F; --thn-cobalt-ink: #FF6B78; --thn-cobalt-wash: rgba(255,45,63,.11); }
+:root[data-look=cyber][data-pal=cyan] { --thn-cobalt: #2BD9E8; --thn-cobalt-ink: #7DEBF4; --thn-cobalt-wash: rgba(43,217,232,.11); }
+:root[data-look=space] { --thn-paper: #06080D; --thn-ink: #F3EFE8; --thn-ink-2: #C9CBD1; --thn-ink-3: #9A9FAA; --thn-rule: rgba(255,255,255,.09);
+  --thn-cobalt: #E8B37B; --thn-cobalt-ink: #F4CC9E; --thn-cobalt-wash: rgba(232,179,123,.12); --thn-cobalt-line: rgba(232,179,123,.45); }
+:root[data-look=space][data-pal=ice] { --thn-cobalt: #8FD3F0; --thn-cobalt-ink: #B9E4F7; --thn-cobalt-wash: rgba(143,211,240,.12); }
+:root[data-look=space][data-pal=nebula] { --thn-cobalt: #B9A0FF; --thn-cobalt-ink: #D3C4FF; --thn-cobalt-wash: rgba(185,160,255,.13); }
+:root[data-look=station] { --thn-paper: #07080A; --thn-ink: #ECEAE4; --thn-ink-2: #A9ABB1; --thn-ink-3: #7D8088; --thn-rule: rgba(236,234,228,.12);
+  --thn-cobalt: #FF5A1F; --thn-cobalt-ink: #FF7A45; --thn-cobalt-wash: rgba(255,90,31,.12); --thn-cobalt-line: rgba(255,90,31,.45); }
+:root[data-look=station][data-mode=light] { --thn-paper: #F4F3EF; --thn-ink: #111214; --thn-ink-2: #4A4D54; --thn-ink-3: #6E7178; --thn-rule: #D9D7D0;
+  --thn-cobalt: #E64A12; --thn-cobalt-ink: #C43D0C; --thn-cobalt-wash: rgba(255,90,31,.1); --thn-cobalt-line: rgba(230,74,18,.35); }
+:root:is([data-look=cyber], [data-look=space], [data-look=station]) #root :is(.primary-button, .crm-primary, button.primary) { color: #0B0B0B; }
+:root[data-fx=on] :is(body, #root) { background: transparent; }
+:root[data-fx=on] { background: var(--thn-paper); }

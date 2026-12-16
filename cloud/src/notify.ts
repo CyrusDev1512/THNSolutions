@@ -5,8 +5,9 @@
 // notifyTick runs on the publish cron (every 10 minutes) and sends what the switched-on rules say, in the Team and
 // staff names the page shows (alias). Which triggers can run here is the table RUNS: a new trigger is one entry.
 import { seal, unseal } from './keys'
+import { orSnap, rowsOf } from './snapshot'
 
-type Env = { DB: D1Database; SEAL_KEY?: string }
+type Env = { DB: D1Database; SEAL_KEY?: string; LIVE?: KVNamespace }
 export type Cond = [string, string, string]
 export type Act = { type: string; ch?: string[]; to?: string[]; msg?: string }
 export type Rule = { id: string; p: string; when: string; conds: Cond[]; acts: Act[]; on: boolean; from?: string; to?: string; once?: boolean }
@@ -47,8 +48,10 @@ async function tg(token: string, method: string, body?: unknown) {
   if (!j.ok) throw new Error(String(j.description ?? r.status).slice(0, 80))
   return j.result
 }
-const store = (env: Env, ids: string[]) => env.DB.prepare(`SELECT id, data FROM conn_store WHERE kind = 'notify' AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all<{ id: string; data: string }>()
-  .then(r => Object.fromEntries(r.results.map(x => [x.id, JSON.parse(x.data)])))
+// D1 out of reads: the rules and chats from the KV copy (snapshot.ts), so Tự động still shows them.
+const store = (env: Env, ids: string[]) => orSnap(env, () => env.DB.prepare(`SELECT id, data FROM conn_store WHERE kind = 'notify' AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all<{ id: string; data: string }>().then(r => r.results),
+  sn => rowsOf(sn, 'conn_store').filter(x => x.kind === 'notify' && ids.includes(x.id)))
+  .then(r => Object.fromEntries(r.map(x => [x.id, JSON.parse(x.data)])))
 const put = (env: Env, id: string, data: unknown) => env.DB.prepare("INSERT OR REPLACE INTO conn_store (kind, id, team_id, data) VALUES ('notify', ?, '', ?)").bind(id, JSON.stringify(data))
 const tokenOf = async (env: Env, tgRow: any) => tgRow?.sealed ? await unseal(env as any, tgRow.sealed).catch(() => '') : ''
 

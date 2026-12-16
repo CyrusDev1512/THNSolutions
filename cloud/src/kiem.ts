@@ -9,6 +9,8 @@ import type { Env } from './index'
 import { accessToken, credOf } from './google'
 import { keysOf } from './keys'
 import { newCtx, vnd, type Ctx } from './util'
+import { aliasOf, keptKiem, keptLive, orSnap, rowsOf, snap, stateOf } from './snapshot'
+import { isD1Limit } from './fail'
 
 const POS = 'https://pos.pages.fm/api/v1/'
 const PAGE = 300
@@ -46,16 +48,30 @@ async function traced(url: string, init: RequestInit, host: string, path: string
 const parse = (s: string): any => { try { return JSON.parse(s) } catch { return {} } }
 
 type Acc = { platform: string; account_id: string; team_id: string; currency: string; login: string | null; name: string; code: string }
-type Read = { n: number }
+/** Rows D1 read for this call; `kept` is the time of the KV copy used when D1 was out of reads (snapshot.ts). */
+type Read = { n: number; kept?: string }
 async function rows<T = any>(env: Env, read: Read, sql: string, ...b: unknown[]) {
   const r = await env.DB.prepare(sql).bind(...b).all<T>(); read.n += Number(r.meta?.rows_read ?? 0); return r.results
 }
-const accounts = (env: Env, read: Read) => rows<Acc>(env, read, `SELECT a.platform, a.account_id, a.team_id, a.currency, a.login, COALESCE(x.name, 'Tài khoản mới') name, COALESCE(x.code, '') code
-  FROM account a LEFT JOIN alias x ON x.kind = 'account' AND x.id = a.platform || ':' || a.account_id WHERE COALESCE(a.off, 0) = 0 ORDER BY a.platform, a.account_id`)
-const shops = (env: Env, read: Read) => rows(env, read, `SELECT s.shop_id, s.team_id, s.currency, COALESCE(x.name, 'Shop') name, (SELECT value FROM state WHERE key = 'pos:' || s.shop_id) read_to
-  FROM pos_shop s LEFT JOIN alias x ON x.kind = 'shop' AND x.id = s.shop_id ORDER BY s.shop_id`)
+// Each read below goes to D1, or to the KV copy when D1 is out of reads for the day (the same rows, same order).
+const kept = <T>(env: Env, read: Read, d1: () => Promise<T>, fromSnap: Parameters<typeof orSnap<T>>[2]) =>
+  orSnap(env, d1, async sn => { read.kept ||= sn.at; return fromSnap(sn) })
+const byText = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0
+const accounts = (env: Env, read: Read) => kept(env, read, () => rows<Acc>(env, read, `SELECT a.platform, a.account_id, a.team_id, a.currency, a.login, COALESCE(x.name, 'Tài khoản mới') name, COALESCE(x.code, '') code
+  FROM account a LEFT JOIN alias x ON x.kind = 'account' AND x.id = a.platform || ':' || a.account_id WHERE COALESCE(a.off, 0) = 0 ORDER BY a.platform, a.account_id`), sn => {
+  const al = aliasOf(sn)
+  return rowsOf(sn, 'account').filter(a => !Number(a.off)).sort((a, b) => byText(a.platform, b.platform) || byText(String(a.account_id), String(b.account_id)))
+    .map(a => { const x = al('account', a.platform + ':' + a.account_id); return { platform: a.platform, account_id: String(a.account_id), team_id: a.team_id, currency: a.currency, login: a.login, name: x?.name ?? 'Tài khoản mới', code: x?.code ?? '' } })
+})
+const shops = (env: Env, read: Read) => kept(env, read, () => rows(env, read, `SELECT s.shop_id, s.team_id, s.currency, COALESCE(x.name, 'Shop') name, (SELECT value FROM state WHERE key = 'pos:' || s.shop_id) read_to
+  FROM pos_shop s LEFT JOIN alias x ON x.kind = 'shop' AND x.id = s.shop_id ORDER BY s.shop_id`), sn => {
+  const al = aliasOf(sn)
+  return [...rowsOf(sn, 'pos_shop')].sort((a, b) => byText(String(a.shop_id), String(b.shop_id)))
+    .map(x => ({ shop_id: String(x.shop_id), team_id: x.team_id, currency: x.currency, name: al('shop', String(x.shop_id))?.name ?? 'Shop', read_to: stateOf(sn, 'pos:' + x.shop_id) ?? null }))
+})
 async function rates(c: Ctx, read: Read) {
-  for (const x of await rows(c.env, read, 'SELECT team_id, month, rate, usd_rate FROM team_rate ORDER BY month')) {
+  const list = await kept(c.env, read, () => rows(c.env, read, 'SELECT team_id, month, rate, usd_rate FROM team_rate ORDER BY month'), sn => [...rowsOf(sn, 'team_rate')].sort((a, b) => byText(a.month, b.month)))
+  for (const x of list) {
     const l = c.rates.get(x.team_id) ?? []; l.push({ month: x.month, rate: x.rate, usd: x.usd_rate }); c.rates.set(x.team_id, l)
   }
 }
@@ -104,14 +120,30 @@ export async function kiem(req: Request, env: Env, url: URL): Promise<Response> 
     const s = p.get('sid') ?? ''
     if (!s || (s !== await sidOf(env, slot) && s !== await sidOf(env, slot - 1))) return json({ error: 'session' }, 403)
   }
-  const teamNames = new Map((await rows(env, read, "SELECT t.id, COALESCE(a.name, 'Team mới') name FROM team t LEFT JOIN alias a ON a.kind = 'team' AND a.id = t.id")).map(r => [r.id, r.name]))
+  const teamNames = new Map((await kept(env, read, () => rows(env, read, "SELECT t.id, COALESCE(a.name, 'Team mới') name FROM team t LEFT JOIN alias a ON a.kind = 'team' AND a.id = t.id"),
+    sn => { const al = aliasOf(sn); return rowsOf(sn, 'team').map(t => ({ id: t.id, name: al('team', t.id)?.name ?? 'Team mới' })) })).map(r => [r.id, r.name]))
 
   if (step === 'plan') {
-    const [acc, sh] = await Promise.all([accounts(env, read), shops(env, read)])
-    const cost = await rows(env, read, `SELECT platform, account_id, date, SUM(spend) s, SUM(spend_vnd) v, MAX(updated_at) at FROM cost_day WHERE date BETWEEN ?1 AND ?2 GROUP BY 1, 2, 3`, first, last)
-    const sales = await rows(env, read, `SELECT shop_id, date, COUNT(*) n, SUM(counted) k, SUM(CASE WHEN counted = 1 THEN value_vnd ELSE 0 END) v FROM pos_order WHERE date BETWEEN ?1 AND ?2 GROUP BY 1, 2`, first, last)
-    const ck = new Map(cost.map(r => [`${r.platform}:${r.account_id}:${r.date}`, r])), c = newCtx(env)
+    const [accs, sh] = await Promise.all([accounts(env, read), shops(env, read)]), acc = accs
+    const c = newCtx(env)
     await rates(c, read)
+    let cost: any[], sales: any[]
+    try {
+      cost = await rows(env, read, `SELECT platform, account_id, date, SUM(spend) s, SUM(spend_vnd) v, MAX(updated_at) at FROM cost_day WHERE date BETWEEN ?1 AND ?2 GROUP BY 1, 2, 3`, first, last)
+      sales = await rows(env, read, `SELECT shop_id, date, COUNT(*) n, SUM(counted) k, SUM(CASE WHEN counted = 1 THEN value_vnd ELSE 0 END) v FROM pos_order WHERE date BETWEEN ?1 AND ?2 GROUP BY 1, 2`, first, last)
+    } catch (e) {
+      // D1 out of reads: cost per account and day from the last /api/live kept in KV, sales per shop and day from KV 'kiem'.
+      const [lv, kk] = isD1Limit(e) ? await Promise.all([keptLive(env), keptKiem(env)]) : [null, null]
+      if (!lv) throw e
+      const L = JSON.parse(lv), team = new Map<string, string>((L.accounts ?? []).map((a: any) => [a.platform + ':' + a.account_id, a.team_uuid]))
+      read.kept = L.synced_at || read.kept
+      cost = (L.acc_days ?? []).filter((r: any[]) => r[1] >= first && r[1] <= last).map(([k, d, v, sp, at]: any[]) => {
+        const i = k.indexOf(':'), acc = k.slice(i + 1), a = accs.find(x => x.platform === k.slice(0, i) && x.account_id === acc)
+        return { platform: k.slice(0, i), account_id: acc, date: d, v, at: at ?? null, s: sp ?? (a ? v / vnd(c, team.get(k) ?? a.team_id, d, 1, a.currency) : v) }
+      })
+      sales = (kk?.shop_days ?? []).filter(r => r[1] >= first && r[1] <= last).map(([shop_id, date, n, k, v]) => ({ shop_id, date, n, k, v }))
+    }
+    const ck = new Map(cost.map(r => [`${r.platform}:${r.account_id}:${r.date}`, r]))
     return json({
       v: 2, sid, now: new Date(now).toISOString(), days, range: p.get('range') ?? 'today',
       accounts: acc.map(a => ({ team: teamNames.get(a.team_id) ?? 'Team mới', platform: a.platform, name: a.name, code: a.code, cur: a.currency,
@@ -120,7 +152,7 @@ export async function kiem(req: Request, env: Env, url: URL): Promise<Response> 
         thn: Object.fromEntries(days.map(d => { const r = ck.get(`${a.platform}:${a.account_id}:${d}`); return [d, r ? [r.s, r.v, r.at] : [0, 0, null]] })) })),
       shops: sh.map(s => ({ team: teamNames.get(s.team_id) ?? 'Team mới', name: s.name, ref: maskShop(s.shop_id), read_to: Number(s.read_to) || 0,
         thn: Object.fromEntries(days.map(d => { const r = sales.find(x => x.shop_id === s.shop_id && x.date === d); return [d, r ? [r.n, r.k, r.v] : [0, 0, 0]] })) })),
-      d1: read.n,
+      d1: read.n, ...(read.kept ? { kept: read.kept } : {}),
     })
   }
 
@@ -200,8 +232,14 @@ export async function kiem(req: Request, env: Env, url: URL): Promise<Response> 
     const tk = Number(p.get('tk')), tv = Number(p.get('tv'))
     if (p.has('tk') && (Math.abs(sum.v_old - tv) >= 1000 || sum.k_old !== tk) && live.length) {
       const ids = live.map(o => o.id), have = new Map<string, any>()
-      for (let x = 0; x < ids.length; x += 90)
-        for (const r of await rows(env, read, `SELECT id, status, counted, value_vnd FROM pos_order WHERE id IN (${ids.slice(x, x + 90).map(() => '?').join(',')})`, ...ids.slice(x, x + 90))) have.set(r.id, r)
+      try {
+        for (let x = 0; x < ids.length; x += 90)
+          for (const r of await rows(env, read, `SELECT id, status, counted, value_vnd FROM pos_order WHERE id IN (${ids.slice(x, x + 90).map(() => '?').join(',')})`, ...ids.slice(x, x + 90))) have.set(r.id, r)
+      } catch (e) {
+        // D1 out of reads: which orders make the gap cannot be named until it opens again; the totals still compare.
+        if (!isD1Limit(e)) throw e
+        return json({ ...sum, pages: trace.length, trace, diff: [], no_diff: 'D1 hết lượt đọc hôm nay: chưa chỉ ra được từng đơn lệch', d1: read.n, kept: read.kept ?? (await snap(env))?.at })
+      }
       diff = live.flatMap(o => {
         const t = have.get(o.id), thnV = t?.counted ? t.value_vnd : 0
         // Only what changes revenue: an order not counted on either side is no difference, whatever its status.
@@ -213,7 +251,7 @@ export async function kiem(req: Request, env: Env, url: URL): Promise<Response> 
           thn_row: t ? `pos_order{id=${o.show}} status=${t.status} counted=${t.counted} value_vnd=${Math.round(t.value_vnd)}` : `pos_order{id=${o.show}} -> không có dòng nào` }]
       }).slice(0, 20)
     }
-    return json({ ...sum, pages: trace.length, trace, diff, d1: read.n })
+    return json({ ...sum, pages: trace.length, trace, diff, d1: read.n, ...(read.kept ? { kept: read.kept } : {}) })
   }
   return json({ error: 'step' }, 400)
 }

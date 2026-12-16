@@ -17,7 +17,7 @@
 .ag-switch[aria-checked=true] i { transform: translateX(16px); }
 #p-agent .btn[disabled] { opacity: .5; pointer-events: none; }
 #p-agent .btn.sm { height: 30px; padding: 0 11px; font-size: 13px; }
-#p-agent .btn.pri { background: var(--t-cobalt); border-color: var(--t-cobalt); color: #fff; }
+#p-agent .btn.pri { background: var(--t-cobalt); border-color: var(--t-cobalt); color: var(--t-on-cobalt, #fff); }
 #p-agent .btn.pri:hover { background: var(--t-cobalt-ink); }
 #p-agent .i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 #p-agent .i.sm { width: 15px; height: 15px; }

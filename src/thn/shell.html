@@ -46,6 +46,49 @@
     </nav>
     <label class="cmd"><svg class="i sm"><use href="#i-search"/></svg><input id="cmdInput" placeholder="Hỏi Copilot…" aria-label="Hỏi Copilot"><kbd>Ctrl K</kbd></label>
     <span class="live" title="Việc hệ thống vừa tự làm"><i class="pulse"></i><span id="liveTx"></span></span>
+    <span class="lk" id="lk">
+      <button class="hof-btn" id="lkBtn" aria-expanded="false" aria-controls="lkMenu" title="Cài đặt" aria-label="Cài đặt"><svg class="i sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
+      <div class="lk-menu" id="lkMenu" role="dialog" aria-label="Cài đặt" hidden>
+        <div class="lk-head"><b>Cài đặt</b><small>Lưu trên trình duyệt này</small></div>
+        <h6>Giao diện</h6>
+        <div class="lk-looks">
+          <button class="lk-look" data-look="basic" aria-pressed="false"><span class="lk-art basic"><i></i><i></i><i></i></span>Basic</button>
+          <button class="lk-look" data-look="cyber" aria-pressed="false"><span class="lk-art cyber"><i></i><i></i><i></i></span>Cyberpunk</button>
+          <button class="lk-look" data-look="space" aria-pressed="false"><span class="lk-art space"><i></i><i></i><i></i></span>Vũ trụ</button>
+          <button class="lk-look" data-look="station" aria-pressed="false"><span class="lk-art station"><i></i><i></i><i></i></span>Trạm đêm</button>
+        </div>
+        <h6>Sáng tối</h6>
+        <div class="lk-seg" id="lkMode">
+          <button data-mode="light" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Sáng</button>
+          <button data-mode="dark" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>Tối</button>
+          <button data-mode="system" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Theo hệ thống</button>
+        </div>
+        <h6>Màu</h6>
+        <div class="lk-seg" id="lkPal"></div>
+        <hr>
+        <label class="lk-sw" id="lkFxRow"><span class="lk-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 10l-5 3.6L16.5 20 12 16.6 7.5 20 9 13.6 4 10l6.1-1.2Z"/></svg></span><span><b id="lkFxName">Hiệu ứng nền</b><small id="lkFxSt"></small></span><input type="checkbox" id="lkFx"><i class="lk-tg"></i></label>
+        <label class="lk-sw"><span class="lk-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M4.9 7l14.2 10M4.9 17 19.1 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg></span><span><b>Hiệu ứng mùa đông</b><small id="lkSnowSt"></small></span><input type="checkbox" id="lkSnow"><i class="lk-tg"></i></label>
+      </div>
+    </span>
+    <span class="hof" id="hof" hidden>
+      <button class="hof-btn" id="hofBtn" aria-expanded="false" aria-controls="hofMenu" title="Gói chuyển máy chủ"><svg class="i sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
+      <span class="hof-menu" id="hofMenu" role="menu" hidden>
+        <b>Tải về</b>
+        <h6>Gói chuyển máy chủ</h6>
+        <small>Khi hết hạn mức: dựng lại trên tài khoản Cloudflare khác.</small>
+        <button class="hof-all" id="hofAll" role="menuitem">Tải tất cả</button>
+        <a role="menuitem" href="/api/handoff" download>Dữ liệu KV <i>.json</i></a>
+        <a role="menuitem" href="/handoff/thn-worker.zip" download>Worker + hướng dẫn <i>.zip</i></a>
+        <a role="menuitem" href="/handoff/HANDOFF.md" target="_blank" rel="noopener">Hướng dẫn cho AI <i>.md</i></a>
+        <h6>Portfolio</h6>
+        <a role="menuitem" href="/tai-nguyen/portfolio-vu-tru.html" download>Vũ trụ <i>.html · 14 MB</i></a>
+        <a role="menuitem" href="/tai-nguyen/portfolio-cyberpunk.html" download>Cyberpunk <i>.html</i></a>
+        <a role="menuitem" href="/tai-nguyen/portfolio-moi.html" download>Bản mới <i>.html</i></a>
+        <h6>Thương hiệu</h6>
+        <a role="menuitem" href="/tai-nguyen/thn-logo.zip" download>Logo <i>.zip · 10 MB</i></a>
+        <a role="menuitem" href="/tai-nguyen/thn-tai-nguyen.zip" download>Tài nguyên hệ thống <i>.zip</i></a>
+      </span>
+    </span>
     <span class="av" title="Trần Hoàng Nam · CEO">TN</span>
   </header>
 

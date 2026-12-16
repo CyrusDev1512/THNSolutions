@@ -7,17 +7,7 @@
 // Orders and costs are not in it: on a new account the crons read them again from POS, Facebook and Google.
 import type { Env } from './index'
 
-export const CONFIG_TABLES = ['team', 'person', 'fx', 'account', 'code_ref', 'code_fix', 'team_rate', 'pos_shop', 'alias', 'page', 'conn_key', 'conn_store'] as const
-
-/** Reads the setting tables and the cron state (not the live:* pieces, those are `live`) into KV 'config'. */
-export async function keepConfig(env: Env, now = new Date()) {
-  const db = env.DB
-  const res = await db.batch([...CONFIG_TABLES.map(t => db.prepare(`SELECT * FROM ${t}`)), db.prepare("SELECT key, value FROM state WHERE key NOT LIKE 'live:%'")])
-  const tables: Record<string, unknown[]> = {}
-  CONFIG_TABLES.forEach((t, i) => { tables[t] = res[i].results })
-  tables.state = res[CONFIG_TABLES.length].results
-  await env.LIVE.put('config', JSON.stringify({ v: 1, at: now.toISOString(), tables }))
-}
+export { CONFIG_TABLES, keepConfig } from './snapshot'
 
 /** GET /api/handoff (behind the sign-in): one JSON file with both KV pieces, as a download. */
 export async function handoff(env: Env, url: URL, now = new Date()) {

@@ -28,3 +28,13 @@ test('the handoff pack holds every setting table and no live:* piece', async () 
   assert.ok(asked.at(-1)!.includes("NOT LIKE 'live:%'"))
   assert.ok(!CONFIG_TABLES.includes('pos_order' as any) && !CONFIG_TABLES.includes('cost_day' as any))
 })
+
+test('a read falls back to the KV copy only when D1 is out of reads', async () => {
+  const { orSnap } = await import('../src/snapshot')
+  const snap = JSON.stringify({ v: 1, at: '2026-12-16T00:00:00Z', tables: { team: [{ id: 't1' }] } })
+  const env = { DB: {} as any, LIVE: { get: async (k: string) => (k === 'snap' ? snap : null) } as any }
+  const limit = () => Promise.reject(new Error("D1_ERROR: Your account has exceeded D1's free tier daily row read limit. [code: 7500]"))
+  assert.deepEqual(await orSnap(env, limit, s => s.tables.team), [{ id: 't1' }])
+  assert.equal(await orSnap(env, async () => 'd1', () => 'kv'), 'd1')
+  await assert.rejects(orSnap(env, () => Promise.reject(new Error('SQLITE_CONSTRAINT')), () => 'kv'), /SQLITE_CONSTRAINT/)
+})

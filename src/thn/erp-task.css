@@ -62,7 +62,7 @@
 .tk-list { overflow: visible; }
 .tk-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--t-rule); cursor: pointer; }
 .tk-row:first-child { border-top: 0; }
-.tk-row:hover { background: #FAFBFD; }
+.tk-row:hover { background: var(--t-hi, #FAFBFD); }
 .tk-row b { display: block; font-weight: 500; color: var(--t-ink); font-size: 13.5px; }
 .tk-row b.done { text-decoration: line-through; color: var(--t-ink-3); }
 .tk-row small { display: block; margin-top: 2px; font-size: 12px; color: var(--t-ink-3); }

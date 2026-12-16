@@ -1,0 +1,210 @@
+/* Giao diện THN (look.ts): Basic (the paper + cobalt skin above), Cyberpunk and Vũ trụ. Every screen paints with the
+   --t-* tokens, so a look only re-points them; this file is added to both shadow roots (shell and Mở rộng).
+   Cyberpunk is the night-city portfolio (CyberTHN): near-black, one hard accent, cut corners, condensed type.
+   Vũ trụ is the black-hole portfolio (SpaceTHN): deep navy, warm gold, soft glass, a starfield behind. */
+
+:host([data-mode="dark"]) {
+  --t-paper: #0E1117; --t-sheet: #161B24; --t-sunk: #1C222D;
+  --t-ink: #EEF1F6; --t-ink-2: #B9C1CF; --t-ink-3: #8691A4;
+  --t-rule: #262D3A; --t-rule-2: #353D4D;
+  --t-cobalt: #6E8BFF; --t-cobalt-ink: #9CB0FF; --t-cobalt-wash: rgba(110,139,255,.16); --t-cobalt-line: rgba(110,139,255,.42);
+  --t-ok: #3CCB94; --t-ok-wash: rgba(60,203,148,.14); --t-warn: #F0A63A; --t-warn-wash: rgba(240,166,58,.14); --t-bad: #FF6B61; --t-bad-wash: rgba(255,107,97,.14);
+  --t-shadow-1: 0 1px 2px rgba(0,0,0,.4);
+  --t-shadow-2: 0 14px 36px -16px rgba(0,0,0,.7), 0 2px 6px -2px rgba(0,0,0,.4);
+  --t-shadow-3: 0 32px 70px -28px rgba(0,0,0,.8), 0 6px 16px -8px rgba(0,0,0,.5);
+  --t-on-cobalt: #fff;
+  --t-hi: rgba(255,255,255,.035); --t-hi-warm: rgba(240,166,58,.09);
+  color-scheme: dark;
+}
+
+:host([data-look="cyber"]) {
+  --t-paper: #050506; --t-sheet: #0B0C0F; --t-sunk: #121418;
+  --t-ink: #F2F1EC; --t-ink-2: #C4C3BD; --t-ink-3: #8E9097;
+  --t-rule: rgba(231,230,225,.12); --t-rule-2: rgba(231,230,225,.24);
+  --t-cobalt: #F3E600; --t-cobalt-ink: #FFF45C; --t-cobalt-wash: rgba(243,230,0,.1); --t-cobalt-line: rgba(243,230,0,.5);
+  --t-on-cobalt: #0B0B0B;
+  --t-ok: #2BE88A; --t-warn: #FFB02E; --t-bad: #FF3B3B;
+  --t-r-card: 0px; --t-r-ctl: 0px;
+  --t-font: 'Chakra Petch', 'Be Vietnam Pro', system-ui, sans-serif;
+  --t-display: 'Saira Extra Condensed', 'Chakra Petch', 'Arial Narrow', sans-serif;
+  --t-glow: 0 0 0 1px var(--t-cobalt-line), 0 0 22px -6px var(--t-cobalt);
+}
+:host([data-look="cyber"][data-pal="red"]) { --t-cobalt: #FF2D3F; --t-cobalt-ink: #FF6B78; --t-cobalt-wash: rgba(255,45,63,.11); --t-cobalt-line: rgba(255,45,63,.55); --t-on-cobalt: #0B0B0B; --t-bad: #FFB02E; }
+:host([data-look="cyber"][data-pal="cyan"]) { --t-cobalt: #2BD9E8; --t-cobalt-ink: #7DEBF4; --t-cobalt-wash: rgba(43,217,232,.11); --t-cobalt-line: rgba(43,217,232,.5); --t-on-cobalt: #04181A; }
+
+:host([data-look="space"]) {
+  --t-paper: #06080D; --t-sheet: #0E141D; --t-sunk: #131B27;
+  --t-ink: #F3EFE8; --t-ink-2: #C9CBD1; --t-ink-3: #9A9FAA;
+  --t-rule: rgba(255,255,255,.09); --t-rule-2: rgba(255,255,255,.18);
+  --t-cobalt: #E8B37B; --t-cobalt-ink: #F4CC9E; --t-cobalt-wash: rgba(232,179,123,.12); --t-cobalt-line: rgba(232,179,123,.45);
+  --t-on-cobalt: #1B1209;
+  --t-ok: #6FD6A8; --t-warn: #F2C35B; --t-bad: #FF7A6E;
+  --t-r-card: 18px; --t-r-ctl: 11px;
+  --t-display: 'Archivo', 'Be Vietnam Pro', system-ui, sans-serif;
+  --t-glow: 0 0 0 1px var(--t-cobalt-line), 0 0 40px -10px rgba(232,179,123,.55);
+}
+:host([data-look="space"][data-pal="ice"]) { --t-cobalt: #8FD3F0; --t-cobalt-ink: #B9E4F7; --t-cobalt-wash: rgba(143,211,240,.12); --t-cobalt-line: rgba(143,211,240,.45); --t-on-cobalt: #06161E; }
+:host([data-look="space"][data-pal="nebula"]) { --t-cobalt: #B9A0FF; --t-cobalt-ink: #D3C4FF; --t-cobalt-wash: rgba(185,160,255,.13); --t-cobalt-line: rgba(185,160,255,.45); --t-on-cobalt: #140B2A; }
+
+:host([data-look="basic"][data-pal="green"]) { --t-cobalt: #0B8457; --t-cobalt-ink: #086645; --t-cobalt-wash: #E2F5EC; --t-cobalt-line: #B3E2CB; }
+:host([data-look="basic"][data-pal="violet"]) { --t-cobalt: #6D3FD8; --t-cobalt-ink: #5730B4; --t-cobalt-wash: #F0EAFF; --t-cobalt-line: #D5C6FB; }
+:host([data-look="basic"][data-mode="dark"][data-pal="green"]) { --t-cobalt: #3CCB94; --t-cobalt-ink: #7BE0B8; --t-cobalt-wash: rgba(60,203,148,.15); --t-cobalt-line: rgba(60,203,148,.42); --t-on-cobalt: #04150E; }
+:host([data-look="basic"][data-mode="dark"][data-pal="violet"]) { --t-cobalt: #A98BFF; --t-cobalt-ink: #C8B6FF; --t-cobalt-wash: rgba(169,139,255,.16); --t-cobalt-line: rgba(169,139,255,.42); }
+
+/* Trạm đêm ("Trạm điều phối ban đêm", thn-portfolio-moi/DESIGN.md): night in three layers, ivory text, ONE signal
+   orange; one card type (a line, no shadow), corners 2–4px, condensed upper-case titles, no background motion.
+   Light = the paper surface of the same theme (quotes, contracts, print). */
+:host([data-look="station"]) {
+  --t-paper: #07080A; --t-sheet: #0D0F12; --t-sunk: #111214;
+  --t-ink: #ECEAE4; --t-ink-2: #A9ABB1; --t-ink-3: #7D8088;
+  --t-rule: rgba(236,234,228,.12); --t-rule-2: rgba(236,234,228,.26);
+  --t-cobalt: #FF5A1F; --t-cobalt-ink: #FF7A45; --t-cobalt-wash: rgba(255,90,31,.12); --t-cobalt-line: rgba(255,90,31,.45);
+  --t-on-cobalt: #0B0B0C;
+  --t-ok: #3CC48B; --t-ok-wash: rgba(60,196,139,.12); --t-warn: #E8A23B; --t-warn-wash: rgba(232,162,59,.12); --t-bad: #F0565C; --t-bad-wash: rgba(240,86,92,.12);
+  --t-r-card: 4px; --t-r-ctl: 2px;
+  --t-shadow-1: none; --t-shadow-2: none; --t-shadow-3: 0 24px 60px -24px rgba(0,0,0,.8);
+  --t-hi: rgba(236,234,228,.035); --t-hi-warm: rgba(255,90,31,.08);
+  --t-display: 'Saira Extra Condensed', 'Arial Narrow', sans-serif;
+  color-scheme: dark;
+}
+:host([data-look="station"][data-mode="light"]) {
+  --t-paper: #F4F3EF; --t-sheet: #FBFAF7; --t-sunk: #ECEBE5;
+  --t-ink: #111214; --t-ink-2: #4A4D54; --t-ink-3: #6E7178;
+  --t-rule: #D9D7D0; --t-rule-2: #C4C1B8;
+  --t-cobalt: #E64A12; --t-cobalt-ink: #C43D0C; --t-cobalt-wash: rgba(255,90,31,.1); --t-cobalt-line: rgba(230,74,18,.35);
+  --t-ok: #1F8A5B; --t-ok-wash: #E3F1E9; --t-warn: #A86400; --t-warn-wash: #F8EEDC; --t-bad: #C8322B; --t-bad-wash: #F9E6E4;
+  --t-hi: #F7F6F2; --t-hi-warm: #FBF1E8;
+  --t-shadow-3: 0 24px 60px -28px rgba(17,18,20,.35);
+  color-scheme: light;
+}
+:host([data-look="station"]) :is(h1, h2, .hm-hi) { font-family: var(--t-display); text-transform: uppercase; letter-spacing: 0; font-weight: 700; line-height: 1; }
+:host([data-look="station"]) :is(.panel, .ag-card, .ag-box, .ha-card, .z-card, .o-view, .o-tb, .od-tbl, .od-k, .o-k, .cx-kpi, .ch-box) { box-shadow: none; }
+:host([data-look="station"]) :is(.hof-all, .ch-send) { clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
+:host([data-look="station"]) .top { box-shadow: none; }
+:host([data-look="station"]) ::selection { background: #FF5A1F; color: #0B0B0C; }
+:host([data-look="station"]) :is(.lk-look, .lk-seg button, .lk-menu, .hof-menu) { border-radius: 4px; }
+/* Trạm đêm, the signatures of its DESIGN.md (user 16/12/2026: "trông chả đặc sắc gì"): the black-hole photo still at the
+   hero, narrow capitals with one orange signal light, a number strip cut by rules instead of cards, mono only for real
+   data (coordinates, clock, times), job rows whose wire runs orange on hover, the 10px cut corner on the primary button. */
+.st-strip { display: none; }
+:host([data-look="station"]) #v-home.on { position: relative; }
+:host([data-look="station"][data-mode="dark"]) #v-home.on {
+  background: linear-gradient(90deg, #07080A 0%, rgba(7,8,10,.95) 46%, rgba(7,8,10,.7) 68%, rgba(7,8,10,.22) 100%),
+    linear-gradient(0deg, #07080A 3%, rgba(7,8,10,0) 30%), url("/bg/anh/ho-den.webp") right -12vw center / auto 118% no-repeat, #07080A; }
+:host([data-look="station"]) .ch-hero h1 { font-size: clamp(44px, 5.4vw, 76px); line-height: .92; letter-spacing: -.01em; }
+:host([data-look="station"]) .ch-hero h1::after { content: ""; display: inline-block; width: .17em; height: .17em; margin-left: .1em; background: #FF5A1F; vertical-align: .06em; }
+:host([data-look="station"]) .ch-pulse { display: inline-flex; gap: 0; margin-top: 22px; padding: 0; border-block: 1px solid var(--t-rule); }
+:host([data-look="station"]) .ch-pulse button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px 24px 12px 20px; border: 0; border-left: 1px solid var(--t-rule); border-radius: 0;
+  background: none; font: 500 11.5px/1.3 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .04em; text-transform: uppercase; color: var(--t-ink-2); }
+:host([data-look="station"]) .ch-pulse button:first-child { border-left: 0; }
+:host([data-look="station"]) .ch-pulse button::before, :host([data-look="station"]) .ch-pulse button::after { display: none; }
+:host([data-look="station"]) .ch-pulse b { order: -1; font: 600 22px/1.1 "Be Vietnam Pro", system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.01em; text-transform: none; color: var(--t-ink); }
+:host([data-look="station"]) .ch-pulse [data-ask^="Có cảnh báo"] b { color: #FF5A1F; }
+:host([data-look="station"]) .ch-pulse button:hover { color: var(--t-ink); }
+:host([data-look="station"]) .ch-box { border-radius: 2px; box-shadow: none; }
+:host([data-look="station"][data-mode="dark"]) .ch-box { background: #07080A; border-color: rgba(236,234,228,.26); }
+:host([data-look="station"]) .ch-box:focus-within { border-color: #FF5A1F; box-shadow: 0 0 0 1px #FF5A1F; }
+:host([data-look="station"]) .ch-sugg button { border-radius: 0; background: linear-gradient(#FF5A1F, #FF5A1F) left bottom / 0 1px no-repeat; border-bottom: 1px solid var(--t-rule); transition: background-size .35s var(--t-ease), color .2s; }
+:host([data-look="station"]) .ch-sugg button:hover, :host([data-look="station"]) .ch-sugg button:focus-visible { background-size: 100% 1px; color: var(--t-ink); }
+:host([data-look="station"]) .top .nav button { border-radius: 0; background: none; }
+:host([data-look="station"]) :is(.hof-all, .ch-send) { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); border-radius: 0; }
+:host([data-look="station"]) :is([data-ago], time, .ago) { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .92em; letter-spacing: .02em; }
+:host([data-look="station"]) .st-strip { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 16px; padding: 12px 28px;
+  border-top: 1px solid var(--t-rule); font: 500 11px/1.3 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--t-ink-3); pointer-events: none; }
+:host([data-look="station"]) .st-strip b { font-weight: 500; color: var(--t-ink-2); }
+
+.lk-art.station { background: #07080A; box-shadow: inset 0 0 0 1px rgba(236,234,228,.14); border-radius: 4px; }
+.lk-art.station i:nth-child(1) { left: 8px; top: 9px; width: 46%; height: 8px; background: #ECEAE4; border-radius: 1px; }
+.lk-art.station i:nth-child(2) { left: 8px; top: 23px; width: 70%; height: 1px; background: rgba(236,234,228,.26); }
+.lk-art.station i:nth-child(3) { right: 8px; bottom: 8px; width: 30px; height: 12px; background: #FF5A1F; clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%); }
+
+/* Washes of the status colours stay faint on the dark looks. */
+:host([data-look="cyber"]), :host([data-look="space"]) {
+  --t-ok-wash: rgba(43,232,138,.12); --t-warn-wash: rgba(255,176,46,.13); --t-bad-wash: rgba(255,80,70,.13);
+  --t-shadow-1: 0 1px 2px rgba(0,0,0,.5);
+  --t-shadow-2: 0 16px 40px -18px rgba(0,0,0,.85), 0 2px 6px -2px rgba(0,0,0,.5);
+  --t-shadow-3: 0 34px 80px -28px rgba(0,0,0,.9), 0 6px 16px -8px rgba(0,0,0,.6);
+  --t-hi: rgba(255,255,255,.035); --t-hi-warm: rgba(255,176,46,.09);
+  color-scheme: dark;
+}
+
+/* The background effect (look.ts draws it on a canvas behind the page) shows through the paper. */
+:host([data-fx="on"][data-look="cyber"]) :is(.app, .legacy, .bp, #v-home.on),
+:host([data-fx="on"][data-look="space"]) :is(.app, .legacy, .bp, #v-home.on) { background: transparent; }
+
+/* Cyberpunk: the HUD treatment. Headings condensed and upper-case, cards cut at two corners, the accent glows. */
+:host([data-look="cyber"]) :is(h1, h2, .hm-hi) { font-family: var(--t-display); text-transform: uppercase; letter-spacing: .02em; font-weight: 800; }
+:host([data-look="cyber"]) :is(.panel, .ag-card, .ag-box, .ha-card, .kc-sub, .ha-kpi, .z-card, .o-view, .o-tb, .od-tbl, .od-k > *, .o-k > *, .cx-kpi, .ch-box, .dc, .tk) {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+:host([data-look="cyber"]) .top { background: rgba(5,5,6,.86); border-bottom-color: var(--t-cobalt-line); box-shadow: 0 1px 0 rgba(243,230,0,.06), 0 10px 30px -20px var(--t-cobalt); }
+:host([data-look="cyber"]) :is(button, a)[aria-current="page"], :host([data-look="cyber"]) nav button.on { color: var(--t-cobalt); text-shadow: 0 0 12px var(--t-cobalt-line); }
+:host([data-look="cyber"]) ::selection { background: var(--t-cobalt); color: var(--t-on-cobalt); }
+
+/* Vũ trụ: glass over the stars, a gold rim on the active parts. */
+/* No backdrop blur anywhere over the moving sky: it re-blurs every frame (the lag of 16/12/2026). Near-solid instead. */
+:host([data-look="space"]) .top { background: rgba(6,8,13,.94); border-bottom-color: rgba(255,255,255,.07); }
+:host([data-look="space"]) :is(h1, h2, .hm-hi) { font-family: var(--t-display); letter-spacing: -.01em; }
+:host([data-look="space"]) ::selection { background: var(--t-cobalt); color: var(--t-on-cobalt); }
+
+/* ── Cài đặt (the gear left of the avatar) ─────────────────── */
+.lk { position: relative; flex: none; }
+.lk-menu { position: absolute; right: 0; top: 40px; z-index: 61; width: 360px; max-height: calc(100vh - 64px); overflow: auto; padding: 14px 16px 10px; border-radius: 14px; background: var(--t-sheet); border: 1px solid var(--t-rule); box-shadow: var(--t-shadow-3); font: 400 13px/1.45 var(--t-font); color: var(--t-ink-2); }
+.lk-menu[hidden] { display: none; }
+.lk-head { display: flex; align-items: baseline; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--t-rule); }
+.lk-head b { font-size: 15px; color: var(--t-ink); }
+.lk-head small { color: var(--t-ink-3); font-size: 12px; }
+.lk-menu h6 { margin: 14px 0 8px; font: 600 11px/1 var(--t-font); letter-spacing: .1em; text-transform: uppercase; color: var(--t-ink-3); }
+.lk-looks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.lk-look { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; border: 1px solid var(--t-rule-2); background: var(--t-sunk); color: var(--t-ink); font: 600 13px/1 var(--t-font); text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.lk-look:hover { border-color: var(--t-cobalt-line); }
+.lk-look[aria-pressed="true"] { border-color: var(--t-cobalt); box-shadow: 0 0 0 1px var(--t-cobalt), 0 0 18px -8px var(--t-cobalt); }
+.lk-art { position: relative; display: block; height: 52px; border-radius: 8px; overflow: hidden; }
+.lk-art i { position: absolute; display: block; }
+.lk-art.basic { background: #F4F6F9; box-shadow: inset 0 0 0 1px #E1E6EE; }
+.lk-art.basic i:nth-child(1) { left: 8px; top: 9px; width: 56%; height: 7px; border-radius: 4px; background: #1F3FD8; }
+.lk-art.basic i:nth-child(2) { left: 8px; top: 22px; width: 76%; height: 5px; border-radius: 3px; background: #CBD3DF; }
+.lk-art.basic i:nth-child(3) { left: 8px; top: 32px; width: 44%; height: 5px; border-radius: 3px; background: #E1E6EE; }
+.lk-art.cyber { background: #050506 repeating-linear-gradient(0deg, transparent 0 9px, rgba(243,230,0,.08) 9px 10px), #050506; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+.lk-art.cyber i:nth-child(1) { left: 8px; top: 9px; width: 52%; height: 7px; background: #F3E600; box-shadow: 0 0 10px rgba(243,230,0,.7); clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+.lk-art.cyber i:nth-child(2) { left: 8px; top: 22px; width: 74%; height: 4px; background: rgba(231,230,225,.28); }
+.lk-art.cyber i:nth-child(3) { right: 8px; bottom: 8px; width: 16px; height: 16px; border: 1.5px solid #FF2D3F; box-shadow: 0 0 8px rgba(255,45,63,.7); }
+.lk-art.space { background: radial-gradient(120% 90% at 78% 70%, #1a2232 0%, #06080D 60%); }
+.lk-art.space i:nth-child(1) { right: 10px; top: 12px; width: 30px; height: 30px; border-radius: 50%; background: #000; box-shadow: 0 0 0 2px rgba(232,179,123,.9), 0 0 14px 3px rgba(232,179,123,.55), 0 0 30px 8px rgba(255,160,80,.18); }
+.lk-art.space i:nth-child(2) { right: -2px; top: 25px; width: 54px; height: 4px; border-radius: 50%; background: linear-gradient(90deg, transparent, #F4CC9E 35%, #fff 50%, #F4CC9E 65%, transparent); transform: rotate(-12deg); }
+.lk-art.space i:nth-child(3) { inset: 0; background-image: radial-gradient(1px 1px at 12% 30%, #fff, transparent), radial-gradient(1px 1px at 30% 70%, #cfd6e4, transparent), radial-gradient(1px 1px at 48% 20%, #fff, transparent), radial-gradient(1.4px 1.4px at 20% 84%, #fff, transparent), radial-gradient(1px 1px at 60% 86%, #cfd6e4, transparent); }
+.lk-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.lk-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--t-rule-2); background: transparent; color: var(--t-ink-2); font: 500 13px/1 var(--t-font); cursor: pointer; white-space: nowrap; }
+.lk-seg button:hover:not(:disabled) { border-color: var(--t-cobalt-line); color: var(--t-ink); }
+.lk-seg button[aria-pressed="true"] { border-color: var(--t-cobalt); color: var(--t-ink); background: var(--t-cobalt-wash); }
+.lk-seg button:disabled { opacity: .38; cursor: not-allowed; }
+.lk-seg svg { width: 15px; height: 15px; flex: none; }
+.lk-dot { width: 16px; height: 16px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+.lk-menu hr { border: 0; border-top: 1px solid var(--t-rule); margin: 14px 0 4px; }
+.lk-sw { display: flex; align-items: center; gap: 12px; padding: 9px 0; cursor: pointer; }
+.lk-sw[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.lk-ico { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--t-sunk); border: 1px solid var(--t-rule); color: var(--t-ink-2); flex: none; }
+.lk-ico svg { width: 16px; height: 16px; }
+.lk-sw span:nth-child(2) { flex: 1; display: flex; flex-direction: column; }
+.lk-sw b { color: var(--t-ink); font-weight: 600; font-size: 13.5px; }
+.lk-sw small { color: var(--t-ink-3); font-size: 12px; }
+.lk-sw input { position: absolute; opacity: 0; pointer-events: none; }
+.lk-tg { position: relative; width: 38px; height: 22px; border-radius: 11px; background: var(--t-rule-2); transition: background .18s; flex: none; }
+.lk-tg::after { content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .18s var(--t-ease); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.lk-sw input:checked + .lk-tg { background: var(--t-cobalt); }
+.lk-sw input:checked + .lk-tg::after { transform: translateX(16px); background: var(--t-on-cobalt, #fff); }
+.lk-sw input:focus-visible + .lk-tg { outline: 2px solid var(--t-cobalt); outline-offset: 2px; }
+:host([data-look="cyber"]) :is(.lk-menu, .hof-menu) { clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px)); border-color: var(--t-cobalt-line); }
+:host([data-look="cyber"]) .lk-look, :host([data-look="cyber"]) .lk-seg button { border-radius: 0; }
+:host([data-look="space"]) :is(.lk-menu, .hof-menu) { background: rgba(14,20,29,.97); }
+
+/* Cyberpunk Copilot box: a terminal prompt with a lit edge. */
+:host([data-look="cyber"]) .ch-box:focus-within { box-shadow: var(--t-glow); }
+:host([data-look="space"]) .ch-box { background: rgba(14,20,29,.94); }
+:host([data-look="space"]) .ch-box:focus-within { box-shadow: var(--t-glow); }
+
+/* Chi phí keeps its own table tints: dark on the dark looks. */
+:host([data-mode="dark"]) #costView, :host([data-look="station"]) #costView { --cx-head: var(--t-sunk); --cx-teal: #34C7B1; --cx-teal-wash: rgba(52,199,177,.14); }
+
+/* With a moving background the Thêm board opens in one step: the cell-by-cell fade re-composites over the sky. */
+:host([data-fx="on"]) .bp .cell, :host([data-fx="on"]) .bp.launching .cell { transition: background .2s; opacity: 1; transform: none; }

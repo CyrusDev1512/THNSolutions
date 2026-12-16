@@ -12,7 +12,13 @@ const HANDOFF = `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px
   <a href="/api/handoff" download style="border:1px solid #cbd5e1;border-radius:9px;padding:7px 12px;color:#0f172a;text-decoration:none;font-weight:600;font-size:13px">Tải dữ liệu KV</a>
   <a href="/handoff/thn-worker.zip" download style="border:1px solid #cbd5e1;border-radius:9px;padding:7px 12px;color:#0f172a;text-decoration:none;font-weight:600;font-size:13px">Tải Worker</a>
   <a href="/handoff/HANDOFF.md" target="_blank" rel="noopener" style="border:1px solid #cbd5e1;border-radius:9px;padding:7px 12px;color:#0f172a;text-decoration:none;font-weight:600;font-size:13px">Hướng dẫn chuyển máy chủ</a></div>`
-let failed = '', stale = ''
+let failed = '', stale = '', staleWhy = 'limit'
+// The last good /api/live this browser saw: shown, with its time, when neither D1 nor the Worker's KV copy answers.
+const KEEP = 'thn:live'
+const shape = j => { const cells = new Map(); for (const [pid, date, count, value, cost] of j.days) cells.set(`${pid}/${date}`, { count, value, ad_cost: cost, native_value: value }); return { ...j, cells } }
+function kept(why) {
+  try { const j = JSON.parse(localStorage.getItem(KEEP) || 'null'); if (!j?.teams?.length) return null; stale = j.synced_at || '-'; staleWhy = why; return shape({ ...j, edit: false }) } catch { return null }
+}
 async function load() {
   // A mockup build (VITE_LIVE_MOCK) carries invented live figures in the page, so it opens as a plain file.
   const mock = import.meta.env?.VITE_LIVE_MOCK ? globalThis.__LIVE_MOCK__ : null
@@ -22,30 +28,16 @@ async function load() {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000)
     const r = await fetch('/api/live', { signal: ctl.signal, credentials: 'same-origin' }); clearTimeout(t)
     if (r.status === 401) { location.href = '/'; return null } // signed out: back to the sign-in page
-    if (!r.ok) { failed = r.status === 503 ? 'limit' : 'down'; return null }
-    const j = await r.json()
-    if (!j?.teams?.length) { failed = 'down'; return null }
+    if (!r.ok) { const why = r.status === 503 ? 'limit' : 'down'; return kept(why) ?? ((failed = why), null) }
+    const text = await r.text(), j = JSON.parse(text)
+    if (!j?.teams?.length) return kept('down') ?? ((failed = 'down'), null)
     if (j.stale) stale = j.synced_at || '-'
-    const cells = new Map()
-    for (const [pid, date, count, value, cost] of j.days) cells.set(`${pid}/${date}`, { count, value, ad_cost: cost, native_value: value })
-    return { ...j, cells }
-  } catch { failed = 'down'; return null }
+    else try { localStorage.setItem(KEEP, text) } catch {}
+    return shape(j)
+  } catch { return kept('down') ?? ((failed = 'down'), null) }
 }
 export const LIVE = await load()
 if (failed) noFigures(failed)
-else if (stale) staleBar(stale)
-
-/** D1 out of reads: the Worker sent the last figures it kept (KV). Shown, with their time, never as live ones. */
-function staleBar(at: string) {
-  const t = Date.parse(at), when = isNaN(t) ? '' : new Date(t + 7 * 3600e3).toISOString().replace(/^\d{4}-(\d\d)-(\d\d)T(\d\d:\d\d).*/, '$3 ngày $2/$1')
-  const el = document.createElement('div')
-  el.id = 'staleLive'
-  el.setAttribute('role', 'status')
-  el.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483000;max-width:min(640px,92vw);background:#fef3c7;color:#78350f;border:1px solid #fcd34d;border-radius:12px;padding:10px 14px;font:14px/1.45 "Be Vietnam Pro",system-ui,sans-serif;box-shadow:0 10px 30px rgba(15,23,42,.18)'
-  el.innerHTML = `<div>Đang xem số liệu lúc <b>${when || 'lần dựng cuối'}</b>. Máy chủ đã dùng hết lượt đọc dữ liệu của hôm nay, số mới có lại lúc 07:00 sáng; chưa sửa được cấu hình.</div>${HANDOFF}`
-  const add = () => document.body.appendChild(el)
-  document.body ? add() : addEventListener('DOMContentLoaded', add)
-}
 
 
 /** Covers the page: no invented figure may pass for the real ones. */

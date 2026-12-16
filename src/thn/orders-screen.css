@@ -20,8 +20,8 @@
 .od-k small { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 12.5px; color: var(--t-ink-3); white-space: nowrap; }
 .od-k small i { width: 7px; height: 7px; border-radius: 50%; }
 .od-k i.ok { background: var(--t-ok); } .od-k i.act { background: var(--t-cobalt); } .od-k i.warn { background: var(--t-warn); } .od-k i.bad { background: var(--t-bad); }
-.od-k button:hover { background: #FAFBFD; }
-.od-k button[aria-pressed=true] { background: #FAFBFF; }
+.od-k button:hover { background: var(--t-hi, #FAFBFD); }
+.od-k button[aria-pressed=true] { background: var(--t-hi, #FAFBFF); }
 .od-k button[aria-pressed=true]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--t-cobalt); }
 .od-k button.warn b { color: var(--t-warn); }
 
@@ -42,7 +42,7 @@
 .od-tbl th.r, .od-tbl td.r { text-align: right; white-space: nowrap; }
 .od-tbl td { padding: 10px 12px; border-bottom: 1px solid var(--t-rule); vertical-align: top; color: var(--t-ink-2); }
 .od-tbl tbody tr { cursor: pointer; }
-.od-tbl tbody tr:hover td { background: #FAFBFD; }
+.od-tbl tbody tr:hover td { background: var(--t-hi, #FAFBFD); }
 .od-tbl tbody tr[aria-selected=true] td { background: var(--t-cobalt-wash); }
 .od-tbl td b { color: var(--t-ink); font-weight: 600; }
 .od-tbl td small { display: block; color: var(--t-ink-3); font-size: 12px; }

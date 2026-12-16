@@ -115,8 +115,12 @@ const CELLS = `SELECT ?1, json_group_array(json_array(p, d, n, v, c)) FROM (
 // (name and id), POS shops (name from POS, kept in state 'posname:<shop>') and Webcake/LadiPage pages (name and link)
 // go out as they are.
 const SHOP = (x: string) => `COALESCE((SELECT value FROM state WHERE key = 'posname:' || ${x}), 'Shop ' || ${x})`
-const ACC = `SELECT ?1, json_group_array(json_array(platform || ':' || account_id, d, c)) FROM (
-  SELECT platform, account_id, date d, CAST(ROUND(SUM(spend_vnd)) AS INTEGER) c FROM cost_day WHERE date >= ?2 AND date < ?3 GROUP BY 1, 2, 3)`
+// [account, day, VND, spend in the account's currency, last read]: the last two only for Đối chiếu nguồn on the KV copy.
+const ACC = `SELECT ?1, json_group_array(json_array(platform || ':' || account_id, d, c, s, at)) FROM (
+  SELECT platform, account_id, date d, CAST(ROUND(SUM(spend_vnd)) AS INTEGER) c, ROUND(SUM(spend), 2) s, MAX(updated_at) at FROM cost_day WHERE date >= ?2 AND date < ?3 GROUP BY 1, 2, 3)`
+// [shop, day, orders, counted, VND counted] per POS shop: kept in KV 'kiem' (snapshot.ts) for Đối chiếu nguồn, not sent to the page.
+const SHOP_DAYS = `SELECT ?1, json_group_array(json_array(shop_id, date, n, k, v)) FROM (
+  SELECT shop_id, date, COUNT(*) n, SUM(counted) k, CAST(ROUND(SUM(CASE WHEN counted = 1 THEN value_vnd ELSE 0 END)) AS INTEGER) v FROM pos_order WHERE date >= ?2 AND date < ?3 GROUP BY 1, 2)`
 // Of what a source answered, only the part that names nothing: "23/26 accounts", the error's kind, or its first two words.
 const NOTE = `CASE WHEN note LIKE '%NOT_ENABLED%' THEN 'CUSTOMER_NOT_ENABLED' WHEN note LIKE '%/% accounts' THEN note
   ELSE substr(note, 1, instr(note || ' ', ' ') + instr(substr(note || '  ', instr(note || ' ', ' ') + 1), ' ') - 1) END`
@@ -145,15 +149,15 @@ export async function publishTick(env: Env, full = false) {
       AND EXISTS (SELECT 1 FROM cost_day k WHERE k.campaign_id = pos_order.campaign_ref AND k.team_id = pos_order.team_id AND k.person_id IS NOT NULL)`).bind(old ? from : mid ? cut : today)]
   // What the sources answered is only shown for its last reading: older rows go, or every run would read them all again.
   if (old) stmts.push(db.prepare('DELETE FROM sync_log WHERE at < ?').bind(new Date(Date.now() - LOG_DAYS * 86400e3).toISOString()))
-  if (old) stmts.push(put(CELLS, 'live:days_old', from, cut), put(ACC, 'live:acc_old', from, cut),
+  if (old) stmts.push(put(CELLS, 'live:days_old', from, cut), put(ACC, 'live:acc_old', from, cut), put(SHOP_DAYS, 'live:shop_old', from, cut),
     put(`SELECT 'live:unk_old', json_group_array(t) FROM (${UNHELD})`, from, cut), setState(c, 'live:cut', cut), setState(c, 'live:old_at', c.now))
   // Yesterday (cut .. today): its own pieces, so the run every 10 minutes only reads today.
-  if (mid) stmts.push(put(CELLS, 'live:days_mid', cut, today), put(ACC, 'live:acc_mid', cut, today),
+  if (mid) stmts.push(put(CELLS, 'live:days_mid', cut, today), put(ACC, 'live:acc_mid', cut, today), put(SHOP_DAYS, 'live:shop_mid', cut, today),
     put(`SELECT 'live:unk_mid', json_group_array(t) FROM (${UNHELD})`, cut, today),
     put(`SELECT 'live:intake_mid', json_group_array(json_array(date, n, wait, cancel, ok)) FROM (
       SELECT date, count(*) n, sum(counted = 0 AND status <> '6') wait, sum(status = '6') cancel, sum(counted = 1) ok FROM pos_order WHERE date >= ? AND date < ? GROUP BY date ORDER BY date)`, cut, today),
     setState(c, 'live:mid', today), setState(c, 'live:mid_at', c.now))
-  stmts.push(put(CELLS, 'live:days_new', today, END), put(ACC, 'live:acc_new', today, END),
+  stmts.push(put(CELLS, 'live:days_new', today, END), put(ACC, 'live:acc_new', today, END), put(SHOP_DAYS, 'live:shop_new', today, END),
     put(`SELECT 'live:teams', json_group_array(json_object('uuid', id, 'code', code, 'name', name, 'currency', cur, 'market', code)) FROM (
       SELECT t.id, COALESCE(a.code, 'NEW') code, COALESCE(a.name, 'Team mới') name, COALESCE(a.extra, 'VND') cur FROM team t LEFT JOIN alias a ON a.kind = 'team' AND a.id = t.id ORDER BY 3)`),
     put(`SELECT 'live:accounts', json_group_array(json_object('platform', platform, 'account_id', account_id,
@@ -214,6 +218,6 @@ const join = (...parts: (string | undefined)[]) => parts.reduce<string>((a, b) =
 export async function liveJson(env: Env): Promise<string> {
   const read = async () => new Map<string, string>((await env.DB.prepare("SELECT key, value FROM state WHERE key LIKE 'live:%'").all<{ key: string; value: string }>()).results.map(r => [r.key.slice(5), r.value]))
   let m = await read()
-  if (!m.has('at') || !m.has('mid')) { await publishTick(env, true); m = await read() }
+  if (!m.has('at') || !m.has('mid') || !m.has('shop_old')) { await publishTick(env, true); m = await read() }
   return `{"teams":${m.get('teams') ?? '[]'},"people":${m.get('people') ?? '[]'},"accounts":${m.get('accounts') ?? '[]'},"days":${join(m.get('days_old'), m.get('days_mid'), m.get('days_new'))},"acc_days":${join(m.get('acc_old'), m.get('acc_mid'), m.get('acc_new'))},"intake":${join(m.get('intake_mid'), m.get('intake'))},"orders":${m.get('orders') ?? '[]'},"sources":${m.get('sources') ?? 'null'},"alerts":${m.get('alerts') ?? '[]'},"pages":${m.get('pages') ?? '[]'},"synced_at":${JSON.stringify(m.get('at') ?? '')}}`
 }

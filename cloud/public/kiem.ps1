@@ -80,7 +80,11 @@ Put DarkGray ' Máy chủ   ' Gray ([Uri]$Base).Host DarkGray $(if (([Uri]$Base)
 Put DarkGray ' Lúc chạy  ' Gray $start.ToString("yyyy-MM-dd'T'HH:mm:ss'+07:00'", $IC)
 Put DarkGray ' Kỳ kiểm   ' White ((DM $days[0]) + ' → ' + (DM $today) + '/' + $today.Substring(0, 4)) Gray (' · ' + $days.Count + ' ngày') DarkGray (' · hôm nay tính tới ' + $start.ToString('HH:mm', $IC))
 Put DarkGray ' Nguồn     ' Gray 'graph.facebook.com v26.0 · googleads.googleapis.com v26 · pos.pages.fm v1'
-Put DarkGray ' THN lưu   ' Gray 'Cloudflare D1' DarkGray ' · bảng cost_day, pos_order'
+if ($plan.kept) {
+  # D1 out of reads for the day: the Worker compared the sources with the copy it keeps in Workers KV (snapshot.ts).
+  Put DarkGray ' THN lưu   ' Gray 'Cloudflare KV (bản lưu)' DarkGray (' · số THN lúc ' + (T $plan.kept 'HH:mm dd/MM'))
+  Put Yellow ' ~ ' Gray 'D1 đã hết lượt đọc hôm nay, nên số THN lấy từ bản lưu. Phần nguồn có sau giờ đó sẽ hiện là chậm; từng đơn lệch xem lại sau 07:00.'
+} else { Put DarkGray ' THN lưu   ' Gray 'Cloudflare D1' DarkGray ' · bảng cost_day, pos_order' }
 Put DarkGray ' Khóa      ' Gray 'nằm trên Worker' DarkGray ' · máy này không giữ khóa nào · chỉ đọc'
 Write-Host ''
 

@@ -5,6 +5,8 @@
 import { noteFields, orderOwner, pageKey } from './attrib'
 import { keysOf } from './keys'
 import { load as loadRefs, newCtx, refsOf } from './util'
+import { orSnap, rowsOf } from './snapshot'
+import { isD1Limit } from './fail'
 import type { Env } from './index'
 
 const POS = 'https://pos.pages.fm/api/v1/'
@@ -65,7 +67,9 @@ export async function orders(req: Request, env: Env): Promise<Response> {
   if (hit && Date.now() - hit.at < 60e3) return res(hit.body)
 
   const c = newCtx(env)
-  const [shops] = await loadRefs(c, [env.DB.prepare('SELECT shop_id, currency FROM pos_shop WHERE team_id = ?').bind(team)]) as [{ shop_id: string; currency: string }[]]
+  await loadRefs(c, [])
+  const shops = await orSnap(env, async () => (await env.DB.prepare('SELECT shop_id, currency FROM pos_shop WHERE team_id = ?').bind(team).all<{ shop_id: string; currency: string }>()).results,
+    sn => rowsOf(sn, 'pos_shop').filter(r => r.team_id === team))
   const owner = new Map<string, string | null>()
   const keys = (await keysOf(env)).pos
   const a = dayStart(day), b = Math.min(a + 86400, Math.floor(Date.now() / 1000))
@@ -81,11 +85,14 @@ export async function orders(req: Request, env: Env): Promise<Response> {
   }))
   // Who each order counts for, and whether it counts: what THN already decided (D1, read only).
   const who = new Map<string, { person_id: string | null; counted: number }>()
-  for (let i = 0; i < out.length; i += 90) {
-    const ids = out.slice(i, i + 90).map(o => o.id)
-    const r = await env.DB.prepare(`SELECT id, person_id, counted FROM pos_order WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all<any>()
-    for (const x of r.results) who.set(String(x.id), x)
-  }
+  // D1 out of reads: who POS and the codes name (attrib.ts), as THN would decide it, until D1 opens again.
+  try {
+    for (let i = 0; i < out.length; i += 90) {
+      const ids = out.slice(i, i + 90).map(o => o.id)
+      const r = await env.DB.prepare(`SELECT id, person_id, counted FROM pos_order WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all<any>()
+      for (const x of r.results) who.set(String(x.id), x)
+    }
+  } catch (e) { if (!isD1Limit(e)) throw e; who.clear() }
   out.sort((x, y) => (x.at < y.at ? 1 : -1))
   const body = JSON.stringify({ day, at: new Date().toISOString(), err, orders: out.map(o => ({ ...o, person_id: who.has(o.id) ? who.get(o.id)!.person_id : owner.get(o.id) ?? null, counted: who.get(o.id)?.counted ?? (o.status !== '6' && o.goods > 0 ? 1 : 0) })) })
   if (!err.length) memo.set(team + day, { at: Date.now(), body })

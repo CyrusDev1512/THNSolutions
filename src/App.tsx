@@ -127,7 +127,9 @@ function Workspace({ session, theme, onThemeChange, onLogout, onSwitchSession }:
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
-  const [theme, setTheme] = useState<Theme>(() => 'light')
+  // Light or dark follows Cài đặt → Giao diện of the THN shell (src/thn/look.ts), which stamps it on <html> first.
+  const [theme, setTheme] = useState<Theme>(() => document.documentElement.dataset.mode === 'dark' ? 'dark' : 'light')
+  useEffect(() => { const on = (e: Event) => setTheme((e as CustomEvent).detail?.mode === 'dark' ? 'dark' : 'light'); addEventListener('thn:look', on); return () => removeEventListener('thn:look', on) }, [])
   const [loading, setLoading] = useState(true)
   const [sessionError, setSessionError] = useState('')
   useEffect(() => { api.session().then(setSession).catch((error) => setSessionError(error instanceof Error ? error.message : 'Không thể kiểm tra phiên đăng nhập.')).finally(() => setLoading(false)) }, [])

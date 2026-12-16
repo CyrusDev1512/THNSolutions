@@ -32,7 +32,7 @@
 .z-pills { display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .z-pill { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid var(--t-rule-2); border-radius: var(--t-r-ctl); background: var(--t-sheet); color: var(--t-ink-2); font-size: 13.5px; font-weight: 500; white-space: nowrap; }
 .z-pill:hover { background: var(--t-sunk); }
-.z-pill[aria-pressed=true] { background: var(--t-cobalt); border-color: var(--t-cobalt); color: #fff; }
+.z-pill[aria-pressed=true] { background: var(--t-cobalt); border-color: var(--t-cobalt); color: var(--t-on-cobalt, #fff); }
 .z-pill.or[aria-pressed=true] { background: #E8650C; border-color: #E8650C; }
 .z-pill.dark[aria-pressed=true] { background: var(--t-ink); border-color: var(--t-ink); }
 .z-pill .n { padding: 1px 6px; border-radius: 999px; background: var(--t-sunk); color: var(--t-ink-3); font-size: 12px; font-weight: 500; }
@@ -42,7 +42,7 @@
 .z-toggle { display: inline-flex; padding: 2px; border: 1px solid var(--t-rule-2); border-radius: var(--t-r-ctl); background: var(--t-sheet); }
 .z-toggle button { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: var(--t-ink-3); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .z-toggle button:hover { color: var(--t-ink); }
-.z-toggle button[aria-pressed=true] { background: var(--t-cobalt); color: #fff; }
+.z-toggle button[aria-pressed=true] { background: var(--t-cobalt); color: var(--t-on-cobalt, #fff); }
 .z-toggle.soft { border: 0; background: var(--t-sunk); padding: 3px; }
 .z-toggle.soft button[aria-pressed=true] { background: var(--t-sheet); color: var(--t-ink); font-weight: 600; box-shadow: var(--t-shadow-1); }
 
@@ -50,7 +50,7 @@
 .z-tbl th { padding: 11px 16px; text-align: left; font-size: 12px; font-weight: 600; color: var(--t-ink-3); background: var(--t-sunk); border-bottom: 1px solid var(--t-rule); white-space: nowrap; }
 .z-tbl td { padding: 12px 16px; border-top: 1px solid var(--t-rule); font-size: 13.5px; color: var(--t-ink-2); vertical-align: middle; }
 .z-tbl tbody tr:first-child td { border-top: 0; }
-.z-tbl tbody tr:hover td { background: #FAFBFD; }
+.z-tbl tbody tr:hover td { background: var(--t-hi, #FAFBFD); }
 .z-tbl td b { font-weight: 600; color: var(--t-ink); }
 .z-tbl td small { display: block; margin-top: 2px; font-size: 12px; color: var(--t-ink-3); }
 .z-tbl .c { text-align: center; }
@@ -143,7 +143,7 @@ textarea.z-in { height: 96px; padding: 9px 11px; resize: none; line-height: 1.5;
 .lv-h3 h3 svg { color: #E8650C; }
 .lv-half { display: flex; gap: 8px; margin: 8px 0 0 24px; }
 .lv-half button { flex: 1; height: 36px; border: 1px solid var(--t-rule-2); border-radius: var(--t-r-ctl); background: var(--t-sheet); color: var(--t-ink-2); font-weight: 500; }
-.lv-half button[aria-pressed=true] { background: var(--t-cobalt); border-color: var(--t-cobalt); color: #fff; }
+.lv-half button[aria-pressed=true] { background: var(--t-cobalt); border-color: var(--t-cobalt); color: var(--t-on-cobalt, #fff); }
 
 @media (max-width: 900px) {
   .z { padding-left: 0; }

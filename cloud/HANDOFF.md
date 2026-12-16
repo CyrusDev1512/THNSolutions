@@ -107,6 +107,10 @@ curl -X POST -H "x-sync-key: <SYNC_KEY>" "https://<worker mới>/api/sync?lane=a
 
 - Khi D1 hết lượt, Worker trả `503 {"error":"d1_limit","detail":…,"reset_at":…}` (xem `src/fail.ts`), không phải 500.
 - `/api/live` lúc đó trả số cuối từ KV với `"stale"`; trang hiện dải "Đang xem số liệu lúc …".
-- Gói gốc tạo ở `src/handoff.ts`; cấu hình vào KV mỗi 3 giờ, số liệu mỗi 10 phút.
+- Mọi lượt đọc đi qua `src/snapshot.ts` (`orSnap`): D1 trước, D1 hết lượt thì đọc bản lưu KV (`live`, `kiem`, `snap`;
+  `config` là bản đầy đủ cho gói này). Cấu hình vào KV mỗi 3 giờ và sau mỗi lần sửa, số liệu mỗi 10 phút.
+- Thử chế độ hết lượt trên máy: `npx wrangler dev --local --var OPEN:1 --var D1_LIMIT_TEST:1` (mọi câu D1 báo lỗi 7500;
+  chỉ có tác dụng cùng `OPEN:1`, không bao giờ đặt trên bản thật). Chạy một lần bản thường với `--test-scheduled` và gọi
+  `/__scheduled?cron=*/10+*+*+*+*` trước để KV cục bộ có bản lưu.
 - Đừng đổi tên cột thành `value` hay `key` trong câu dùng `json_each` mà không đặt bí danh (`json_each(?) j`, `j.value`):
   lỗi này từng làm mỗi lượt ghi đơn POS quét cả bảng (17 triệu dòng đọc/ngày).

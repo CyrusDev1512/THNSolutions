@@ -14,15 +14,35 @@ import { liveTodo, liveAnswer } from './home-live'
 import { mountGon } from './gon'
 import { mountAuto } from './auto-screen'
 import { HOST as MORE_HOST, MORE } from './more'
+import { opened, closed, closeAll } from './popups'
 import { aiAsk, aiHtml } from './ai'
 import { rn, rnDeep, COUNT } from './names'
 import { mountNav4 } from './nav4'
 import { mountMobile } from './mobile'
+import { mountLook } from './look'
 
 const HOST = document.getElementById('thn-shell')
 const ROOT = HOST.attachShadow({ mode: 'open' })
 ROOT.innerHTML = `<style>${css}${CUBE_CSS}</style>${html}`
 ROOT.querySelectorAll('[data-cube]').forEach(el => { el.innerHTML = cubeSvg(+el.dataset.cube) })
+mountLook(ROOT, [MORE_HOST]) // Cài đặt → Giao diện (look.ts)
+
+// Gói chuyển máy chủ (cloud/src/handoff.ts): the download button left of the avatar, on the Worker only (there
+// /api/handoff and /handoff/ answer). "Tải tất cả" takes both files; the zip already holds HANDOFF.md.
+{
+  const box = ROOT.getElementById('hof'), btn = ROOT.getElementById('hofBtn'), menu = ROOT.getElementById('hofMenu')
+  if (box && ((location.protocol !== 'file:' && !import.meta.env?.VITE_LIVE_MOCK) || (globalThis as any).__MOCKUP_ALL__)) {
+    box.hidden = false
+    const open = on => { menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); on ? opened('hof', () => open(false)) : closed('hof') }
+    btn.onclick = () => open(menu.hidden)
+    document.addEventListener('click', e => { if (!e.composedPath().includes(box)) open(false) })
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') open(false) })
+    ROOT.getElementById('hofAll').onclick = () => {
+      const get = href => { const a = document.createElement('a'); a.href = href; a.download = ''; document.body.appendChild(a); a.click(); a.remove() }
+      get('/api/handoff'); setTimeout(() => get('/handoff/thn-worker.zip'), 800); open(false)
+    }
+  }
+}
 
 /* ── Helpers ───────────────────────────────────────────────── */
 const $ = s => ROOT.querySelector(s), $$ = s => [...ROOT.querySelectorAll(s)]
@@ -409,11 +429,11 @@ const renderChips = () => { $('#chips').innerHTML = CHIPS[PROD].map(c => `<butto
 
 /* ── Navigation, actions, tour ─────────────────────────────── */
 $('.centre').append(MORE_HOST)
-MORE.onLauncher = on => $('#moreBtn').setAttribute('aria-expanded', String(on))
+MORE.onLauncher = on => { $('#moreBtn').setAttribute('aria-expanded', String(on)); on ? opened('launcher', () => MORE.launcher(false)) : closed('launcher') }
 const inApp = () => ['legacy-on', 'more-on'].some(c => $('#frame').classList.contains(c))
 // "Mở rộng": the first press opens Bệ phóng (and its launch board when no screen is open yet); the next ones fold and unfold the board.
 function more() {
-  const fr = $('#frame')
+  closeAll('launcher'); const fr = $('#frame')
   if (fr.classList.contains('more-on')) return MORE.launcher(!MORE.launching)
   fr.classList.remove('legacy-on', 'home-on'); fr.classList.add('more-on')
   $$('.nav button').forEach(b => b.removeAttribute('aria-current')); $('#moreBtn').setAttribute('aria-current', 'page')
@@ -421,6 +441,7 @@ function more() {
 }
 let autoHid = false, homeHid = false // Copilot opens only when asked for
 function legacy(url) {
+  closeAll()
   if (!$('#frame').classList.contains('legacy-on')) autoHid = !collapsed()
   $('#frame').classList.remove('more-on'); $('#frame').classList.add('legacy-on', 'copilot-off'); MORE.launcher(false)
   $$('.nav button').forEach(b => b.removeAttribute('aria-current'))
@@ -428,6 +449,7 @@ function legacy(url) {
 }
 /** Opens a screen of "Mở rộng" (of either product). */
 function openMore(id) {
+  closeAll()
   const fr = $('#frame'); fr.classList.remove('legacy-on', 'home-on'); fr.classList.add('more-on')
   $$('.nav button').forEach(b => b.removeAttribute('aria-current')); $('#moreBtn').setAttribute('aria-current', 'page')
   MORE.launcher(false); MORE.show(id)
@@ -445,6 +467,7 @@ function setProduct(p, view = 'home') {
 }
 MORE.onNeed = p => setProduct(p, '')
 function go(view) {
+  closeAll()
   if (VIEW_PROD[view] && VIEW_PROD[view] !== PROD) return setProduct(VIEW_PROD[view], view)
   if ($('#frame').classList.contains('legacy-on') && autoHid) openCopilot()
   $('#frame').classList.remove('legacy-on', 'more-on'); if (MORE.launching) MORE.launcher(false)
@@ -557,7 +580,7 @@ if (STAGED) { setInterval(arrive, 7000); setInterval(deliver, 11000); setInterva
 window.addEventListener('thn:go', () => legacy())
 // Product switcher: the name at the top left opens it; THN ERP and THN CRM are this page, THN Kho is its own page at /kho/.
 // While the menu is open the top bar rises above the launch board of "Mở rộng", which would otherwise cover the menu.
-const psOpen = on => { $('#psMenu').hidden = !on; $('#psBtn').setAttribute('aria-expanded', String(on)); $('.top').classList.toggle('ps-on', on) }
+const psOpen = on => { $('#psMenu').hidden = !on; $('#psBtn').setAttribute('aria-expanded', String(on)); $('.top').classList.toggle('ps-on', on); on ? opened('ps', () => psOpen(false)) : closed('ps') }
 $('#psBtn').addEventListener('click', () => psOpen($('#psMenu').hidden))
 $$('#psMenu [data-prod]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); psOpen(false); a.dataset.prod === PROD ? go('home') : setProduct(a.dataset.prod) }))
 $('#psKho').addEventListener('click', () => psOpen(false))

@@ -6,6 +6,8 @@ import { dropCache, keyRows, keysOf, seal, secretNames, tail } from './keys'
 import { accessToken, gaRows } from './google'
 import { pageKey } from './attrib'
 import { newCtx } from './util'
+import { aliasOf, keepConfig, orSnap, rowsOf, type Snap } from './snapshot'
+import { isD1Limit } from './fail'
 
 const ok = (v: object = {}) => ({ ok: true, ...v })
 const no = (err: string) => ({ ok: false, err })
@@ -19,8 +21,13 @@ export type KeyLine = [string, string, string, string, number | null, string | n
 /** Every key the page lists: those of the Worker secrets (less the ones switched off) and those added on the page. */
 export async function keyLines(env: Env): Promise<KeyLine[]> {
   const rows = await keyRows(env), byName = new Map(rows.map(r => [`${r.team_id}|${r.platform}|${r.name}`, r]))
-  const [counts] = (await env.DB.batch([env.DB.prepare(`SELECT team_id, 'google' p, COUNT(*) n FROM account WHERE platform = 'google' AND COALESCE(off, 0) = 0 GROUP BY team_id
-    UNION ALL SELECT team_id, platform, COUNT(*) FROM page WHERE enabled = 1 GROUP BY team_id, platform`)])).map(r => r.results as any[])
+  const counts = await orSnap(env, async () => (await env.DB.prepare(`SELECT team_id, 'google' p, COUNT(*) n FROM account WHERE platform = 'google' AND COALESCE(off, 0) = 0 GROUP BY team_id
+    UNION ALL SELECT team_id, platform, COUNT(*) FROM page WHERE enabled = 1 GROUP BY team_id, platform`).all<any>()).results, sn => {
+    const n = new Map<string, any>(), add = (team_id: string, p: string) => { const k = team_id + '|' + p; n.set(k, { team_id, p, n: (n.get(k)?.n ?? 0) + 1 }) }
+    for (const a of rowsOf(sn, 'account')) if (a.platform === 'google' && !Number(a.off)) add(a.team_id, 'google')
+    for (const g of rowsOf(sn, 'page')) if (Number(g.enabled) === 1) add(g.team_id, g.platform)
+    return [...n.values()]
+  })
   const n = new Map(counts.map(r => [`${r.team_id}|${r.p}`, Number(r.n)]))
   const out: KeyLine[] = []
   for (const s of secretNames(env).out) {
@@ -33,8 +40,8 @@ export async function keyLines(env: Env): Promise<KeyLine[]> {
 }
 
 async function teamCode(env: Env, team: string) {
-  const r = await env.DB.prepare("SELECT t.id, COALESCE(a.code, 'X') code, t.currency FROM team t LEFT JOIN alias a ON a.kind = 'team' AND a.id = t.id WHERE t.id = ?").bind(team).first<{ id: string; code: string; currency: string }>()
-  return r
+  return orSnap(env, () => env.DB.prepare("SELECT t.id, COALESCE(a.code, 'X') code, t.currency FROM team t LEFT JOIN alias a ON a.kind = 'team' AND a.id = t.id WHERE t.id = ?").bind(team).first<{ id: string; code: string; currency: string }>(),
+    sn => { const t = rowsOf(sn, 'team').find(r => r.id === team); return t ? { id: t.id, code: aliasOf(sn)('team', t.id)?.code || 'X', currency: t.currency } : null })
 }
 const graph = (token: string, path: string) => fetch(`https://graph.facebook.com/v26.0/${path}`, { headers: { authorization: `Bearer ${token}` }, redirect: 'manual' }).then(async r => ({ status: r.status, body: await r.json().catch(() => ({})) as any }))
 
@@ -48,6 +55,23 @@ async function nextName(env: Env, team: string, platform: string, word: string) 
 /** The thing behind a ref the page sends: an account by its id, or a page by its link (page.key, else the link without
  *  https://). Refs from before ids went out real (the invented id or host of the alias table) still work. */
 async function refOf(env: Env, team: string, platform: string, ref: string) {
+  return orSnap(env, () => refOfD1(env, team, platform, ref), sn => refOfSnap(sn, team, platform, ref))
+}
+/** refOf on the KV copy (snapshot.ts), the same rules. */
+function refOfSnap(sn: Snap, team: string, platform: string, ref: string) {
+  const al = rowsOf(sn, 'alias')
+  if (platform === 'facebook' || platform === 'google') {
+    const r = al.find(a => a.kind === 'account' && a.code === ref)
+    const [p, id] = r ? [r.id.slice(0, r.id.indexOf(':')), r.id.slice(r.id.indexOf(':') + 1)] : [platform, ref]
+    const a = p === platform ? rowsOf(sn, 'account').find(x => x.platform === platform && String(x.account_id) === id && x.team_id === team) : null
+    return a ? { id: String(a.account_id), team_id: a.team_id, person_id: a.person_id } : null
+  }
+  const r = al.find(a => a.kind === 'page' && a.code === ref)
+  const hit = rowsOf(sn, 'page').filter(g => g.team_id === team && g.platform === platform && (g.page_id === (r?.id ?? '') || g.key === ref))
+    .sort((x, y) => (Number(y.page_id === (r?.id ?? '')) - Number(x.page_id === (r?.id ?? ''))) || (Number(y.enabled) - Number(x.enabled)))[0]
+  return hit ? { id: hit.page_id, team_id: hit.team_id, person_id: hit.person_id, location: 'https://' + hit.key } : null
+}
+async function refOfD1(env: Env, team: string, platform: string, ref: string) {
   if (platform === 'facebook' || platform === 'google') {
     const r = await env.DB.prepare("SELECT id FROM alias WHERE kind = 'account' AND code = ?").bind(ref).first<{ id: string }>()
     const [p, id] = r ? [r.id.slice(0, r.id.indexOf(':')), r.id.slice(r.id.indexOf(':') + 1)] : [platform, ref]
@@ -74,6 +98,8 @@ export async function conn(req: Request, env: Env): Promise<object> {
   if (!PLATFORMS.has(platform)) return no('Nền tảng không đúng')
   const t = await teamCode(env, team)
   if (!t) return no('Không có Team này')
+  // After an edit the KV copy of the settings is written again, so a day D1 runs out still shows it (snapshot.ts).
+  const res = await (async (): Promise<{ ok: boolean }> => {
   const db = env.DB, now = new Date().toISOString()
   try {
     switch (b.op) {
@@ -166,8 +192,11 @@ export async function conn(req: Request, env: Env): Promise<object> {
     }
   } catch (e) {
     const m = String((e as Error).message)
+    if (isD1Limit(e)) return no('Hôm nay máy chủ hết lượt dữ liệu: xem và kiểm tra được, sửa được lại sau 07:00')
     return no(/^[A-ZĐÀ-Ỹ]/.test(m) && !/[{}]/.test(m) && m.length < 80 ? m : 'Chưa làm được, thử lại sau')
-  }
+  }  })()
+  if (res.ok && b.op !== 'check') await keepConfig(env).catch(() => {})
+  return res
 }
 
 /** Is a source readable now? With a ref: that account or page; without: the Team's keys of that platform. */
@@ -207,12 +236,15 @@ async function check(env: Env, team: string, platform: string, ref: string | nul
   }
   // Webcake / LadiPage: orders reach THN through POS, so a page is fine when it had orders lately.
   if (!ref) {
-    const n = (await env.DB.prepare('SELECT COUNT(*) n FROM page WHERE team_id = ? AND platform = ? AND enabled = 1').bind(team, platform).first<{ n: number }>())?.n ?? 0
+    const n = await orSnap(env, async () => (await env.DB.prepare('SELECT COUNT(*) n FROM page WHERE team_id = ? AND platform = ? AND enabled = 1').bind(team, platform).first<{ n: number }>())?.n ?? 0,
+      sn => rowsOf(sn, 'page').filter(g => g.team_id === team && g.platform === platform && Number(g.enabled) === 1).length)
     return n ? { st: 'ok' } : { st: 'warn', note: 'Chưa có page' }
   }
   const r = await refOf(env, team, platform, ref)
   if (!r) return { st: 'bad', note: 'Không tìm thấy' }
-  const last = (await env.DB.prepare('SELECT MAX(created_at) at FROM pos_order WHERE page_key = (SELECT key FROM page WHERE page_id = ?)').bind(r.id).first<{ at: string | null }>())?.at
+  let last: string | null | undefined
+  try { last = (await env.DB.prepare('SELECT MAX(created_at) at FROM pos_order WHERE page_key = (SELECT key FROM page WHERE page_id = ?)').bind(r.id).first<{ at: string | null }>())?.at }
+  catch (e) { if (!isD1Limit(e)) throw e; return { st: 'warn', note: 'Có page; đơn cuối xem lại sau 07:00' } }
   if (!last) return { st: 'warn', note: 'Chưa có đơn' }
   const days = (Date.now() - Date.parse(last)) / 864e5
   return days <= 3 ? { st: 'ok' } : { st: 'warn', note: `Đơn cuối ${vnDate(last)}` }

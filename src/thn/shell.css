@@ -103,7 +103,7 @@ svg.i.xs { width: 13px; height: 13px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 13px; border-radius: var(--t-r-ctl); border: 1px solid var(--t-rule-2); background: var(--t-sheet); color: var(--t-ink); font-weight: 500; font-size: 13px; white-space: nowrap; transition: background .2s, transform .15s; }
 .btn:hover { background: var(--t-paper); }
 .btn:active { transform: translateY(1px); }
-.btn.primary { background: var(--t-cobalt); border-color: var(--t-cobalt); color: #fff; }
+.btn.primary { background: var(--t-cobalt); border-color: var(--t-cobalt); color: var(--t-on-cobalt, #fff); }
 .btn.primary:hover { background: var(--t-cobalt-ink); }
 /* ĐỐI CHIẾU NGUỒN (Chi phí): downloads kiem.cmd, which runs the source check in PowerShell. */
 .btn.kiem-btn { background: #0D1321; border-color: #0D1321; color: #fff; font-weight: 600; font-size: 12px; letter-spacing: .04em; padding-left: 9px; text-decoration: none; }
@@ -318,7 +318,7 @@ select.ctl { height: 34px; padding: 0 30px 0 11px; border: 1px solid var(--t-rul
 .ask:focus-within { border-color: var(--t-cobalt); box-shadow: 0 0 0 4px var(--t-cobalt-wash); background: var(--t-sheet); }
 .ask input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--t-ink); }
 .ask input::placeholder { color: #8892A3; }
-.ask button { width: 32px; height: 32px; border-radius: 9px; border: 0; background: var(--t-cobalt); color: #fff; display: grid; place-items: center; }
+.ask button { width: 32px; height: 32px; border-radius: 9px; border: 0; background: var(--t-cobalt); color: var(--t-on-cobalt, #fff); display: grid; place-items: center; }
 
 .orb { position: fixed; right: 20px; bottom: 20px; width: 54px; height: 54px; border-radius: 18px; border: 0; background: var(--t-ink); color: #fff; display: none; place-items: center; box-shadow: var(--t-shadow-2); z-index: 20; transition: transform .3s var(--t-ease); }
 .orb:hover { transform: translateY(-2px); }
@@ -362,7 +362,7 @@ select.ctl { height: 34px; padding: 0 30px 0 11px; border: 1px solid var(--t-rul
 .cx-weeks button b { font-weight: 600; font-size: 13px; }
 .cx-weeks button small { font: 500 11px var(--t-mono); }
 .cx-weeks button:hover { background: var(--t-sunk); color: var(--t-ink); }
-.cx-weeks button[aria-pressed=true] { background: var(--t-cobalt); color: #fff; box-shadow: 0 4px 10px -4px rgba(31,63,216,.55); }
+.cx-weeks button[aria-pressed=true] { background: var(--t-cobalt); color: var(--t-on-cobalt, #fff); box-shadow: 0 4px 10px -4px rgba(31,63,216,.55); }
 
 /* KPI tiles (Mới) */
 .cx-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -428,7 +428,7 @@ i.ok { background: var(--t-ok); } i.warn { background: var(--t-warn); } i.bad { 
 .cx-t td b { display: block; font-weight: 600; }
 .cx-t td small { display: block; color: var(--t-ink-3); font-size: 11.5px; }
 .cx-t .c { text-align: center; width: 48px; }
-.cx-t tbody tr:hover td { background: #F8FAFD; }
+.cx-t tbody tr:hover td { background: var(--t-hi, #F8FAFD); }
 .cx-t tfoot td { position: sticky; bottom: 0; background: var(--cx-head); color: var(--t-ink); font-weight: 600; border-top: 1px solid var(--t-rule-2); border-bottom: 0; }
 .cx-st { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; }
 .cx-st::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
@@ -453,9 +453,9 @@ i.ok { background: var(--t-ok); } i.warn { background: var(--t-warn); } i.bad { 
 .cx-g td.who b { display: block; font-weight: 600; color: var(--t-cobalt-ink); }
 .cx-g td.who small { display: block; color: var(--t-ink-3); font-size: 11.5px; }
 .cx-g td.m { color: var(--t-ink-3); font-size: 12.5px; min-width: 84px; }
-.cx-g td.wk, .cx-g th.wk { background: #F1F5FB; font-weight: 600; color: var(--t-ink); border-left: 1px solid var(--t-rule); border-right: 1px solid var(--t-rule); }
-.cx-g td.now { background: #F6F8FF; }
-.cx-g tr.pr td:not(.who) { background: #FAFBFD; } .cx-g tr.pr td.wk { background: #EDF2FA; }
+.cx-g td.wk, .cx-g th.wk { background: var(--t-hi, #F1F5FB); font-weight: 600; color: var(--t-ink); border-left: 1px solid var(--t-rule); border-right: 1px solid var(--t-rule); }
+.cx-g td.now { background: var(--t-hi, #F6F8FF); }
+.cx-g tr.pr td:not(.who) { background: var(--t-hi, #FAFBFD); } .cx-g tr.pr td.wk { background: var(--t-hi, #EDF2FA); }
 .cx-g tr.total td:not(.who) { font-weight: 600; color: var(--t-ink); }
 .cx-g tr.total td.who b { color: var(--t-ink); }
 .t-ok { color: var(--t-ok); font-weight: 600; } .t-warn { color: var(--t-warn); font-weight: 600; } .t-bad { color: var(--t-bad); font-weight: 600; }
@@ -546,3 +546,18 @@ i.ok { background: var(--t-ok); } i.warn { background: var(--t-warn); } i.bad { 
 .ref-back:active { transform: translateX(-50%) scale(.97); }
 .ref-back svg { transform: rotate(180deg); }
 .ref-back[hidden] { display: none; }
+
+/* Gói chuyển máy chủ (cloud/src/handoff.ts): download button left of the avatar, on the Worker only. */
+.hof { position: relative; flex: none; }
+.hof-btn { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--t-line, #e2e8f0); background: transparent; color: inherit; cursor: pointer; }
+.hof-btn:hover, .hof-btn[aria-expanded="true"] { background: var(--t-cobalt-wash); color: var(--t-cobalt-ink); }
+.hof-menu { position: absolute; right: 0; top: 40px; z-index: 60; width: 280px; max-height: calc(100vh - 64px); overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: var(--t-surface, #fff); border: 1px solid var(--t-line, #e2e8f0); box-shadow: 0 12px 32px rgba(15, 23, 42, .16); }
+.hof-menu[hidden] { display: none; }
+.hof-menu small { color: var(--t-ink-3); font-size: 12px; margin-bottom: 6px; }
+.hof-menu h6 { margin: 10px 0 2px; padding-top: 10px; border-top: 1px solid var(--t-rule); font: 600 11px/1 var(--t-font); letter-spacing: .1em; text-transform: uppercase; color: var(--t-ink-3); }
+.hof-menu > b { font-size: 14px; color: var(--t-ink); }
+.hof-menu h6:first-of-type { border-top: 0; padding-top: 4px; }
+.hof-menu a, .hof-all { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 8px; font: inherit; font-size: 13px; color: inherit; text-decoration: none; border: 0; background: none; cursor: pointer; text-align: left; }
+.hof-menu a:hover { background: var(--t-cobalt-wash); }
+.hof-menu i { font-style: normal; color: var(--t-ink-3); font-size: 12px; }
+.hof-all { background: var(--t-cobalt); color: var(--t-on-cobalt, #fff); justify-content: center; font-weight: 600; margin-bottom: 4px; }

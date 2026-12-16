@@ -14,7 +14,7 @@
 .cl-mini .g button { position: relative; aspect-ratio: 1; border: 0; border-radius: 50%; background: none; color: var(--t-ink-2); font-size: 12px; }
 .cl-mini .g button:hover { background: var(--t-sunk); }
 .cl-mini .g button.out { color: var(--t-rule-2); }
-.cl-mini .g button.now { background: var(--t-cobalt); color: #fff; font-weight: 700; }
+.cl-mini .g button.now { background: var(--t-cobalt); color: var(--t-on-cobalt, #fff); font-weight: 700; }
 .cl-mini .g button.on { background: var(--t-cobalt-wash); color: var(--t-cobalt-ink); font-weight: 600; }
 .cl-mini .g button i { position: absolute; left: 50%; bottom: 2px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--t-cobalt); }
 .cl-mini .g button.now i { background: #fff; }
@@ -36,7 +36,7 @@
 .cl-gh small { font-size: 11px; font-weight: 600; color: var(--t-ink-3); }
 .cl-gh b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 16px; font-weight: 600; color: var(--t-ink); }
 .cl-gh .now small { color: var(--t-cobalt); }
-.cl-gh .now b { background: var(--t-cobalt); color: #fff; }
+.cl-gh .now b { background: var(--t-cobalt); color: var(--t-on-cobalt, #fff); }
 .cl-all { border-bottom: 1px solid var(--t-rule); }
 .cl-all > div { display: grid; gap: 2px; padding: 3px; border-left: 1px solid var(--t-rule); min-height: 28px; }
 .cl-scroll { flex: 1; min-height: 0; overflow-y: auto; }
@@ -62,7 +62,7 @@
 .cl-month .cells > div > b { align-self: flex-start; display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 50%; font-size: 12.5px; font-weight: 500; color: var(--t-ink-2); }
 .cl-month .out { background: var(--t-paper); }
 .cl-month .out > b { color: var(--t-rule-2) !important; }
-.cl-month .now > b { background: var(--t-cobalt); color: #fff !important; font-weight: 700 !important; }
+.cl-month .now > b { background: var(--t-cobalt); color: var(--t-on-cobalt, #fff) !important; font-weight: 700 !important; }
 .cl-month .more { border: 0; background: none; padding: 1px 6px; text-align: left; font-size: 11.5px; font-weight: 500; color: var(--t-ink-3); border-radius: 5px; }
 .cl-month .more:hover { background: var(--t-sunk); color: var(--t-ink); }
 .cl-mine { flex: 1; min-height: 0; overflow-y: auto; }
