@@ -106,6 +106,37 @@ export async function notifyApi(req: Request, env: Env) {
   return { ok: false, err: 'Không rõ việc cần làm' }
 }
 
+/* ── Figures publish keeps in state (tick.ts): cells [person, day, orders, revenue shown (90%), cost] ── */
+export type Cell = [string, string, number, number, number]
+async function liveCells(env: Env) {
+  const r = (await env.DB.prepare("SELECT key, value FROM state WHERE key IN ('live:days_old', 'live:days_mid', 'live:days_new', 'live:people')").all<{ key: string; value: string }>()).results
+  const m = new Map(r.map(x => [x.key.slice(5), x.value]))
+  const cells: Cell[] = ['days_old', 'days_mid', 'days_new'].flatMap(k => JSON.parse(m.get(k) ?? '[]'))
+  const team = new Map<string, string>((JSON.parse(m.get('people') ?? '[]') as any[]).map(p => [p.uuid, p.team_uuid]))
+  return { cells, team }
+}
+const teamOf = (p: string, team: Map<string, string>) => p.startsWith('unk:') ? p.slice(4) : team.get(p) ?? ''
+/** Cost and revenue of each person (not the "Chưa nhận diện" lines) from `from` on. */
+export function byPerson(cells: Cell[], team: Map<string, string>, from: string) {
+  const out = new Map<string, { p: string; t: string; c: number; s: number }>()
+  for (const [p, d, , v, c] of cells) {
+    if (d < from || p.startsWith('unk:')) continue
+    const r = out.get(p) ?? out.set(p, { p, t: teamOf(p, team), c: 0, s: 0 }).get(p)!
+    r.c += c; r.s += v
+  }
+  return [...out.values()]
+}
+/** Orders, revenue and cost of each Team on one day. */
+export function byTeam(cells: Cell[], team: Map<string, string>, day: string) {
+  const out = new Map<string, { t: string; n: number; s: number; c: number }>()
+  for (const [p, d, n, v, c] of cells) {
+    if (d !== day) continue
+    const t = teamOf(p, team), r = out.get(t) ?? out.set(t, { t, n: 0, s: 0, c: 0 }).get(t)!
+    r.n += n; r.s += v; r.c += c
+  }
+  return [...out.values()]
+}
+
 /* ── What each trigger finds. Each returns messages: [team or '', key (said once per day when set), fields] ── */
 type Found = { team: string; key?: string; v: Record<string, string>; values: Record<string, unknown> }
 type Ctx = { env: Env; run: Run; names: { team: Map<string, string>; person: Map<string, string> } }
@@ -114,7 +145,10 @@ const RUNS: Record<string, (c: Ctx) => Promise<Found[]>> = {
   // New orders since the last run, one message per Team (a busy Team gets one line per person, not 40 messages).
   'Đơn mới về': async ({ env, run, names }) => {
     const since = run.order_at
-    const rows = (await env.DB.prepare(`SELECT team_id, person_id, value_vnd v, created_at FROM pos_order WHERE created_at > ? AND status != '6' ORDER BY created_at LIMIT 500`).bind(since ?? '9').all<any>()).results
+    // Through the date index (VN day of the last order, a day early for the time zone): no index on created_at, and a
+    // scan of every order each 10 minutes used up D1's 5 million reads a day (16/12/2026).
+    const floor = since ? new Date(Date.parse(since) + 7 * 3600e3 - 86400e3).toISOString().slice(0, 10) : vnDay()
+    const rows = (await env.DB.prepare(`SELECT team_id, person_id, value_vnd v, created_at FROM pos_order WHERE date >= ? AND created_at > ? AND status != '6' ORDER BY created_at LIMIT 500`).bind(floor, since ?? '9').all<any>()).results
     const last = rows.at(-1)?.created_at; run.order_at = last ?? since ?? new Date().toISOString().slice(0, 23)
     if (!since) return [] // first run: start from now
     const by = new Map<string, any[]>(); for (const r of rows) (by.get(r.team_id) ?? by.set(r.team_id, []).get(r.team_id)!).push(r)
@@ -127,26 +161,19 @@ const RUNS: Record<string, (c: Ctx) => Promise<Found[]>> = {
     })
   },
   // %CPQC of each person this month, after the costs were read; each person once a day.
+  // From the figures publish already built (liveCells): a month of orders read every 10 minutes ran D1 out of reads.
   'Sau mỗi lần đọc chi phí': async ({ env, names }) => {
-    const m = monthStart()
-    const [cost, sale] = await env.DB.batch([
-      env.DB.prepare('SELECT person_id p, team_id t, SUM(spend_vnd) c FROM cost_day WHERE date >= ? AND person_id IS NOT NULL GROUP BY 1, 2').bind(m),
-      env.DB.prepare('SELECT person_id p, SUM(value_vnd) * 0.9 s FROM pos_order WHERE date >= ? AND counted = 1 AND person_id IS NOT NULL GROUP BY 1').bind(m)])
-    const S = new Map((sale.results as any[]).map(r => [r.p, r.s]))
-    return (cost.results as any[]).filter(r => S.get(r.p) > 0).map(r => { const pct = r.c / S.get(r.p) * 100
+    const L = await liveCells(env)
+    return byPerson(L.cells, L.team, monthStart()).filter(r => r.s > 0).map(r => { const pct = r.c / r.s * 100
       return { team: r.t, key: 'cpqc:' + r.p, values: { '%CPQC người chạy': pct, 'Chi phí hôm nay': r.c, 'Team': names.team.get(r.t) ?? '' },
-        v: { team: names.team.get(r.t) ?? '', nguoi_chay: names.person.get(r.p) ?? '', cpqc: pct.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '%', chi_phi: money(r.c), doanh_so: money(S.get(r.p)) } } })
+        v: { team: names.team.get(r.t) ?? '', nguoi_chay: names.person.get(r.p) ?? '', cpqc: pct.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '%', chi_phi: money(r.c), doanh_so: money(r.s) } } })
   },
   // Yesterday per Team, once a day from 08:00.
   'Mỗi sáng 08:00': async ({ env, names }) => {
     if (hm() < '08:00') return []
-    const d = vnDay(1)
-    const [o, k] = await env.DB.batch([
-      env.DB.prepare('SELECT team_id t, COUNT(*) n, SUM(value_vnd) * 0.9 s FROM pos_order WHERE date = ? AND counted = 1 GROUP BY 1').bind(d),
-      env.DB.prepare('SELECT team_id t, SUM(spend_vnd) c FROM cost_day WHERE date = ? GROUP BY 1').bind(d)])
-    const C = new Map((k.results as any[]).map(r => [r.t, r.c]))
-    return (o.results as any[]).map(r => ({ team: '', key: 'sum:' + d + ':' + r.t, values: { 'Team': names.team.get(r.t) ?? '' },
-      v: { team: names.team.get(r.t) ?? '', ngay: d.slice(8) + '/' + d.slice(5, 7), so_don: String(r.n), doanh_so: money(r.s), chi_phi: money(C.get(r.t) ?? 0), cpqc: r.s ? (((C.get(r.t) ?? 0) / r.s) * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '%' : '—' } }))
+    const d = vnDay(1), L = await liveCells(env)
+    return byTeam(L.cells, L.team, d).filter(r => r.n > 0).map(r => ({ team: '', key: 'sum:' + d + ':' + r.t, values: { 'Team': names.team.get(r.t) ?? '' },
+      v: { team: names.team.get(r.t) ?? '', ngay: d.slice(8) + '/' + d.slice(5, 7), so_don: String(r.n), doanh_so: money(r.s), chi_phi: money(r.c), cpqc: r.s ? ((r.c / r.s) * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '%' : '—' } }))
   },
   // Keys of Cấu hình kết nối that end within the days the rule says (3 by default); each once a day.
   'Token sắp hết hạn': async ({ env, names }) => {

@@ -2,7 +2,8 @@
 //   ads      every 2 minutes  the hour's cycle: Facebook accounts, then Google accounts, a few per tick (about 40 minutes)
 //   pos      every minute     one page of the orders one shop updated since it was last read (three crons: two shops at
 //                             once, and the shop furthest behind twice)
-//   publish  every 10 minutes campaign matching, then /api/live is built inside D1 (no rows pass through the Worker)
+//   publish  every 10 minutes campaign matching, then /api/live is built inside D1 (no rows pass through the Worker):
+//            today on every run, yesterday every hour, older days every 3 hours (D1 Free: 5 million rows read a day)
 import { type Alert, errorKind, nextAlert } from './alert'
 import { costStmts } from './cost'
 import { fbRows } from './facebook'
@@ -123,27 +124,36 @@ const UNHELD = `SELECT team_id t FROM cost_day WHERE person_id IS NULL AND date 
   UNION SELECT team_id FROM pos_order WHERE person_id IS NULL AND counted = 1 AND date >= ?1 AND date < ?2`
 const END = '9999-12-31'
 
-/** publish lane. Days before yesterday are rebuilt at most every 3 hours; yesterday and today on every run. */
+/** publish lane. Days before yesterday are rebuilt at most every 3 hours, yesterday every hour, today on every run.
+ * 16/12/2026: yesterday on every run (each piece reading two days of orders, 144 runs a day) and the Telegram rules
+ * ran D1 Free out of its 5 million reads a day by evening; the page then showed the invented figures. */
 export async function publishTick(env: Env, full = false) {
   const c = newCtx(env), db = env.DB
-  const [st] = await all(c, [db.prepare("SELECT key, value FROM state WHERE key IN ('from', 'live:cut', 'live:old_at')")])
+  const [st] = await all(c, [db.prepare("SELECT key, value FROM state WHERE key IN ('from', 'live:cut', 'live:old_at', 'live:mid', 'live:mid_at')")])
   const S = new Map<string, string>(st.map(r => [r.key, r.value]))
   const month = (() => { const d = new Date(Date.now() + 7 * 3600e3); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 8) + '01' })()
   // 'from': the first day the demo holds complete data for (nothing older is shown).
   const from = (S.get('from') ?? '') > month ? S.get('from')! : month
-  const cut = [ymd(new Date(Date.now() - 86400e3)), from].sort()[1]
+  const cut = [ymd(new Date(Date.now() - 86400e3)), from].sort()[1], today = [ymd(new Date()), from].sort()[1]
   const put = (sql: string, ...b: unknown[]) => db.prepare('INSERT OR REPLACE INTO state ' + sql).bind(...b)
   const old = full || S.get('live:cut') !== cut || Date.parse(c.now) - Date.parse(S.get('live:old_at') ?? '0') > 3 * 3600e3
+  const mid = old || S.get('live:mid') !== today || Date.parse(c.now) - Date.parse(S.get('live:mid_at') ?? '0') > 3600e3
   // ADR-0133: orders no person holds whose link names one of the Team's campaigns go to that campaign's owner.
   const stmts = [db.prepare(`UPDATE pos_order SET person_id = (
       SELECT k.person_id FROM cost_day k WHERE k.campaign_id = pos_order.campaign_ref AND k.team_id = pos_order.team_id AND k.person_id IS NOT NULL LIMIT 1)
     WHERE person_id IS NULL AND campaign_ref IS NOT NULL AND date >= ?
-      AND EXISTS (SELECT 1 FROM cost_day k WHERE k.campaign_id = pos_order.campaign_ref AND k.team_id = pos_order.team_id AND k.person_id IS NOT NULL)`).bind(old ? from : cut)]
+      AND EXISTS (SELECT 1 FROM cost_day k WHERE k.campaign_id = pos_order.campaign_ref AND k.team_id = pos_order.team_id AND k.person_id IS NOT NULL)`).bind(old ? from : mid ? cut : today)]
   // What the sources answered is only shown for its last reading: older rows go, or every run would read them all again.
   if (old) stmts.push(db.prepare('DELETE FROM sync_log WHERE at < ?').bind(new Date(Date.now() - LOG_DAYS * 86400e3).toISOString()))
   if (old) stmts.push(put(CELLS, 'live:days_old', from, cut), put(ACC, 'live:acc_old', from, cut),
     put(`SELECT 'live:unk_old', json_group_array(t) FROM (${UNHELD})`, from, cut), setState(c, 'live:cut', cut), setState(c, 'live:old_at', c.now))
-  stmts.push(put(CELLS, 'live:days_new', cut, END), put(ACC, 'live:acc_new', cut, END),
+  // Yesterday (cut .. today): its own pieces, so the run every 10 minutes only reads today.
+  if (mid) stmts.push(put(CELLS, 'live:days_mid', cut, today), put(ACC, 'live:acc_mid', cut, today),
+    put(`SELECT 'live:unk_mid', json_group_array(t) FROM (${UNHELD})`, cut, today),
+    put(`SELECT 'live:intake_mid', json_group_array(json_array(date, n, wait, cancel, ok)) FROM (
+      SELECT date, count(*) n, sum(counted = 0 AND status <> '6') wait, sum(status = '6') cancel, sum(counted = 1) ok FROM pos_order WHERE date >= ? AND date < ? GROUP BY date ORDER BY date)`, cut, today),
+    setState(c, 'live:mid', today), setState(c, 'live:mid_at', c.now))
+  stmts.push(put(CELLS, 'live:days_new', today, END), put(ACC, 'live:acc_new', today, END),
     put(`SELECT 'live:teams', json_group_array(json_object('uuid', id, 'code', code, 'name', name, 'currency', cur, 'market', code)) FROM (
       SELECT t.id, COALESCE(a.code, 'NEW') code, COALESCE(a.name, 'Team mới') name, COALESCE(a.extra, 'VND') cur FROM team t LEFT JOIN alias a ON a.kind = 'team' AND a.id = t.id ORDER BY 3)`),
     put(`SELECT 'live:accounts', json_group_array(json_object('platform', platform, 'account_id', account_id,
@@ -154,10 +164,11 @@ export async function publishTick(env: Env, full = false) {
         FROM person p LEFT JOIN alias a ON a.kind = 'person' AND a.id = p.id ORDER BY a.name)
       UNION ALL
       SELECT json_object('uuid', 'unk:' || t, 'name', 'Chưa nhận diện', 'team_uuid', t, 'ads_code', '', 'code', '', 'title', 'Chưa có người giữ mã', 'rank', 'staff') FROM (
-        ${UNHELD} UNION SELECT value FROM json_each(COALESCE((SELECT value FROM state WHERE key = 'live:unk_old'), '[]'))))`, cut, END),
+        ${UNHELD} UNION SELECT value FROM json_each(COALESCE((SELECT value FROM state WHERE key = 'live:unk_old'), '[]'))
+        UNION SELECT value FROM json_each(COALESCE((SELECT value FROM state WHERE key = 'live:unk_mid'), '[]'))))`, today, END),
     // Orders POS sent per day since yesterday: all, still waiting for a price, cancelled, counted as revenue.
     put(`SELECT 'live:intake', json_group_array(json_array(date, n, wait, cancel, ok)) FROM (
-      SELECT date, count(*) n, sum(counted = 0 AND status <> '6') wait, sum(status = '6') cancel, sum(counted = 1) ok FROM pos_order WHERE date >= ? GROUP BY date ORDER BY date)`, cut),
+      SELECT date, count(*) n, sum(counted = 0 AND status <> '6') wait, sum(status = '6') cancel, sum(counted = 1) ok FROM pos_order WHERE date >= ? GROUP BY date ORDER BY date)`, today),
     // Today's orders for Quản lý đơn hàng, one pass over the day: the 30 newest of each kind (counted, waiting for a price or cancelled;
     // held by a person or not). The demo stores no buyer data, so none leaves here. The Ads code on an order goes out as
     // its holder's invented code; a code nobody holds only as "there is one".
@@ -194,14 +205,15 @@ export async function publishTick(env: Env, full = false) {
         JOIN page p ON p.page_id = z.id WHERE p.enabled`, ymd(new Date())), // ADR-0075: revenue shows 90%
     setState(c, 'live:at', c.now))
   const res = await db.batch(stmts); c.used++
-  return { lane: 'publish', old, matched: res[0].meta.changes, used: c.used }
+  return { lane: 'publish', old, mid, matched: res[0].meta.changes, used: c.used }
 }
 
-const join = (a = '[]', b = '[]') => a.length <= 2 ? b : b.length <= 2 ? a : a.slice(0, -1) + ',' + b.slice(1)
+const join2 = (a = '[]', b = '[]') => a.length <= 2 ? b : b.length <= 2 ? a : a.slice(0, -1) + ',' + b.slice(1)
+const join = (...parts: (string | undefined)[]) => parts.reduce<string>((a, b) => join2(a, b), '[]')
 /** /api/live: the pieces publish stored, put together as text (nothing is parsed here). */
 export async function liveJson(env: Env): Promise<string> {
   const read = async () => new Map<string, string>((await env.DB.prepare("SELECT key, value FROM state WHERE key LIKE 'live:%'").all<{ key: string; value: string }>()).results.map(r => [r.key.slice(5), r.value]))
   let m = await read()
-  if (!m.has('at')) { await publishTick(env, true); m = await read() }
-  return `{"teams":${m.get('teams') ?? '[]'},"people":${m.get('people') ?? '[]'},"accounts":${m.get('accounts') ?? '[]'},"days":${join(m.get('days_old'), m.get('days_new'))},"acc_days":${join(m.get('acc_old'), m.get('acc_new'))},"intake":${m.get('intake') ?? '[]'},"orders":${m.get('orders') ?? '[]'},"sources":${m.get('sources') ?? 'null'},"alerts":${m.get('alerts') ?? '[]'},"pages":${m.get('pages') ?? '[]'},"synced_at":${JSON.stringify(m.get('at') ?? '')}}`
+  if (!m.has('at') || !m.has('mid')) { await publishTick(env, true); m = await read() }
+  return `{"teams":${m.get('teams') ?? '[]'},"people":${m.get('people') ?? '[]'},"accounts":${m.get('accounts') ?? '[]'},"days":${join(m.get('days_old'), m.get('days_mid'), m.get('days_new'))},"acc_days":${join(m.get('acc_old'), m.get('acc_mid'), m.get('acc_new'))},"intake":${join(m.get('intake_mid'), m.get('intake'))},"orders":${m.get('orders') ?? '[]'},"sources":${m.get('sources') ?? 'null'},"alerts":${m.get('alerts') ?? '[]'},"pages":${m.get('pages') ?? '[]'},"synced_at":${JSON.stringify(m.get('at') ?? '')}}`
 }

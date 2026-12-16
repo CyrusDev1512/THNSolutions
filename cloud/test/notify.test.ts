@@ -28,3 +28,13 @@ test('a rule reaches the chats of its roles, only in the Team the message is abo
 test('the message is filled in; unknown names stay', () => {
   assert.equal(fill('{team}: {so_don} đơn {la}', { team: 'Việt Nam', so_don: '3' }), 'Việt Nam: 3 đơn {la}')
 })
+
+test('Telegram figures come from the cells publish built, not from a scan of the orders', async () => {
+  const { byPerson, byTeam } = await import('../src/notify')
+  const team = new Map([['a', 'vn'], ['b', 'th']])
+  const cells: [string, string, number, number, number][] = [
+    ['a', '2026-11-30', 9, 900, 90], ['a', '2026-12-01', 2, 200, 50], ['a', '2026-12-02', 1, 100, 25],
+    ['b', '2026-12-02', 3, 300, 0], ['unk:vn', '2026-12-02', 1, 40, 10]]
+  assert.deepEqual(byPerson(cells, team, '2026-12-01'), [{ p: 'a', t: 'vn', c: 75, s: 300 }, { p: 'b', t: 'th', c: 0, s: 300 }])
+  assert.deepEqual(byTeam(cells, team, '2026-12-02'), [{ t: 'vn', n: 2, s: 140, c: 35 }, { t: 'th', n: 3, s: 300, c: 0 }])
+})

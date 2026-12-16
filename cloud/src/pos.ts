@@ -34,9 +34,12 @@ export async function posShopName(c: Ctx, shop: string, key: string) {
 // One statement for the whole page: the rows travel as one JSON text and D1 unpacks them (binding each order costs
 // Worker CPU). An order that did not change costs no write. A person found earlier by campaign stays unless the
 // order's code changed.
-const F = (i: number) => `json_extract(value, '$[${i}]')`
+// j.value, not value: pos_order has a column `value` too, so inside the NOT EXISTS below a bare `value` was o.value. The
+// check then never matched by id and scanned every order for each order of the page: about 28,700 rows read a run,
+// 17 million a day, D1 Free out of reads by noon (16/12/2026).
+const F = (i: number) => `json_extract(j.value, '$[${i}]')`
 const UPSERT = `INSERT INTO pos_order (id, shop_id, team_id, person_id, ads_code, created_at, date, status, counted, value, currency, value_vnd, updated_at, campaign_ref, page_key)
-  SELECT ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(F).join(', ')}, ?1, ${F(12)}, ${F(13)} FROM json_each(?2)
+  SELECT ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(F).join(', ')}, ?1, ${F(12)}, ${F(13)} FROM json_each(?2) j
   -- Orders that are there already and unchanged are left out before the insert: an upsert whose update is skipped
   -- still counted against D1's daily rows written (a backlog of 37,000 re-read orders used up the day).
   -- Orders the demo never shows are left out too: created before the shop counts (pos_shop.counts_from), or dated

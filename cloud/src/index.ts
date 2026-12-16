@@ -106,7 +106,10 @@ export default {
     }
     if (url.pathname === '/api/live') {
       // Signed in (past the gate): the page may edit Cấu hình kết nối; keys go out as their last 4 characters only.
-      const live = await liveJson(env), keys = await keyLines(env).catch(() => [])
+      // D1 out of its reads for the day (Free plan, resets 07:00 VN): the page says so instead of showing invented figures.
+      const live = await liveJson(env).catch((e: Error) => { if (/limit|exceeded/i.test(String(e?.message))) return null; throw e })
+      if (live === null) return json({ error: 'd1_limit' }, 503)
+      const keys = await keyLines(env).catch(() => [])
       return json(live.slice(0, -1) + ',"edit":true,"keys":' + JSON.stringify(keys) + '}')
     }
     if (url.pathname === '/api/conn') return json(await conn(req, env).catch(() => ({ ok: false, err: 'Chưa làm được, thử lại sau' })))
