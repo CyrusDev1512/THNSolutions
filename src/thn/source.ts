@@ -7,6 +7,11 @@ import { dayCell as fakeCell, reportPeople as fakePeople, jobTitle as fakeTitle,
 
 // 16/12/2026: on the Worker, a failed read used to fall back to the invented figures without a word, so by evening (D1
 // Free out of its reads for the day) every CRM figure was invented. Now the page says so and covers the figures.
+// Gói chuyển máy chủ (cloud/src/handoff.ts, cloud/HANDOFF.md): offered whenever D1 is out of reads.
+const HANDOFF = `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+  <a href="/api/handoff" download style="border:1px solid #cbd5e1;border-radius:9px;padding:7px 12px;color:#0f172a;text-decoration:none;font-weight:600;font-size:13px">Tải dữ liệu KV</a>
+  <a href="/handoff/thn-worker.zip" download style="border:1px solid #cbd5e1;border-radius:9px;padding:7px 12px;color:#0f172a;text-decoration:none;font-weight:600;font-size:13px">Tải Worker</a>
+  <a href="/handoff/HANDOFF.md" target="_blank" rel="noopener" style="border:1px solid #cbd5e1;border-radius:9px;padding:7px 12px;color:#0f172a;text-decoration:none;font-weight:600;font-size:13px">Hướng dẫn chuyển máy chủ</a></div>`
 let failed = '', stale = ''
 async function load() {
   // A mockup build (VITE_LIVE_MOCK) carries invented live figures in the page, so it opens as a plain file.
@@ -42,11 +47,6 @@ function staleBar(at: string) {
   document.body ? add() : addEventListener('DOMContentLoaded', add)
 }
 
-// Gói chuyển máy chủ (cloud/src/handoff.ts, cloud/HANDOFF.md): offered whenever D1 is out of reads.
-const HANDOFF = `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
-  <a href="/api/handoff" download style="border:1px solid #cbd5e1;border-radius:9px;padding:7px 12px;color:#0f172a;text-decoration:none;font-weight:600;font-size:13px">Tải dữ liệu KV</a>
-  <a href="/handoff/thn-worker.zip" download style="border:1px solid #cbd5e1;border-radius:9px;padding:7px 12px;color:#0f172a;text-decoration:none;font-weight:600;font-size:13px">Tải Worker</a>
-  <a href="/handoff/HANDOFF.md" target="_blank" rel="noopener" style="border:1px solid #cbd5e1;border-radius:9px;padding:7px 12px;color:#0f172a;text-decoration:none;font-weight:600;font-size:13px">Hướng dẫn chuyển máy chủ</a></div>`
 
 /** Covers the page: no invented figure may pass for the real ones. */
 function noFigures(why: string) {
